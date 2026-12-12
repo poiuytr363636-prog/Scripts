@@ -2346,7 +2346,6 @@ function Library:Window(opts)
     local featureBindList = {}
     local menuBind = nil
     local infoPageFrame = nil
-    local perfLbl = nil
     local infoKeyLbl = nil
     local currentModeName = "Place " .. tostring(game.PlaceId)
 
@@ -2404,43 +2403,10 @@ function Library:Window(opts)
             end
         end)
 
-        perfLbl = makeText({
-            Size = UDim2.new(1, 0, 0, 16),
-            Text = "Script CPU: 0.00 ms  |  FPS: --",
-            TextColor3 = COL.textDim,
-            LayoutOrder = 3,
-        }, secInfo)
-
-        local boostActive = false
-        local boostBtn
-        local function setCfgToggle(key, val)
-            local entry = configEntries[key]
-            if entry and entry.ctrl and entry.ctrl.setChecked then
-                entry.ctrl.setChecked(val, false)
-            else
-                cfgVal[key] = val
-                pendingConfigValues[key] = val
-                cfgGen.n += 1
-            end
-        end
-        boostBtn = buildButton(secInfo, 4, "Boost FPS (Quality 1 + No Shadows)", function()
-            boostActive = not boostActive
-            setCfgToggle("render_fps_boost", boostActive)
-            setCfgToggle("gameperf_shadows", boostActive)
-            setCfgToggle("gameperf_castshadow", boostActive)
-            setCfgToggle("gameperf_settings", boostActive)
-            setCfgToggle("gameperf_effects", boostActive)
-            setCfgToggle("gameperf_postfx", boostActive)
-            if boostBtn and boostBtn.Parent then
-                boostBtn.Text = boostActive and "FPS Boost: ON (click to restore)" or "Boost FPS (Quality 1 + No Shadows)"
-            end
-            if scheduleAutoSave then scheduleAutoSave() end
-        end)
-
         local discordBtnText = "Copy Discord (" .. DISCORD_URL:gsub("^https?://", "") .. ")"
         local discordBtn
         local discordResetToken = 0
-        discordBtn = buildButton(secInfo, 5, discordBtnText, function()
+        discordBtn = buildButton(secInfo, 3, discordBtnText, function()
             local copied = false
             if type(setclipboard) == "function" then
                 copied = pcall(setclipboard, DISCORD_URL)
@@ -4866,7 +4832,7 @@ function Library:Window(opts)
             cfg_gen = cfgGen,
             window = win,
             spectators_hud = spectatorsHud,
-            perf_label = perfLbl,
+            perf_label = nil,
             info_page = infoPageFrame,
             COL = COL,
         }
