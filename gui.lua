@@ -235,18 +235,18 @@ local IsTouchDevice = UserInputService ~= nil and UserInputService.TouchEnabled 
 
 local ThemePresets = {
 	["Fusion Nebula"] = {
-		WindowBg = Color3.fromRGB(8, 7, 14),
-		WindowGradA = Color3.fromRGB(22, 15, 42),
-		WindowGradB = Color3.fromRGB(5, 5, 10),
-		SidebarBg = Color3.fromRGB(6, 5, 12),
-		CardBg = Color3.fromRGB(15, 13, 27),
-		ElementBg = Color3.fromRGB(24, 20, 42),
-		ElementHover = Color3.fromRGB(41, 33, 68),
-		Border = Color3.fromRGB(56, 40, 102),
-		BorderLight = Color3.fromRGB(139, 92, 246),
-		Accent = Color3.fromRGB(139, 92, 246),
-		AccentSecondary = Color3.fromRGB(34, 211, 238),
-		AccentText = Color3.fromRGB(247, 245, 255),
+		WindowBg = Color3.fromRGB(9, 6, 17),
+		WindowGradA = Color3.fromRGB(26, 12, 51),
+		WindowGradB = Color3.fromRGB(6, 4, 12),
+		SidebarBg = Color3.fromRGB(7, 5, 14),
+		CardBg = Color3.fromRGB(17, 10, 32),
+		ElementBg = Color3.fromRGB(27, 16, 50),
+		ElementHover = Color3.fromRGB(43, 26, 78),
+		Border = Color3.fromRGB(58, 22, 122),
+		BorderLight = Color3.fromRGB(124, 22, 208),
+		Accent = Color3.fromRGB(124, 22, 208),
+		AccentSecondary = Color3.fromRGB(52, 16, 150),
+		AccentText = Color3.fromRGB(246, 240, 255),
 	},
 	["Fusion Ember"] = {
 		WindowBg = Color3.fromRGB(12, 8, 6),
@@ -379,7 +379,7 @@ local ThemePresets = {
 local StaticColors = {
 	TextPrimary = Color3.fromRGB(255, 255, 255),
 	TextSecondary = Color3.fromRGB(223, 224, 236),
-	TextMuted = Color3.fromRGB(158, 160, 182),
+	TextMuted = Color3.fromRGB(168, 158, 198),
 	ToggleOffBg = Color3.fromRGB(46, 45, 62),
 	ToggleOffKnob = Color3.fromRGB(226, 227, 238),
 	OnlineGreen = Color3.fromRGB(52, 211, 153),
@@ -388,11 +388,11 @@ local StaticColors = {
 	DotRed = Color3.fromRGB(255, 68, 88),
 	DotYellow = Color3.fromRGB(255, 196, 64),
 	DotGreen = Color3.fromRGB(245, 245, 248),
-	LogoAccentHex = "#A78BFA",
+	LogoAccentHex = "#9B30E8",
 	HubWhiteHex = "#FFFFFF",
-	FusionAccentHex = "#8B5CF6",
-	FusionSecondaryHex = "#22D3EE",
-	FusionMutedHex = "#7C7A96",
+	FusionAccentHex = "#7C16D0",
+	FusionSecondaryHex = "#341096",
+	FusionMutedHex = "#8B84A8",
 }
 --// fusion: the facade palette follows whatever theme the window switches to
 local GlobalThemeListeners = {}
@@ -534,14 +534,14 @@ local function MakeTricolorSequence(c1, c2)
 end
 
 local Easing = {
-	Snap = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Fast = TweenInfo.new(0.18, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
-	Smooth = TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-	Glide = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	DragFollow = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Pop = TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-	Spring = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-	Ripple = TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Snap = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Fast = TweenInfo.new(0.24, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
+	Smooth = TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Glide = TweenInfo.new(0.44, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	DragFollow = TweenInfo.new(0.16, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
+	Pop = TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	Spring = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	Ripple = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 }
 
 local UILibrary = {}
@@ -803,6 +803,18 @@ local function CreateVectorIcon(parent, iconName, initialColor)
 	elseif name == "plus" then
 		AddLine(8, 8, 9, 1.6, 0)
 		AddLine(8, 8, 1.6, 9, 0)
+	elseif name == "monterey" then
+		AddLine(3.6, 8, 1.9, 11, 0)
+		AddLine(12.4, 8, 1.9, 11, 0)
+		AddLine(6.1, 5.4, 5.6, 1.9, 42)
+		AddLine(9.9, 5.4, 5.6, 1.9, -42)
+	elseif name == "skull" then
+		AddOutline(3, 2.5, 10, 9.5, UDim.new(1, 0), 1.5)
+		AddLine(6, 7, 1.9, 1.9, 0)
+		AddLine(10, 7, 1.9, 1.9, 0)
+		AddLine(5.6, 13.6, 1.5, 2.6, 0)
+		AddLine(8, 13.6, 1.5, 2.6, 0)
+		AddLine(10.4, 13.6, 1.5, 2.6, 0)
 	elseif name == "smile" or name == "smile-plus" then
 		AddOutline(2, 2, 12, 12, UDim.new(1, 0), 1.4)
 		AddLine(6, 6.5, 1.6, 1.6, 0)
@@ -1549,7 +1561,7 @@ function UILibrary.CreateWindow(config)
 		if dt > 0 and dt < 0.5 then
 			telemetry.smoothDt = telemetry.smoothDt == 0 and dt or (telemetry.smoothDt * 0.82 + dt * 0.18)
 		end
-		local gAlpha = math.clamp(1 - math.exp(-dt * 24), 0.14, 1)
+		local gAlpha = math.clamp(1 - math.exp(-dt * 17), 0.14, 1)
 		for gKey, gEntry in pairs(smoothGlides) do
 			local obj = gEntry.Obj
 			if obj and obj.Parent then
@@ -1612,7 +1624,7 @@ function UILibrary.CreateWindow(config)
 		if shimmerAccum >= 0.05 then
 			shimmerTime += shimmerAccum
 			shimmerAccum = 0
-			local glideVec = Vector2.new(math.sin(shimmerTime * 1.15) * 0.72, 0)
+			local glideVec = Vector2.new(math.sin(shimmerTime * 0.85) * 0.55, 0)
 			local winActive = isWindowOpen and not isMinimized
 			if telemetry.smoothDt > 0 then
 				currentFPS = math.max(1, math.round(1 / telemetry.smoothDt))
@@ -5289,8 +5301,8 @@ function UILibrary.CreateWindow(config)
 					})
 					toggleAnimSeq = toggleAnimSeq + 1
 					local animSeq = toggleAnimSeq
-					local stretch = PlayTween(Knob, TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-						Size = UDim2.fromOffset(18, 12),
+					local stretch = PlayTween(Knob, TweenInfo.new(0.12, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+						Size = UDim2.fromOffset(16, 12),
 					})
 					stretch.Completed:Once(function()
 						if toggleAnimSeq == animSeq and Knob.Parent then
@@ -6616,7 +6628,7 @@ local FUSION_ICONS = {
 	effects = "sparkles",
 	esp = "eye",
 	farm = "activity",
-	fun = "flame",
+	fun = "skull",
 	info = "info",
 	["local"] = "user",
 	misc = "sliders-horizontal",
@@ -6642,7 +6654,23 @@ local FUSION_ICON_FALLBACK = {
 	utility = "sliders",
 }
 
+--// glyph names the engine draws with frames, plus anything the bundled table
+--// knows; a raw rbxasset id passes straight through
+local FUSION_KNOWN_ICONS = {
+	monterey = true, skull = true, home = true, house = true, crosshair = true,
+	gameplay = true, aim = true, eye = true, visuals = true, chat = true,
+	send = true, pin = true, image = true, plus = true, smile = true,
+	settings = true, sliders = true,
+}
+
 local function fusionIcon(iconPath, name)
+	local path = string.lower(tostring(iconPath or ""))
+	if string.find(path, "rbxasset", 1, true) or string.find(path, "rbxthumb", 1, true) then
+		return path
+	end
+	if FUSION_KNOWN_ICONS[path] or LucideIcons[path] then
+		return path
+	end
 	local key = string.lower(tostring(name or ""))
 	if FUSION_ICONS[key] then
 		return FUSION_ICONS[key]
@@ -7181,7 +7209,7 @@ function UILibrary.Fusion(opts)
 		end
 		settingsBuilt = true
 
-		local page = windowapi:CreateTab({ Name = "fusion", Icon = "palette" })
+		local page = windowapi:CreateTab({ Name = "fusion", Icon = "monterey" })
 		local look = page.Section
 
 		local themeNames = {}
