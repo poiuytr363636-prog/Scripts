@@ -2725,6 +2725,42 @@ local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, i
 			end)
 		end
 		SyncLoaded()
+		if img.IsLoaded then
+			return
+		end
+		local alternates = {}
+		local env = GetExecEnv()
+		local isfileFn = env.isfile
+		local getCustomAssetFn = env.getcustomasset or env.getsynasset
+		if type(isfileFn) == "function" and type(getCustomAssetFn) == "function" then
+			for _, candidate in ipairs({ "NullsHub/logo.png", "NullsHub/logo.jpg", "NullsHub/logo.jpeg" }) do
+				local okExists, exists = pcall(isfileFn, candidate)
+				if okExists and exists then
+					local okAsset, assetUrl = pcall(getCustomAssetFn, candidate)
+					if okAsset and type(assetUrl) == "string" and assetUrl ~= "" then
+						table.insert(alternates, assetUrl)
+					end
+				end
+			end
+		end
+		table.insert(alternates, Assets.Logo)
+		for _, asset in ipairs(alternates) do
+			if type(asset) == "string" and asset ~= "" and asset ~= img.Image then
+				img.Image = asset
+				if ContentProvider then
+					pcall(function()
+						ContentProvider:PreloadAsync({ img })
+					end)
+				end
+				SyncLoaded()
+				if img.IsLoaded then
+					return
+				end
+			end
+		end
+		if img.Parent then
+			img:Destroy()
+		end
 	end)
 end
 
