@@ -5264,7 +5264,7 @@ function UILibrary.CreateWindow(config)
 				local reserve = showHeaderStats and 348 or 198
 				local avail = w - sidebarW - 1 - reserve - 16 - 340
 				if telemetry.gamePillConstraint then
-					telemetry.gamePillConstraint.MaxSize = Vector2.new(math.clamp(avail, 56, 190), 27)
+					telemetry.gamePillConstraint.MaxSize = Vector2.new(math.max(56, avail), 27)
 				end
 			end
 		end
@@ -6431,8 +6431,8 @@ function UILibrary.CreateWindow(config)
 
 			local function BuildMetricGraph(sideOffset, titleText, unitText)
 				local box = Create("Frame", {
-					Position = UDim2.fromScale(sideOffset, 0),
-					Size = UDim2.new(0.5, -8, 1, 0),
+					Position = UDim2.fromOffset(0, sideOffset),
+					Size = UDim2.new(1, 0, 0, 36),
 					BackgroundTransparency = 1,
 					Parent = TopGraphs,
 				})
@@ -6458,20 +6458,20 @@ function UILibrary.CreateWindow(config)
 					Parent = box,
 				})
 				local bigVal = Create("TextLabel", {
-					Position = UDim2.fromOffset(0, 18),
-					Size = UDim2.fromOffset(100, 26),
+					Position = UDim2.fromOffset(0, 14),
+					Size = UDim2.fromOffset(110, 20),
 					BackgroundTransparency = 1,
 					Text = "0 " .. unitText,
 					Font = Enum.Font.GothamBold,
-					TextSize = 19,
+					TextSize = 17,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextColor3 = StaticColors.TextPrimary,
 					Parent = box,
 				})
 				local barsRow = Create("Frame", {
 					AnchorPoint = Vector2.new(1, 1),
-					Position = UDim2.new(1, 0, 1, -12),
-					Size = UDim2.fromOffset(72, 26),
+					Position = UDim2.new(1, 0, 1, -2),
+					Size = UDim2.fromOffset(72, 20),
 					BackgroundTransparency = 1,
 					Parent = box,
 				}, {
@@ -6495,7 +6495,7 @@ function UILibrary.CreateWindow(config)
 					table.insert(bars, b)
 				end
 				Create("Frame", {
-					Position = UDim2.new(0, 0, 1, -4),
+					Position = UDim2.new(0, 0, 1, -1),
 					Size = UDim2.new(1, 0, 0, 1),
 					BackgroundColor3 = ActiveTheme.Border,
 					BackgroundTransparency = 0.5,
@@ -6506,7 +6506,7 @@ function UILibrary.CreateWindow(config)
 			end
 
 			local fpsMinMax, fpsBig, fpsBars = BuildMetricGraph(0, "FPS", "fps")
-			local pingMinMax, pingBig, pingBars = BuildMetricGraph(0.51, "Ping", "ms")
+			local pingMinMax, pingBig, pingBars = BuildMetricGraph(37, "Ping", "ms")
 
 			local BottomInfo = Create("Frame", {
 				Position = UDim2.fromOffset(0, 82),
@@ -6520,9 +6520,9 @@ function UILibrary.CreateWindow(config)
 				}),
 			})
 
-			local function BuildStatCol(subTitle)
+			local function BuildStatCol(subTitle, colScale)
 				local col = Create("Frame", {
-					Size = UDim2.new(0.25, -6, 1, 0),
+					Size = UDim2.new(colScale, -6, 1, 0),
 					BackgroundTransparency = 1,
 					Parent = BottomInfo,
 				})
@@ -6551,10 +6551,10 @@ function UILibrary.CreateWindow(config)
 				return valLbl
 			end
 
-			local colPlayers = BuildStatCol("Players")
-			local colSession = BuildStatCol("Session")
-			local colGame = BuildStatCol("Game")
-			local colDevice = BuildStatCol("Executor")
+			local colPlayers = BuildStatCol("Players", 0.2)
+			local colSession = BuildStatCol("Session", 0.18)
+			local colGame = BuildStatCol("Game", 0.34)
+			local colDevice = BuildStatCol("Executor", 0.28)
 			colDevice.Text = executorName
 
 			local fpsBarH, fpsBarC = {}, {}
@@ -6688,56 +6688,14 @@ function UILibrary.CreateWindow(config)
 				end
 			end)
 
-			local HomeSplitRow = Create("Frame", {
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
-				Parent = LeftColumn,
-			})
-			local splitLayout = Create("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				Padding = UDim.new(0, 12),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Parent = HomeSplitRow,
-			})
-			local LeftHalf = Create("Frame", {
-				LayoutOrder = 1,
-				Size = UDim2.new(0.5, -6, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
-				Parent = HomeSplitRow,
-			}, {
-				Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
-			})
-			local RightHalf = Create("Frame", {
-				LayoutOrder = 2,
-				Size = UDim2.new(0.5, -6, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
-				Parent = HomeSplitRow,
-			}, {
-				Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
-			})
-			local lastSplitCompact = nil
-			local function SyncSplitCompact()
-				local compact = MainFrame.Size.X.Offset < 580
-				if compact == lastSplitCompact then
-					return
-				end
-				lastSplitCompact = compact
-				splitLayout.FillDirection = compact and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
-				LeftHalf.Size = compact and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -6, 0, 0)
-				RightHalf.Size = compact and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -6, 0, 0)
-			end
-			SyncSplitCompact()
-			MainFrame:GetPropertyChangedSignal("Size"):Connect(SyncSplitCompact)
+
 			local LinksCard = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundColor3 = ActiveTheme.CardBg,
 				BackgroundTransparency = 0.28,
 				BorderSizePixel = 0,
-				Parent = RightHalf,
+				Parent = RightColumn,
 			}, {
 				Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
 				Create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
@@ -6864,7 +6822,7 @@ function UILibrary.CreateWindow(config)
 				BackgroundColor3 = ActiveTheme.CardBg,
 				BackgroundTransparency = 0.28,
 				BorderSizePixel = 0,
-				Parent = RightHalf,
+				Parent = RightColumn,
 			}, {
 				Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
 				Create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
@@ -7019,7 +6977,7 @@ function UILibrary.CreateWindow(config)
 				BackgroundColor3 = ActiveTheme.CardBg,
 				BackgroundTransparency = 0.28,
 				BorderSizePixel = 0,
-				Parent = LeftHalf,
+				Parent = LeftColumn,
 			}, {
 				Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
 				Create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
