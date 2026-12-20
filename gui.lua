@@ -2173,12 +2173,12 @@ local function MakeTricolorSequence(c1, c2)
 end
 
 local Easing = {
-	Snap = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Fast = TweenInfo.new(0.18, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
-	Smooth = TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-	Glide = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	DragFollow = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Pop = TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	Snap = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Fast = TweenInfo.new(0.12, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
+	Smooth = TweenInfo.new(0.16, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+	Glide = TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	DragFollow = TweenInfo.new(0.10, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Pop = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 	Spring = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 	Ripple = TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 }
@@ -2927,108 +2927,7 @@ local function PlayIntroSplash(ctx)
 end
 
 local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrokeGrad, onThemeUpdate)
-	local windowBgGradient = Create("UIGradient", {
-		Color = MakeTricolorSequence(activeTheme.WindowGradA, activeTheme.WindowGradB),
-		Rotation = 135,
-		Parent = windowBgLayer,
-	})
-	local windowRaysLayer = Create("Frame", {
-		Name = "WindowRaysLayer",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-		BorderSizePixel = 0,
-		ZIndex = 0,
-		Parent = windowBgLayer,
-	})
-	local glowSpecs = {
-		{ x = 0.12, y = 0.08, w = 520, h = 420, alpha = 0.85, speed = 0.7, phase = 0, primary = true },
-		{ x = 0.88, y = 0.92, w = 480, h = 380, alpha = 0.87, speed = 0.55, phase = 2.1, primary = false },
-	}
-	for _, gs in ipairs(glowSpecs) do
-		local gl = Create("ImageLabel", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(gs.x, gs.y),
-			Size = UDim2.fromOffset(gs.w, gs.h),
-			BackgroundTransparency = 1,
-			Image = Assets.Glow,
-			ImageColor3 = gs.primary and activeTheme.Accent or activeTheme.AccentSecondary,
-			ImageTransparency = gs.alpha,
-			ZIndex = 0,
-			Parent = windowRaysLayer,
-		})
-		table.insert(rayEntries, {
-			Obj = gl,
-			IsGlow = true,
-			Primary = gs.primary,
-			BaseAlpha = gs.alpha,
-			Speed = gs.speed,
-			Phase = gs.phase,
-		})
-	end
-	local raySpecs = {
-		{ x = 0.18, w = 136, rot = -27, alpha = 0.82, speed = 0.42, amp = 0.13, phase = 0.0, primary = true },
-		{ x = 0.42, w = 58, rot = -27, alpha = 0.78, speed = -0.52, amp = 0.16, phase = 1.4, primary = false },
-		{ x = 0.58, w = 24, rot = -27, alpha = 0.74, speed = 0.68, amp = 0.15, phase = 2.6, primary = true },
-		{ x = 0.74, w = 96, rot = -27, alpha = 0.84, speed = -0.34, amp = 0.14, phase = 3.8, primary = false },
-		{ x = 0.90, w = 158, rot = -27, alpha = 0.87, speed = 0.28, amp = 0.11, phase = 5.0, primary = true },
-	}
-	local function makeRayColorSeq(primary)
-		local c = primary and activeTheme.Accent or activeTheme.AccentSecondary
-		return ColorSequence.new({
-			ColorSequenceKeypoint.new(0, activeTheme.WindowBg),
-			ColorSequenceKeypoint.new(0.5, c),
-			ColorSequenceKeypoint.new(1, activeTheme.WindowBg),
-		})
-	end
-	for _, rs in ipairs(raySpecs) do
-		local beam = Create("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(rs.x, 0.5),
-			Size = UDim2.new(0, rs.w, 2.4, 0),
-			Rotation = rs.rot,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = rs.alpha,
-			BorderSizePixel = 0,
-			ZIndex = 0,
-			Parent = windowRaysLayer,
-		})
-		local grad = Create("UIGradient", {
-			Color = makeRayColorSeq(rs.primary),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.24, 0.78),
-				NumberSequenceKeypoint.new(0.50, 0.08),
-				NumberSequenceKeypoint.new(0.76, 0.78),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-			Rotation = 0,
-			Parent = beam,
-		})
-		table.insert(rayEntries, {
-			Obj = beam,
-			Grad = grad,
-			IsGlow = false,
-			Primary = rs.primary,
-			BaseX = rs.x,
-			BaseAlpha = rs.alpha,
-			Speed = rs.speed,
-			Amp = rs.amp,
-			Phase = rs.phase,
-		})
-	end
-	onThemeUpdate(function()
-		local tri = MakeTricolorSequence(activeTheme.Accent, activeTheme.AccentSecondary)
-		windowBgGradient.Color = MakeTricolorSequence(activeTheme.WindowGradA, activeTheme.WindowGradB)
-		mainStrokeGrad.Color = tri
-		for _, rEntry in ipairs(rayEntries) do
-			if rEntry.IsGlow and rEntry.Obj and rEntry.Obj.Parent then
-				rEntry.Obj.ImageColor3 = rEntry.Primary and activeTheme.Accent or activeTheme.AccentSecondary
-			elseif rEntry.Grad and rEntry.Grad.Parent then
-				rEntry.Grad.Color = makeRayColorSeq(rEntry.Primary)
-			end
-		end
-	end)
+	return
 end
 
 local function NormalizeOpts(opts)
@@ -4605,8 +4504,7 @@ function UILibrary.CreateWindow(config)
 		local discordColor = Color3.fromRGB(88, 101, 242)
 		local DiscordBtn = Create("TextButton", {
 			LayoutOrder = 4,
-			Size = UDim2.fromOffset(0, 27),
-			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(98, 27),
 			BackgroundColor3 = discordColor,
 			BackgroundTransparency = 0.72,
 			Text = "",
@@ -4643,8 +4541,7 @@ function UILibrary.CreateWindow(config)
 		DiscordIconCtrl.Root.Size = UDim2.fromOffset(16, 16)
 		local DiscordLbl = Create("TextLabel", {
 			LayoutOrder = 2,
-			Size = UDim2.new(0, 0, 1, 0),
-			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.new(0, 46, 1, 0),
 			BackgroundTransparency = 1,
 			Text = "Discord",
 			Font = Enum.Font.GothamBold,
@@ -5630,7 +5527,7 @@ function UILibrary.CreateWindow(config)
 		TopBarTitle.TextTransparency = 1
 		TopBarTitle.Position = UDim2.fromOffset(8, 0)
 		TopBarTitle.Text = targetName
-		Tween(TopBarTitle, Easing.Smooth, {
+		Tween(TopBarTitle, Easing.Fast, {
 			TextTransparency = 0,
 			Position = UDim2.fromOffset(16, 0),
 		})
@@ -5640,25 +5537,14 @@ function UILibrary.CreateWindow(config)
 			if active then
 				t.Page.Visible = true
 				t.Page.Position = UDim2.fromOffset(0, 14)
-				Tween(t.Page, Easing.Glide, { Position = UDim2.fromOffset(0, 0) })
-				if t.Cards then
-					for idx, cardScale in ipairs(t.Cards) do
-						cardScale.Scale = 0.96
-						task.delay((idx - 1) * 0.03, function()
-							if cardScale.Parent and activeTabName == targetName then
-								Tween(cardScale, Easing.Smooth, { Scale = 1 })
-							end
-						end)
-					end
-				end
+				Tween(t.Page, Easing.Fast, { Position = UDim2.fromOffset(0, 0) })
 				Tween(t.Button, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg, BackgroundTransparency = 0.18 })
 				Tween(t.BtnStroke, Easing.Fast, { Transparency = 0.35 })
 				Tween(t.Indicator, Easing.Smooth, { Size = UDim2.fromOffset(3, 18), BackgroundTransparency = 0 })
 				Tween(t.Inner, Easing.Smooth, { Position = UDim2.fromOffset(6, 0) })
 				Tween(t.Label, Easing.Fast, { TextColor3 = StaticColors.TextPrimary })
 				t.IconCtrl.SetColor(ActiveTheme.Accent, true)
-				t.IconCtrl.Scale.Scale = 0.80
-				Tween(t.IconCtrl.Scale, Easing.Pop, { Scale = 1.12 })
+				t.IconCtrl.Scale.Scale = 1.12
 			else
 				t.Page.Visible = false
 				Tween(t.Button, Easing.Fast, { BackgroundTransparency = 1 })
@@ -6402,16 +6288,13 @@ function UILibrary.CreateWindow(config)
 					if fv > fWinMax then fWinMax = fv end
 				end
 				if fCount == 0 then fWinMin, fWinMax = 0, 60 end
-				local fSpread = math.max(10, fWinMax - fWinMin)
-				local fLo = math.max(0, fWinMin - fSpread * 0.25)
-				local fSpan = math.max(12, fWinMax - fLo + 2)
 				for i, bar in ipairs(fpsBars) do
 					local idx = fCount - (12 - i)
 					local h = 12
 					local c = StaticColors.OnlineGreen
 					if idx >= 1 then
 						local v = data.fpsHistory[idx]
-						h = math.clamp(math.round(4 + ((v - fLo) / fSpan) * 20), 4, 24)
+						h = math.clamp(math.round(4 + (v / math.max(60, fWinMax)) * 20), 4, 24)
 						c = (v < 25 and StaticColors.BadRed) or (v < 45 and StaticColors.WarnYellow) or StaticColors.OnlineGreen
 					end
 					if fpsBarH[i] ~= h then
@@ -6432,16 +6315,13 @@ function UILibrary.CreateWindow(config)
 					if pv > pWinMax then pWinMax = pv end
 				end
 				if pCount == 0 then pWinMin, pWinMax = 0, 100 end
-				local pSpread = math.max(4, pWinMax - pWinMin)
-				local pLo = math.max(0, pWinMin - pSpread * 0.25)
-				local pSpan = math.max(8, pWinMax - pLo + 1)
 				for i, bar in ipairs(pingBars) do
 					local idx = pCount - (12 - i)
 					local h = 12
 					local c = StaticColors.OnlineGreen
 					if idx >= 1 then
 						local v = data.pingHistory[idx]
-						h = math.clamp(math.round(4 + ((v - pLo) / pSpan) * 20), 4, 24)
+						h = math.clamp(math.round(4 + (v / math.max(120, pWinMax)) * 20), 4, 24)
 						c = (v > 180 and StaticColors.BadRed) or (v > 95 and StaticColors.WarnYellow) or StaticColors.OnlineGreen
 					end
 					if pingBarH[i] ~= h then
