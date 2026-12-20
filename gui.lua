@@ -2711,6 +2711,14 @@ end
 
 task.spawn(EnsureLocalLogo)
 
+local function ThumbVariant(asset)
+	local digits = type(asset) == "string" and asset:match("(%d+)") or nil
+	if digits and #digits >= 6 then
+		return "rbxthumb://type=Asset&id=" .. digits .. "&w=420&h=420"
+	end
+	return nil
+end
+
 local function ResolveLogoImage(customLogo)
 	if type(customLogo) == "string" and customLogo ~= "" then
 		return customLogo
@@ -2793,7 +2801,15 @@ local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, i
 				end
 			end
 		end
+		local logoThumb = ThumbVariant(logoImage)
+		if logoThumb then
+			table.insert(alternates, logoThumb)
+		end
 		table.insert(alternates, Assets.Logo)
+		local builtinThumb = ThumbVariant(Assets.Logo)
+		if builtinThumb then
+			table.insert(alternates, builtinThumb)
+		end
 		for _, asset in ipairs(alternates) do
 			if type(asset) == "string" and asset ~= "" and asset ~= img.Image then
 				img.Image = asset
