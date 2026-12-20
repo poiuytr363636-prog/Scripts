@@ -383,6 +383,16 @@ local StaticColors = {
 	HubWhiteHex = "#FFFFFF",
 }
 
+local function BoostPreset(preset)
+	if type(preset) == "table" and preset.WindowGradA and preset.WindowGradB then
+		preset.WindowGradA = preset.WindowGradA:Lerp(Color3.new(1, 1, 1), 0.22)
+		preset.WindowGradB = preset.WindowGradB:Lerp(Color3.new(0, 0, 0), 0.30)
+	end
+end
+for _, preset in pairs(ThemePresets) do
+	BoostPreset(preset)
+end
+
 local Assets = {
 	Shadow = "rbxassetid://6014261993",
 	Glow = "rbxassetid://8992230677",
@@ -2208,6 +2218,7 @@ function UILibrary.RegisterThemes(tbl)
 	local added = 0
 	for name, preset in pairs(tbl) do
 		if type(name) == "string" and type(preset) == "table" and ThemePresets[name] == nil then
+			BoostPreset(preset)
 			ThemePresets[name] = preset
 			added = added + 1
 		end
@@ -2274,6 +2285,14 @@ local function Create(className, props, children)
 		else
 			inst[k] = v
 		end
+	end
+	if (className == "Frame" or className == "ScrollingFrame") and props and props.BackgroundColor3 ~= nil and (props.BackgroundTransparency == nil or props.BackgroundTransparency <= 0.5) then
+		pcall(function()
+			local shade = Instance.new("UIGradient")
+			shade.Rotation = 90
+			shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.52, 0.5, 0.6))
+			shade.Parent = inst
+		end)
 	end
 	if className == "UIGradient" and props and props.Color ~= nil and props.Transparency == nil then
 		pcall(function()
@@ -4519,6 +4538,26 @@ function UILibrary.CreateWindow(config)
 		BackgroundTransparency = 1,
 		Parent = ContentArea,
 	})
+	local TopBarUnderline = Create("Frame", {
+		Position = UDim2.new(0, 0, 1, -1),
+		Size = UDim2.new(1, 0, 0, 2),
+		BackgroundColor3 = ActiveTheme.Accent,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		Parent = TopBar,
+	}, {
+		Create("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.15, 0),
+				NumberSequenceKeypoint.new(0.85, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	OnThemeUpdate(function()
+		TopBarUnderline.BackgroundColor3 = ActiveTheme.Accent
+	end)
 
 	local TopBarLeft = Create("Frame", {
 		Position = UDim2.fromOffset(16, 0),
@@ -7338,7 +7377,8 @@ function UILibrary.CreateWindow(config)
 				Parent = CardStroke,
 			})
 			RegisterShimmer(CardStrokeGrad, "page", Page)
-			table.insert(tabCards, Create("UIScale", { Scale = 1, Parent = Card }))
+			local cardScale = Create("UIScale", { Scale = 1, Parent = Card })
+			table.insert(tabCards, cardScale)
 
 			OnThemeUpdate(function()
 				Tween(Card, Easing.Fast, { BackgroundColor3 = ActiveTheme.CardBg })
@@ -7348,10 +7388,12 @@ function UILibrary.CreateWindow(config)
 			Card.MouseEnter:Connect(function()
 				Tween(Card, Easing.Fast, { BackgroundTransparency = 0.22 })
 				Tween(CardStroke, Easing.Fast, { Transparency = 0.22 })
+				Tween(cardScale, Easing.Smooth, { Scale = 1.006 })
 			end)
 			Card.MouseLeave:Connect(function()
 				Tween(Card, Easing.Fast, { BackgroundTransparency = 0.30 })
 				Tween(CardStroke, Easing.Fast, { Transparency = 0.52 })
+				Tween(cardScale, Easing.Smooth, { Scale = 1 })
 			end)
 
 			local SectionHeader = Create("TextButton", {
@@ -7767,7 +7809,19 @@ function UILibrary.CreateWindow(config)
 					Parent = Track,
 				}, {
 					Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Create("ImageLabel", {
+						Name = "KnobGlow",
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.new(0.5, 0, 0.5, 0),
+						Size = UDim2.fromOffset(36, 36),
+						BackgroundTransparency = 1,
+						Image = Assets.Glow,
+						ImageColor3 = ActiveTheme.Accent,
+						ImageTransparency = state and 0.45 or 1,
+						ZIndex = 0,
+					}),
 				})
+				local KnobGlow = Knob:FindFirstChild("KnobGlow")
 
 				local KeyBtn, KeyStroke
 				if hasInlineKeybind then
@@ -7831,6 +7885,9 @@ function UILibrary.CreateWindow(config)
 						Position = state and UDim2.new(1, -10, 0.5, 0) or UDim2.new(0, 10, 0.5, 0),
 						BackgroundColor3 = state and ActiveTheme.AccentText or StaticColors.ToggleOffKnob,
 					})
+					if KnobGlow then
+						Tween(KnobGlow, Easing.Smooth, { ImageTransparency = state and 0.45 or 1, ImageColor3 = ActiveTheme.Accent })
+					end
 					if kbEntry then
 						kbEntry.UpdateState(state)
 					end
@@ -8026,6 +8083,18 @@ function UILibrary.CreateWindow(config)
 					Parent = Btn,
 				})
 				local BtnScale = Create("UIScale", { Scale = 1, Parent = Btn })
+				local BtnShine = Create("UIGradient", {
+					Color = ColorSequence.new(Color3.new(1, 1, 1)),
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.42, 1),
+						NumberSequenceKeypoint.new(0.5, 0.55),
+						NumberSequenceKeypoint.new(0.58, 1),
+						NumberSequenceKeypoint.new(1, 1),
+					}),
+					Offset = Vector2.new(-0.8, 0),
+					Parent = Btn,
+				})
 
 				local hasBtnIcon = type(opts.Icon) == "string" and opts.Icon ~= ""
 				local BtnIconCtrl = hasBtnIcon and CreateVectorIcon(Btn, opts.Icon, StaticColors.TextSecondary) or nil
@@ -8058,6 +8127,8 @@ function UILibrary.CreateWindow(config)
 				AttachPress(Btn)
 				Btn.MouseEnter:Connect(function()
 					Tween(Btn, Easing.Fast, { BackgroundTransparency = 0.18, BackgroundColor3 = ActiveTheme.ElementHover })
+					BtnShine.Offset = Vector2.new(-0.8, 0)
+					Tween(BtnShine, Easing.Smooth, { Offset = Vector2.new(0.8, 0) })
 					Tween(Label, Easing.Fast, { TextColor3 = StaticColors.TextPrimary, Position = UDim2.fromOffset(labelBaseX + 2, 0) })
 					Tween(Chevron, Easing.Smooth, { Position = UDim2.new(1, -7, 0.5, 0) })
 					Tween(cLine1, Easing.Fast, { ImageColor3 = ActiveTheme.Accent })
@@ -9234,6 +9305,21 @@ PMToggle = function(host, opts)
 	rec.CreateOptionToggle = function(_, o)
 		return PMToggle(PMHostSection(host), o)
 	end
+	rec.CreateTextbox = function(_, o)
+		return PMHostSection(host):CreateTextbox(PMNormalize(o))
+	end
+	rec.CreateKeybind = function(_, o)
+		return PMHostSection(host):CreateKeybind(PMNormalize(o))
+	end
+	rec.CreateColorPicker = function(_, o)
+		return PMHostSection(host):CreateColorPicker(PMNormalize(o))
+	end
+	rec.CreateButton = function(_, o)
+		return PMHostSection(host):CreateButton(PMNormalize(o))
+	end
+	rec.CreateLabel = function(_, o)
+		return PMHostSection(host):CreateLabel(PMNormalize(o))
+	end
 	return rec
 end
 
@@ -9447,6 +9533,19 @@ function UILibrary.RemoveToggle(self, name)
 end
 
 function UILibrary.Clean(self, obj)
+	if obj == nil then
+		for _, c in ipairs(pmCleanList) do
+			pcall(function()
+				if type(c) == "table" and type(c.Disconnect) == "function" then
+					c:Disconnect()
+				elseif typeof(c) == "Instance" then
+					c:Destroy()
+				end
+			end)
+		end
+		pmCleanList = {}
+		return nil
+	end
 	table.insert(pmCleanList, obj)
 	return obj
 end
