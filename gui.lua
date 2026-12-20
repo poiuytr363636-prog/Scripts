@@ -2711,33 +2711,37 @@ end
 
 task.spawn(EnsureLocalLogo)
 
-local function ThumbVariant(asset)
-	local digits = type(asset) == "string" and asset:match("(%d+)") or nil
-	if digits and #digits >= 6 then
-		return "rbxthumb://type=Asset&id=" .. digits .. "&w=420&h=420"
-	end
-	return nil
-end
+local SessionLogo = nil
 
 local function ResolveLogoImage(customLogo)
-	if type(customLogo) == "string" and customLogo ~= "" then
-		return customLogo
+	if SessionLogo then
+		return SessionLogo
 	end
-	local env = GetExecEnv()
-	local isfileFn = env.isfile
-	local getCustomAssetFn = env.getcustomasset or env.getsynasset
-	if type(isfileFn) == "function" and type(getCustomAssetFn) == "function" then
-		for _, candidate in ipairs(LocalLogoCandidates) do
-			local okExists, exists = pcall(isfileFn, candidate)
-			if okExists and exists then
-				local okAsset, assetUrl = pcall(getCustomAssetFn, candidate)
-				if okAsset and type(assetUrl) == "string" and assetUrl ~= "" then
-					return assetUrl
+	local chosen = nil
+	if type(customLogo) == "string" and customLogo ~= "" then
+		chosen = customLogo
+	else
+		local env = GetExecEnv()
+		local isfileFn = env.isfile
+		local getCustomAssetFn = env.getcustomasset or env.getsynasset
+		if type(isfileFn) == "function" and type(getCustomAssetFn) == "function" then
+			for _, candidate in ipairs(LocalLogoCandidates) do
+				local okExists, exists = pcall(isfileFn, candidate)
+				if okExists and exists then
+					local okAsset, assetUrl = pcall(getCustomAssetFn, candidate)
+					if okAsset and type(assetUrl) == "string" and assetUrl ~= "" then
+						chosen = assetUrl
+						break
+					end
 				end
 			end
 		end
+		if not chosen then
+			chosen = Assets.Logo
+		end
 	end
-	return Assets.Logo
+	SessionLogo = chosen
+	return chosen
 end
 
 local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, insetPx, fontSize, zIndex, richRed)
@@ -2776,58 +2780,7 @@ local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, i
 		end
 	end
 	img:GetPropertyChangedSignal("IsLoaded"):Connect(SyncLoaded)
-	task.spawn(function()
-		if ContentProvider then
-			pcall(function()
-				ContentProvider:PreloadAsync({ img })
-			end)
-		end
-		SyncLoaded()
-		if img.IsLoaded then
-			return
-		end
-		local alternates = {}
-		local env = GetExecEnv()
-		local isfileFn = env.isfile
-		local getCustomAssetFn = env.getcustomasset or env.getsynasset
-		if type(isfileFn) == "function" and type(getCustomAssetFn) == "function" then
-			for _, candidate in ipairs(LocalLogoCandidates) do
-				local okExists, exists = pcall(isfileFn, candidate)
-				if okExists and exists then
-					local okAsset, assetUrl = pcall(getCustomAssetFn, candidate)
-					if okAsset and type(assetUrl) == "string" and assetUrl ~= "" then
-						table.insert(alternates, assetUrl)
-					end
-				end
-			end
-		end
-		local logoThumb = ThumbVariant(logoImage)
-		if logoThumb then
-			table.insert(alternates, logoThumb)
-		end
-		table.insert(alternates, Assets.Logo)
-		local builtinThumb = ThumbVariant(Assets.Logo)
-		if builtinThumb then
-			table.insert(alternates, builtinThumb)
-		end
-		for _, asset in ipairs(alternates) do
-			if type(asset) == "string" and asset ~= "" and asset ~= img.Image then
-				img.Image = asset
-				if ContentProvider then
-					pcall(function()
-						ContentProvider:PreloadAsync({ img })
-					end)
-				end
-				SyncLoaded()
-				if img.IsLoaded then
-					return
-				end
-			end
-		end
-		if img.Parent then
-			img:Destroy()
-		end
-	end)
+	SyncLoaded()
 end
 
 local function PlayIntroSplash(ctx)
