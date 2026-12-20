@@ -1672,6 +1672,37 @@ local function createWatermark(options)
 	Background.ZIndex = 2
 	Background.Parent = WatermarkGui
 
+	local wmDragging = false
+	local wmDragMoved = 0
+	Background.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		wmDragging = true
+		wmDragMoved = 0
+		local dragStartPos = input.Position
+		local basePos = Background.Position
+		local moveConn = UserInputService.InputChanged:Connect(function(chInput)
+			if not wmDragging then
+				return
+			end
+			if chInput.UserInputType ~= Enum.UserInputType.MouseMovement and chInput.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			local delta = chInput.Position - dragStartPos
+			wmDragMoved = math.max(wmDragMoved, math.abs(delta.X) + math.abs(delta.Y))
+			Background.Position = UDim2.new(basePos.X.Scale, basePos.X.Offset + delta.X, basePos.Y.Scale, basePos.Y.Offset + delta.Y)
+		end)
+		local endConn
+		endConn = UserInputService.InputEnded:Connect(function(endInput)
+			if endInput.UserInputType == Enum.UserInputType.MouseButton1 or endInput.UserInputType == Enum.UserInputType.Touch then
+				wmDragging = false
+				moveConn:Disconnect()
+				endConn:Disconnect()
+			end
+		end)
+	end)
+
 	local Shadow = Instance.new("ImageLabel")
 	Shadow.Name = "Shadow"
 	Shadow.BackgroundTransparency = 1
@@ -1716,7 +1747,7 @@ local function createWatermark(options)
 	AvatarBackground.Size = UDim2.new(0, 20, 0, 20)
 	AvatarBackground.AnchorPoint = Vector2.new(1, 0.5)
 	AvatarBackground.Position = UDim2.new(1, -13, 0.5, 0)
-	AvatarBackground.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	AvatarBackground.BackgroundColor3 = THEME.PresetCardBg
 	AvatarBackground.BorderSizePixel = 0
 	AvatarBackground.ZIndex = 3
 	AvatarBackground.Parent = Shadow
@@ -1888,6 +1919,9 @@ local function createWatermark(options)
 	local inst = {
 		Gui = WatermarkGui,
 		Background = Background,
+		ResetPosition = function(self)
+			Background.Position = UDim2.new(1, 65, 0, 10)
+		end,
 		SetText = function(self, newText) UserText.Text = tostring(newText) end,
 		Destroy = function(self)
 			renderConn:Disconnect()
@@ -2387,7 +2421,7 @@ local function openColorPicker(sourceButton, initialColor, onColorChanged)
 	picker.Size = UDim2.new(0, PICKER_W, 0, totalH)
 	picker.Position = UDim2.new(0, centerPosX, 0, centerPosY)
 	picker.BackgroundColor3 = THEME.ModalBg
-	picker.BackgroundTransparency = THEME.ModalTransparency
+	picker.BackgroundTransparency = 0
 	picker.GroupTransparency = 1
 	picker.BorderSizePixel = 0
 	picker.ZIndex = 151
@@ -3200,7 +3234,7 @@ local function openSubMenuModal(sourceButton, titleText, setupItemsFn, extraOpts
 	popup.Size = UDim2.new(0, POPUP_W, 0, totalH)
 	popup.Position = UDim2.new(0, centerX, 0, centerY)
 	popup.BackgroundColor3 = THEME.ModalBg
-	popup.BackgroundTransparency = THEME.ModalTransparency
+	popup.BackgroundTransparency = 0
 	popup.GroupTransparency = 1
 	popup.BorderSizePixel = 0
 	popup.ZIndex = 202
@@ -3270,7 +3304,7 @@ local function openSubMenuModal(sourceButton, titleText, setupItemsFn, extraOpts
 	titleLabel.Size = UDim2.new(1, -28, 0, 18)
 	titleLabel.FontFace = FONT_MUSEO_600
 	titleLabel.Text = titleText or "Options"
-	titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	titleLabel.TextColor3 = THEME.TextPrimary
 	titleLabel.TextSize = 13.5
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -3368,7 +3402,7 @@ local function openSubMenuModal(sourceButton, titleText, setupItemsFn, extraOpts
 				row.Name = name .. "Row"
 				row.Parent = plate
 				row.Size = UDim2.new(1, 0, 0, ROW_H)
-				row.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+				row.BackgroundColor3 = THEME.RowHover
 				row.BackgroundTransparency = 1
 				row.BorderSizePixel = 0
 				row.Text = ""
@@ -3678,7 +3712,7 @@ local function openSubMenuModal(sourceButton, titleText, setupItemsFn, extraOpts
 				row.Name = name .. "Row"
 				row.Parent = plate
 				row.Size = UDim2.new(1, 0, 0, ROW_H)
-				row.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+				row.BackgroundColor3 = THEME.RowHover
 				row.BackgroundTransparency = 1
 				row.BorderSizePixel = 0
 				row.ZIndex = 205
@@ -4200,7 +4234,7 @@ local function openDropdown(sourceButton, sourceLabel, optionsList, isMulti, onS
 	popup.Size = UDim2.new(0, POPUP_W, 0, totalH)
 	popup.Position = UDim2.new(0, centerX, 0, centerY)
 	popup.BackgroundColor3 = THEME.ModalBg
-	popup.BackgroundTransparency = THEME.ModalTransparency
+	popup.BackgroundTransparency = 0
 	popup.GroupTransparency = 1
 	popup.BorderSizePixel = 0
 	popup.ZIndex = 202
@@ -4250,7 +4284,7 @@ local function openDropdown(sourceButton, sourceLabel, optionsList, isMulti, onS
 	titleLabel.Size = UDim2.new(1, -28, 0, 18)
 	titleLabel.FontFace = FONT_MUSEO_600
 	titleLabel.Text = headerTitle
-	titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	titleLabel.TextColor3 = THEME.TextPrimary
 	titleLabel.TextSize = 13.5
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -4374,7 +4408,7 @@ local function openDropdown(sourceButton, sourceLabel, optionsList, isMulti, onS
 		checkIcon.BackgroundTransparency = 1
 		checkIcon.Size = UDim2.new(1, 0, 1, 0)
 		checkIcon.Image = "rbxassetid://93898873302694"
-		checkIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+		checkIcon.ImageColor3 = THEME.TextPrimary
 		checkIcon.ImageTransparency = initialActive and 0 or 1
 		checkIcon.ScaleType = Enum.ScaleType.Fit
 		checkIcon.ZIndex = 206
@@ -4728,7 +4762,7 @@ local function openHotkeyFlyout(parentCard, hotkeyEntry, controlData, onFlyoutUp
 	flyoutCard.Size = UDim2.new(0, FLYOUT_W, 0, FLYOUT_H)
 	flyoutCard.Position = UDim2.new(0, targetX, 0, targetY)
 	flyoutCard.BackgroundColor3 = THEME.ModalBg
-	flyoutCard.BackgroundTransparency = THEME.ModalTransparency
+	flyoutCard.BackgroundTransparency = 0
 	flyoutCard.BorderSizePixel = 0
 	flyoutCard.ZIndex = 290
 	flyoutCard.GroupTransparency = 1
@@ -4786,7 +4820,7 @@ local function openHotkeyFlyout(parentCard, hotkeyEntry, controlData, onFlyoutUp
 	keyRow.Name = "KeyRow"
 	keyRow.Parent = innerPlate
 	keyRow.Size = UDim2.new(1, 0, 0, 28)
-	keyRow.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+	keyRow.BackgroundColor3 = THEME.RowHover
 	keyRow.BackgroundTransparency = 1
 	keyRow.Text = ""
 	keyRow.AutoButtonColor = false
@@ -4922,7 +4956,7 @@ local function openHotkeyFlyout(parentCard, hotkeyEntry, controlData, onFlyoutUp
 	modeRow.Name = "ModeRow"
 	modeRow.Parent = innerPlate
 	modeRow.Size = UDim2.new(1, 0, 0, 28)
-	modeRow.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+	modeRow.BackgroundColor3 = THEME.RowHover
 	modeRow.BackgroundTransparency = 1
 	modeRow.Text = ""
 	modeRow.AutoButtonColor = false
@@ -5159,7 +5193,7 @@ local function openHotkeyFlyout(parentCard, hotkeyEntry, controlData, onFlyoutUp
 	valueRow.Name = "ValueRow"
 	valueRow.Parent = innerPlate
 	valueRow.Size = UDim2.new(1, 0, 0, 28)
-	valueRow.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+	valueRow.BackgroundColor3 = THEME.RowHover
 	valueRow.BackgroundTransparency = 1
 	valueRow.Text = ""
 	valueRow.AutoButtonColor = false
@@ -5225,7 +5259,7 @@ local function openHotkeyFlyout(parentCard, hotkeyEntry, controlData, onFlyoutUp
 	visibleRow.Name = "VisibleRow"
 	visibleRow.Parent = innerPlate
 	visibleRow.Size = UDim2.new(1, 0, 0, 28)
-	visibleRow.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+	visibleRow.BackgroundColor3 = THEME.RowHover
 	visibleRow.BackgroundTransparency = 1
 	visibleRow.Text = ""
 	visibleRow.AutoButtonColor = false
@@ -5437,7 +5471,7 @@ openHotkeyContextMenu = function(sourceButton, controlData)
 	contextCard.Name = "HotkeyContextMenu"
 	contextCard.Parent = backdrop
 	contextCard.BackgroundColor3 = THEME.ModalBg
-	contextCard.BackgroundTransparency = THEME.ModalTransparency
+	contextCard.BackgroundTransparency = 0
 	contextCard.BorderSizePixel = 0
 	contextCard.ZIndex = 285
 	contextCard.GroupTransparency = 1
@@ -5609,7 +5643,7 @@ openHotkeyContextMenu = function(sourceButton, controlData)
 			hkRow.Parent = innerPlate
 			hkRow.Size = isNewItem and UDim2.new(1, 0, 0, 0) or UDim2.new(1, 0, 0, ITEM_H)
 			hkRow.ClipsDescendants = true
-			hkRow.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+			hkRow.BackgroundColor3 = THEME.RowHover
 			hkRow.BackgroundTransparency = 1
 			hkRow.Text = ""
 			hkRow.AutoButtonColor = false
@@ -5691,7 +5725,7 @@ openHotkeyContextMenu = function(sourceButton, controlData)
 		newHkRow.Name = "NewHotkeyRow"
 		newHkRow.Parent = innerPlate
 		newHkRow.Size = UDim2.new(1, 0, 0, ITEM_H)
-		newHkRow.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+		newHkRow.BackgroundColor3 = THEME.RowHover
 		newHkRow.BackgroundTransparency = 1
 		newHkRow.Text = ""
 		newHkRow.AutoButtonColor = false
@@ -6351,7 +6385,7 @@ function Neverlose:CreateWindow(config)
 			chevron.Image = "rbxassetid://" .. tostring(TOP_DROPDOWN_ARROW_IMAGE_ID)
 			chevron.Rotation = 0
 			chevron.ScaleType = Enum.ScaleType.Fit
-			chevron.ImageColor3 = Color3.fromRGB(255, 255, 255)
+			chevron.ImageColor3 = THEME.TextSecondary
 			chevron.ZIndex = 6
 
 			return btn
@@ -6450,7 +6484,7 @@ function Neverlose:CreateWindow(config)
 		SaveIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 		SaveIcon.Image = getCustomIcon("SaveAlt")
 		SaveIcon.ScaleType = Enum.ScaleType.Fit
-		SaveIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+		SaveIcon.ImageColor3 = THEME.TextPrimary
 		SaveIcon.ZIndex = 8
 
 		SaveBtn.MouseEnter:Connect(function()
@@ -6460,7 +6494,7 @@ function Neverlose:CreateWindow(config)
 			end
 		end)
 		SaveBtn.MouseLeave:Connect(function()
-			createTween(SaveIcon, 0.15, { ImageColor3 = Color3.fromRGB(255, 255, 255) })
+			createTween(SaveIcon, 0.15, { ImageColor3 = THEME.TextPrimary })
 			if not presetMenuOpen then
 				createTween(PresetWidget, 0.16, { BackgroundColor3 = THEME.TopBarBg })
 			end
@@ -6524,7 +6558,7 @@ function Neverlose:CreateWindow(config)
 		PresetArrow.Image = "rbxassetid://" .. tostring(TOP_DROPDOWN_ARROW_IMAGE_ID)
 		PresetArrow.Rotation = 0
 		PresetArrow.ScaleType = Enum.ScaleType.Fit
-		PresetArrow.ImageColor3 = Color3.fromRGB(255, 255, 255)
+		PresetArrow.ImageColor3 = THEME.TextPrimary
 		PresetArrow.ZIndex = 8
 
 		local globalBtn = createTopBarButton(RightTopControls, "Global", 88, 126)
@@ -6613,7 +6647,7 @@ function Neverlose:CreateWindow(config)
 			PresetsPopup.Size = UDim2.new(0, PRESET_POPUP_WIDTH, 0, PRESET_POPUP_HEIGHT)
 			PresetsPopup.Position = UDim2.new(0, 0, 0, 0)
 			PresetsPopup.BackgroundColor3 = THEME.PresetMenuBg
-			PresetsPopup.BackgroundTransparency = THEME.ModalTransparency
+			PresetsPopup.BackgroundTransparency = 0
 			if PresetsPopup:IsA("CanvasGroup") then
 				PresetsPopup.GroupTransparency = 1
 			end
@@ -6818,7 +6852,7 @@ function Neverlose:CreateWindow(config)
 
 				btn.MouseEnter:Connect(function()
 					createTween(btn, 0.12, { BackgroundTransparency = 0 })
-					createTween(icon, 0.12, { ImageColor3 = Color3.fromRGB(255, 255, 255) })
+					createTween(icon, 0.12, { ImageColor3 = THEME.TextPrimary })
 					if tooltipText and tooltipText ~= "" then
 						showActionTooltip(btn, tooltipText)
 					end
@@ -6923,7 +6957,7 @@ function Neverlose:CreateWindow(config)
 			PromptConfirmBtn.BorderSizePixel = 0
 			PromptConfirmBtn.FontFace = FONT_MUSEO_700
 			PromptConfirmBtn.Text = "Confirm"
-			PromptConfirmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			PromptConfirmBtn.TextColor3 = THEME.TextPrimary
 			PromptConfirmBtn.TextSize = 12
 			PromptConfirmBtn.AutoButtonColor = false
 			PromptConfirmBtn.ZIndex = 242
@@ -7123,7 +7157,7 @@ function Neverlose:CreateWindow(config)
 			end)
 
 			ClearSearchBtn.MouseEnter:Connect(function()
-				createTween(ClearSearchBtn, 0.12, { ImageColor3 = Color3.fromRGB(255, 255, 255), ImageTransparency = 0 })
+				createTween(ClearSearchBtn, 0.12, { ImageColor3 = THEME.TextPrimary, ImageTransparency = 0 })
 			end)
 			ClearSearchBtn.MouseLeave:Connect(function()
 				createTween(ClearSearchBtn, 0.12, { ImageColor3 = Color3.fromRGB(150, 158, 180), ImageTransparency = 0.35 })
@@ -7164,7 +7198,7 @@ function Neverlose:CreateWindow(config)
 
 			SortBtn.MouseEnter:Connect(function()
 				createTween(SortBtn, 0.12, { BackgroundTransparency = 0 })
-				createTween(SortIcon, 0.12, { ImageColor3 = Color3.fromRGB(255, 255, 255) })
+				createTween(SortIcon, 0.12, { ImageColor3 = THEME.TextPrimary })
 				showActionTooltip(SortBtn, "Sort")
 			end)
 			SortBtn.MouseLeave:Connect(function()
@@ -7390,7 +7424,7 @@ function Neverlose:CreateWindow(config)
 						statusIcon.Size = UDim2.new(0, 13, 0, 13)
 						statusIcon.BackgroundTransparency = 1
 						statusIcon.Image = isActive and getCustomIcon("Save") or getCustomIcon("Cloud")
-						statusIcon.ImageColor3 = isActive and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 148, 170)
+						statusIcon.ImageColor3 = isActive and THEME.TextPrimary or THEME.TextMuted
 						statusIcon.ScaleType = Enum.ScaleType.Fit
 						statusIcon.ZIndex = 229
 
@@ -7398,7 +7432,7 @@ function Neverlose:CreateWindow(config)
 							createTween(statusIcon, 0.12, { ImageColor3 = THEME.Accent })
 						end)
 						statusBtn.MouseLeave:Connect(function()
-							createTween(statusIcon, 0.12, { ImageColor3 = isActive and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 148, 170) })
+							createTween(statusIcon, 0.12, { ImageColor3 = isActive and THEME.TextPrimary or THEME.TextMuted })
 						end)
 
 						statusBtn.MouseButton1Click:Connect(function()
@@ -7440,7 +7474,7 @@ function Neverlose:CreateWindow(config)
 						if sIcon then
 							sIcon.Image = isActive and getCustomIcon("Save") or getCustomIcon("Cloud")
 							createTween(sIcon, 0.14, {
-								ImageColor3 = isActive and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 148, 170)
+								ImageColor3 = isActive and THEME.TextPrimary or THEME.TextMuted
 							})
 						end
 					end
@@ -7555,7 +7589,7 @@ function Neverlose:CreateWindow(config)
 
 					createTween(PresetWidget, 0.18, { BackgroundColor3 = THEME.TopBarBg }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 					createTween(PresetStroke, 0.18, { Transparency = THEME.TopBarStrokeTransparency }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-					createTween(PresetArrow, 0.18, { Rotation = 0, ImageColor3 = Color3.fromRGB(255, 255, 255) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+					createTween(PresetArrow, 0.18, { Rotation = 0, ImageColor3 = THEME.TextPrimary }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 					createTween(PresetsShadow, 0.18, { ImageTransparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 					createTween(PresetsPopupStroke, 0.18, { Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 					if PresetsPopup:IsA("CanvasGroup") then
@@ -7599,7 +7633,7 @@ function Neverlose:CreateWindow(config)
 
 				createTween(SaveIcon, 0.12, { ImageColor3 = Color3.fromRGB(56, 255, 130) })
 				task.delay(0.25, function()
-					createTween(SaveIcon, 0.15, { ImageColor3 = Color3.fromRGB(255, 255, 255) })
+					createTween(SaveIcon, 0.15, { ImageColor3 = THEME.TextPrimary })
 				end)
 			end)
 
@@ -7628,6 +7662,10 @@ function Neverlose:CreateWindow(config)
 	PagesHolder.ZIndex = 5
 
 	local buttons = {}
+	local settingsTabButton = nil
+	local settingsWrapper = nil
+	local orbEnabled = true
+	local OrbButton = nil
 	local pages = {}
 	local previewRefreshCallbacks = {}
 	local activePageName = nil
@@ -7818,7 +7856,7 @@ function Neverlose:CreateWindow(config)
 	ProfileImageFrame.Parent = ProfileFrame
 	ProfileImageFrame.Size = UDim2.new(0, 38, 0, 38)
 	ProfileImageFrame.Position = UDim2.new(0, 4, 0.5, -19)
-	ProfileImageFrame.BackgroundColor3 = Color3.fromRGB(15, 23, 36)
+	ProfileImageFrame.BackgroundColor3 = THEME.PresetCardBg
 	ProfileImageFrame.BorderSizePixel = 0
 	ProfileImageFrame.ClipsDescendants = true
 	ProfileImageFrame.ZIndex = 6
@@ -7939,7 +7977,7 @@ function Neverlose:CreateWindow(config)
 	ProfileDropdown.Size = UDim2.new(0, PROFILE_DROPDOWN_WIDTH, 0, PROFILE_DROPDOWN_HEIGHT)
 	ProfileDropdown.Position = UDim2.new(0, 172, 1, -28)
 	ProfileDropdown.BackgroundColor3 = THEME.ModalBg
-	ProfileDropdown.BackgroundTransparency = THEME.ModalTransparency
+	ProfileDropdown.BackgroundTransparency = 0
 	if ProfileDropdown:IsA("CanvasGroup") then
 		ProfileDropdown.GroupTransparency = 1
 	end
@@ -7982,7 +8020,7 @@ function Neverlose:CreateWindow(config)
 	local MenuHeader = Instance.new("Frame")
 	MenuHeader.Name = "MenuHeader"
 	MenuHeader.Parent = ProfileDropdownContent
-	MenuHeader.Size = UDim2.new(1, 0, 0, 46)
+	MenuHeader.Size = UDim2.new(1, 0, 0, 34)
 	MenuHeader.BackgroundTransparency = 1
 	MenuHeader.ZIndex = 21
 
@@ -8038,24 +8076,11 @@ function Neverlose:CreateWindow(config)
 	MenuHeaderName.TextYAlignment = Enum.TextYAlignment.Center
 	MenuHeaderName.ZIndex = 22
 
-	local MenuHeaderSub = Instance.new("TextLabel")
-	MenuHeaderSub.Parent = MenuHeader
-	MenuHeaderSub.BackgroundTransparency = 1
-	MenuHeaderSub.Size = UDim2.new(1, -50, 0, 14)
-	MenuHeaderSub.Position = UDim2.new(0, 48, 0, 18)
-	MenuHeaderSub.FontFace = FONT_MUSEO_500
-	MenuHeaderSub.Text = "Till: Lifetime"
-	MenuHeaderSub.TextColor3 = THEME.TextSecondary
-	MenuHeaderSub.TextSize = 12
-	MenuHeaderSub.TextXAlignment = Enum.TextXAlignment.Left
-	MenuHeaderSub.TextYAlignment = Enum.TextYAlignment.Center
-	MenuHeaderSub.ZIndex = 22
-
 	local MenuHeaderAction = Instance.new("TextLabel")
 	MenuHeaderAction.Parent = MenuHeader
 	MenuHeaderAction.BackgroundTransparency = 1
 	MenuHeaderAction.Size = UDim2.new(1, -50, 0, 14)
-	MenuHeaderAction.Position = UDim2.new(0, 48, 0, 32)
+	MenuHeaderAction.Position = UDim2.new(0, 48, 0, 18)
 	MenuHeaderAction.FontFace = FONT_MUSEO_600
 	MenuHeaderAction.Text = "Renew"
 	MenuHeaderAction.TextColor3 = THEME.Accent
@@ -8233,7 +8258,7 @@ function Neverlose:CreateWindow(config)
 	ScaleMenu.AnchorPoint = Vector2.new(0, 0)
 	ScaleMenu.Size = UDim2.new(0, SCALE_MENU_W, 0, SCALE_MENU_H)
 	ScaleMenu.BackgroundColor3 = THEME.ModalBg
-	ScaleMenu.BackgroundTransparency = THEME.ModalTransparency
+	ScaleMenu.BackgroundTransparency = 0
 	if ScaleMenu:IsA("CanvasGroup") then
 		ScaleMenu.GroupTransparency = 1
 	end
@@ -8440,7 +8465,7 @@ function Neverlose:CreateWindow(config)
 	ColorPicker.AnchorPoint = Vector2.new(0, 0.5)
 	ColorPicker.Size = UDim2.new(0, 214, 0, 206)
 	ColorPicker.BackgroundColor3 = THEME.ModalBg
-	ColorPicker.BackgroundTransparency = THEME.ModalTransparency
+	ColorPicker.BackgroundTransparency = 0
 	if ColorPicker:IsA("CanvasGroup") then
 		ColorPicker.GroupTransparency = 1
 	end
@@ -8891,6 +8916,9 @@ function Neverlose:CreateWindow(config)
 		if isAnimating then return end
 		isOpen = not isOpen
 		globalEnv.NeverloseIsOpen = isOpen
+		if OrbButton and orbEnabled then
+			OrbButton.Visible = (isOpen ~= true)
+		end
 
 		dismissAllPopups()
 
@@ -8988,54 +9016,38 @@ function Neverlose:CreateWindow(config)
 		end
 	end
 
-	local function makeWinCtrlBtn(iconId, xOffset)
+	local function makeTrafficButton(color, xOffset)
 		local btn = Instance.new("TextButton")
-		btn.Name = "WinCtrl_" .. tostring(xOffset)
+		btn.Name = "Traffic_" .. tostring(xOffset)
 		btn.Parent = RightTopControls
-		btn.Size = UDim2.new(0, 30, 0, 30)
-		btn.Position = UDim2.new(1, xOffset, 0.5, -15)
-		btn.BackgroundColor3 = THEME.TopBarBg
-		btn.BackgroundTransparency = THEME.TopBarTransparency
+		btn.Size = UDim2.new(0, 14, 0, 14)
+		btn.Position = UDim2.new(1, xOffset, 0.5, -7)
+		btn.BackgroundColor3 = color
 		btn.BorderSizePixel = 0
 		btn.AutoButtonColor = false
 		btn.Text = ""
-		btn.ZIndex = 6
+		btn.ZIndex = 7
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 7)
+		corner.CornerRadius = UDim.new(1, 0)
 		corner.Parent = btn
-		local stroke = Instance.new("UIStroke")
-		stroke.Parent = btn
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Color = THEME.TopBarStroke
-		stroke.Transparency = THEME.TopBarStrokeTransparency
-		stroke.Thickness = 1
-		local icon = Instance.new("ImageLabel")
-		icon.Name = "Icon"
-		icon.Parent = btn
-		icon.BackgroundTransparency = 1
-		icon.Size = UDim2.new(0, 14, 0, 14)
-		icon.Position = UDim2.new(0.5, -7, 0.5, -7)
-		icon.Image = "rbxassetid://" .. tostring(iconId)
-		icon.ScaleType = Enum.ScaleType.Fit
-		icon.ImageColor3 = THEME.TextSecondary
-		icon.ZIndex = 7
+		local baseColor = color
 		btn.MouseEnter:Connect(function()
-			createTween(btn, 0.16, { BackgroundColor3 = THEME.RowHover })
+			createTween(btn, 0.14, { BackgroundColor3 = baseColor:Lerp(Color3.fromRGB(255, 255, 255), 0.25) })
 		end)
 		btn.MouseLeave:Connect(function()
-			createTween(btn, 0.16, { BackgroundColor3 = THEME.TopBarBg })
+			createTween(btn, 0.14, { BackgroundColor3 = baseColor })
 		end)
 		return btn
 	end
 
 	local minimized = false
-	local minimizeBtn = makeWinCtrlBtn(118026365011536, -78)
-	local closeBtn = makeWinCtrlBtn(110786993356448, -42)
 
-	minimizeBtn.MouseButton1Click:Connect(function()
-		minimized = not minimized
+	local function setMinimized(state)
+		minimized = state
 		pcall(function()
 			Sidebar.Visible = not minimized
+			HeaderFrame.Visible = not minimized
+			ProfileFrame.Visible = not minimized
 			for _, ch in ipairs(RightFrame:GetChildren()) do
 				if ch:FindFirstChild("WrapperScale") then
 					ch.Visible = not minimized
@@ -9046,11 +9058,30 @@ function Neverlose:CreateWindow(config)
 			local target = minimized and UDim2.new(0, MAIN_WIDTH, 0, 68) or UDim2.new(0, MAIN_WIDTH, 0, MAIN_HEIGHT)
 			createTween(MainFrame, 0.18, { Size = target })
 		end)
+	end
+
+	local redBtn = makeTrafficButton(Color3.fromRGB(238, 92, 84), -70)
+	local yellowBtn = makeTrafficButton(Color3.fromRGB(247, 188, 69), -48)
+	local grayBtn = makeTrafficButton(Color3.fromRGB(120, 118, 126), -26)
+
+	yellowBtn.MouseButton1Click:Connect(function()
+		setMinimized(not minimized)
 	end)
 
-	closeBtn.MouseButton1Click:Connect(function()
+	redBtn.MouseButton1Click:Connect(function()
 		pcall(function()
 			ToggleUI()
+		end)
+	end)
+
+	grayBtn.MouseButton1Click:Connect(function()
+		pcall(function()
+			if minimized then
+				setMinimized(false)
+			end
+			if settingsTabButton then
+				selectTab(settingsTabButton, "Settings")
+			end
 		end)
 	end)
 
@@ -9184,11 +9215,11 @@ function Neverlose:CreateWindow(config)
 	}
 
 	function WindowObj:CreateCategory(title)
-		sidebarItemOrder = sidebarItemOrder + 1
 		local holder = Instance.new("Frame")
 		holder.Name = title .. "Section"
 		holder.Parent = Sidebar
-		holder.LayoutOrder = sidebarItemOrder
+		holder.LayoutOrder = 90000
+		holder.Visible = false
 		holder.Size = UDim2.new(1, 0, 0, 20)
 		holder.BackgroundTransparency = 1
 		holder.ZIndex = 4
@@ -9207,12 +9238,20 @@ function Neverlose:CreateWindow(config)
 		label.ZIndex = 4
 
 		local CategoryObj = {}
+		local categoryPlaced = false
 
 		function CategoryObj:CreateTab(tabConfig)
 			local tabName = tabConfig.Name or "Tab"
 			local iconAssetId = tabConfig.Icon or 134982204339545
 
 			local isFirstTab = (#buttons == 0)
+
+			if not categoryPlaced then
+				categoryPlaced = true
+				sidebarItemOrder = sidebarItemOrder + 1
+				holder.LayoutOrder = sidebarItemOrder
+				holder.Visible = true
+			end
 
 			sidebarItemOrder = sidebarItemOrder + 1
 			local button = Instance.new("TextButton")
@@ -9257,6 +9296,16 @@ function Neverlose:CreateWindow(config)
 
 			table.insert(buttons, button)
 			applyButtonStyle(button, isFirstTab, true)
+
+			if isFirstTab and settingsTabButton and settingsTabButton ~= button then
+				applyButtonStyle(settingsTabButton, false, false)
+				if settingsWrapper then
+					settingsWrapper.Visible = false
+					if settingsWrapper:IsA("CanvasGroup") then
+						settingsWrapper.GroupTransparency = 1
+					end
+				end
+			end
 
 			button.MouseEnter:Connect(function()
 				button:SetAttribute("IsHovered", true)
@@ -9477,6 +9526,9 @@ function Neverlose:CreateWindow(config)
 				function CardObj:AddToggle(opt)
 					local textValue = opt.Name or "Toggle"
 					local defaultState = opt.Default == true
+					if opt.Default == nil and opt.Enabled ~= nil then
+						defaultState = opt.Enabled == true
+					end
 					local hasDots = (opt.HasDots == true) or (opt.HasSubMenu == true) or (opt.SubMenu ~= nil) or (opt.Dots == true)
 					local cornerType = opt.CornerType
 					local callback = opt.Callback
@@ -9849,7 +9901,7 @@ function Neverlose:CreateWindow(config)
 					local subItems = {}
 
 					local precision = getSliderPrecision(opt, minVal, maxVal, defaultValue)
-					local step = opt.Step
+					local step = opt.Step or (type(opt.Decimal) == "number" and opt.Decimal > 0 and (1 / (10 ^ opt.Decimal)) or nil)
 					local function formatSliderVal(val, suf)
 						return formatSliderDisplay(val, suf, precision)
 					end
@@ -10125,7 +10177,7 @@ function Neverlose:CreateWindow(config)
 
 				function CardObj:AddDropdown(opt)
 					local textValue = opt.Name or "Dropdown"
-					local options = opt.Options or {"Option 1", "Option 2"}
+					local options = opt.Options or opt.List or {"Option 1", "Option 2"}
 					local isMulti = opt.Multi == true
 					local defaultValue = opt.Default or (isMulti and {options[1]} or options[1])
 					local cornerType = opt.CornerType
@@ -10226,7 +10278,7 @@ function Neverlose:CreateWindow(config)
 					chevron.Position = UDim2.new(1, -6, 0.5, 0)
 					chevron.Image = "rbxassetid://" .. tostring(TOP_DROPDOWN_ARROW_IMAGE_ID)
 					chevron.ScaleType = Enum.ScaleType.Fit
-					chevron.ImageColor3 = Color3.fromRGB(255, 255, 255)
+					chevron.ImageColor3 = THEME.TextSecondary
 					chevron.ZIndex = 7
 
 					dropBox.MouseButton1Click:Connect(function()
@@ -10306,7 +10358,7 @@ function Neverlose:CreateWindow(config)
 				function CardObj:AddColorToggle(opt)
 					local textValue = opt.Name or "ColorToggle"
 					local defaultState = opt.Default == true
-					local currentColor = opt.DefaultColor or Color3.fromRGB(255, 255, 255)
+					local currentColor = opt.DefaultColor or (typeof(opt.Default) == "Color3" and opt.Default or Color3.fromRGB(255, 255, 255))
 					local hasDots = (opt.HasDots == true) or (opt.HasSubMenu == true) or (opt.SubMenu ~= nil) or (opt.Dots == true)
 					local cornerType = opt.CornerType
 					local callback = opt.Callback
@@ -10878,7 +10930,7 @@ function Neverlose:CreateWindow(config)
 
 				function CardObj:AddColorDropdown(opt)
 					local textValue = opt.Name or "ColorDropdown"
-					local options = opt.Options or {"Option 1", "Option 2"}
+					local options = opt.Options or opt.List or {"Option 1", "Option 2"}
 					local defaultOption = opt.Default or options[1]
 					local defaultColor = opt.DefaultColor or Color3.fromRGB(255, 255, 255)
 					local cornerType = opt.CornerType
@@ -13589,7 +13641,7 @@ function Neverlose:CreateWindow(config)
 
 					CardObj.AddDropdown = function(self, opt)
 						local textValue = opt.Name or "Dropdown"
-						local options = opt.Options or {"Option 1", "Option 2"}
+						local options = opt.Options or opt.List or {"Option 1", "Option 2"}
 						local isMulti = opt.Multi == true
 						local defaultValue = opt.Default or (isMulti and {options[1]} or options[1])
 						local cornerType = opt.CornerType
@@ -13674,7 +13726,7 @@ function Neverlose:CreateWindow(config)
 						chevron.Position = UDim2.new(1, -6, 0.5, 0)
 						chevron.Image = "rbxassetid://" .. tostring(TOP_DROPDOWN_ARROW_IMAGE_ID)
 						chevron.ScaleType = Enum.ScaleType.Fit
-						chevron.ImageColor3 = Color3.fromRGB(255, 255, 255)
+						chevron.ImageColor3 = THEME.TextSecondary
 						chevron.ZIndex = 7
 
 						dropBox.MouseButton1Click:Connect(function()
@@ -13730,7 +13782,7 @@ function Neverlose:CreateWindow(config)
 					CardObj.AddColorToggle = function(self, opt)
 						local textValue = opt.Name or "ColorToggle"
 						local defaultState = opt.Default == true
-						local currentColor = opt.DefaultColor or Color3.fromRGB(255, 255, 255)
+						local currentColor = opt.DefaultColor or (typeof(opt.Default) == "Color3" and opt.Default or Color3.fromRGB(255, 255, 255))
 						local hasDots = (opt.HasDots == true) or (opt.HasSubMenu == true) or (opt.SubMenu ~= nil) or (opt.Dots == true)
 						local cornerType = opt.CornerType
 						local callback = opt.Callback
@@ -14152,7 +14204,7 @@ function Neverlose:CreateWindow(config)
 
 					CardObj.AddColorDropdown = function(self, opt)
 						local textValue = opt.Name or "ColorDropdown"
-						local options = opt.Options or {"Option 1", "Option 2"}
+						local options = opt.Options or opt.List or {"Option 1", "Option 2"}
 						local defaultOption = opt.Default or options[1]
 						local defaultColor = opt.DefaultColor or Color3.fromRGB(255, 255, 255)
 						local cornerType = opt.CornerType
@@ -15832,6 +15884,215 @@ function Neverlose:CreateWindow(config)
 	end
 
 	table.insert(Neverlose.Windows, WindowObj)
+	do
+		local themeSnapshot = {}
+		for themeKey, themeValue in pairs(THEME) do
+			if typeof(themeValue) == "Color3" then
+				themeSnapshot[themeKey] = themeValue
+			end
+		end
+
+		local function remapThemeColor(oldColor, newColor)
+			if oldColor == newColor then
+				return
+			end
+			for _, descendant in ipairs(parentTarget:GetDescendants()) do
+				if descendant:IsA("UIStroke") then
+					if descendant.Color == oldColor then
+						descendant.Color = newColor
+					end
+				elseif descendant:IsA("ImageLabel") then
+					if descendant.ImageColor3 == oldColor then
+						descendant.ImageColor3 = newColor
+					end
+					if descendant.BackgroundColor3 == oldColor then
+						descendant.BackgroundColor3 = newColor
+					end
+				elseif descendant:IsA("TextLabel") or descendant:IsA("TextButton") then
+					if descendant.TextColor3 == oldColor then
+						descendant.TextColor3 = newColor
+					end
+					if descendant.BackgroundColor3 == oldColor then
+						descendant.BackgroundColor3 = newColor
+					end
+				elseif descendant:IsA("Frame") then
+					if descendant.BackgroundColor3 == oldColor then
+						descendant.BackgroundColor3 = newColor
+					end
+				end
+			end
+		end
+
+		OrbButton = Instance.new("TextButton")
+		OrbButton.Name = "MontereyOrb"
+		OrbButton.Parent = ScreenGui
+		OrbButton.AnchorPoint = Vector2.new(0.5, 0)
+		OrbButton.Position = UDim2.new(0.5, 0, 0, 10)
+		OrbButton.Size = UDim2.new(0, 44, 0, 44)
+		OrbButton.BackgroundColor3 = THEME.ButtonActive
+		OrbButton.BorderSizePixel = 0
+		OrbButton.AutoButtonColor = false
+		OrbButton.Text = ""
+		OrbButton.Visible = false
+		OrbButton.ZIndex = 40
+		local orbCorner = Instance.new("UICorner")
+		orbCorner.CornerRadius = UDim.new(1, 0)
+		orbCorner.Parent = OrbButton
+		local orbStroke = Instance.new("UIStroke")
+		orbStroke.Color = THEME.Accent
+		orbStroke.Transparency = 0.25
+		orbStroke.Thickness = 1.5
+		orbStroke.Parent = OrbButton
+		local orbLogo = Instance.new("ImageLabel")
+		orbLogo.Name = "Logo"
+		orbLogo.Parent = OrbButton
+		orbLogo.BackgroundTransparency = 1
+		orbLogo.Size = UDim2.new(0, 22, 0, 22)
+		orbLogo.Position = UDim2.new(0.5, -11, 0.5, -11)
+		orbLogo.Image = logoAsset
+		orbLogo.ScaleType = Enum.ScaleType.Fit
+		orbLogo.ZIndex = 41
+		registerAccentRefresher(function()
+			orbStroke.Color = THEME.Accent
+		end)
+
+		local orbDragMoved = 0
+		OrbButton.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			orbDragMoved = 0
+			local orbStartPos = input.Position
+			local orbBasePos = OrbButton.Position
+			local orbMoveConn = UserInputService.InputChanged:Connect(function(chInput)
+				if chInput.UserInputType ~= Enum.UserInputType.MouseMovement and chInput.UserInputType ~= Enum.UserInputType.Touch then
+					return
+				end
+				local delta = chInput.Position - orbStartPos
+				orbDragMoved = math.max(orbDragMoved, math.abs(delta.X) + math.abs(delta.Y))
+				OrbButton.Position = UDim2.new(orbBasePos.X.Scale, orbBasePos.X.Offset + delta.X, orbBasePos.Y.Scale, orbBasePos.Y.Offset + delta.Y)
+			end)
+			local orbEndConn
+			orbEndConn = UserInputService.InputEnded:Connect(function(endInput)
+				if endInput.UserInputType == Enum.UserInputType.MouseButton1 or endInput.UserInputType == Enum.UserInputType.Touch then
+					orbMoveConn:Disconnect()
+					orbEndConn:Disconnect()
+				end
+			end)
+		end)
+		OrbButton.MouseButton1Click:Connect(function()
+			if orbDragMoved > 6 then
+				orbDragMoved = 0
+				return
+			end
+			pcall(function()
+				ToggleUI()
+			end)
+		end)
+
+		local systemCategory = WindowObj:CreateCategory("SYSTEM")
+		local systemTab = systemCategory:CreateTab({ Name = "Settings", Icon = 80758916183665 })
+		settingsTabButton = buttons[#buttons]
+		settingsWrapper = PagesHolder:FindFirstChild("SettingsWrapper")
+		local systemHolder = Sidebar:FindFirstChild("SYSTEMSection")
+		if systemHolder then
+			systemHolder.LayoutOrder = 9997
+		end
+		if settingsTabButton then
+			settingsTabButton.LayoutOrder = 9998
+		end
+
+		local themeCard = systemTab:CreateCard({ Title = "Theme", Column = 1 })
+		local function addThemePicker(pickerName, roleKey)
+			themeCard:AddColorPicker({
+				Name = pickerName,
+				Default = true,
+				DefaultColor = THEME[roleKey],
+				Callback = function(pickerState, pickerColor)
+					local newColor = typeof(pickerColor) == "Color3" and pickerColor or nil
+					if not newColor then
+						return
+					end
+					local oldColor = THEME[roleKey]
+					THEME[roleKey] = newColor
+					remapThemeColor(oldColor, newColor)
+					if roleKey == "Accent" then
+						THEME.ToggleActive = newColor
+						THEME.SliderFill = newColor
+						refreshAccentTheme()
+					end
+				end
+			})
+		end
+		addThemePicker("Accent", "Accent")
+		addThemePicker("Background", "MainBg")
+		addThemePicker("Panels", "RightBg")
+		addThemePicker("Cards", "CardBg")
+		addThemePicker("Strokes", "CardStroke")
+		addThemePicker("Text", "TextPrimary")
+
+		local interfaceCard = systemTab:CreateCard({ Title = "Interface", Column = 2 })
+		interfaceCard:AddToggle({
+			Name = "Watermark",
+			Default = true,
+			Callback = function(state)
+				pcall(function()
+					if Neverlose.WatermarkInstance and Neverlose.WatermarkInstance.Gui then
+						Neverlose.WatermarkInstance.Gui.Visible = (state == true)
+					end
+				end)
+			end
+		})
+		interfaceCard:AddSlider({
+			Name = "UI Scale",
+			Min = 50,
+			Max = 150,
+			Step = 25,
+			Default = 100,
+			Suffix = "%",
+			Callback = function(scaleValue)
+				if selectScaleOption then
+					selectScaleOption(math.floor(scaleValue) .. "%")
+				end
+			end
+		})
+		interfaceCard:AddToggle({
+			Name = "Round Button",
+			Default = true,
+			Callback = function(state)
+				orbEnabled = (state == true)
+				if OrbButton then
+					OrbButton.Visible = orbEnabled and (globalEnv.NeverloseIsOpen ~= true)
+				end
+			end
+		})
+		interfaceCard:AddButton({
+			Name = "Watermark Position",
+			Text = "Reset",
+			Callback = function()
+				pcall(function()
+					if Neverlose.WatermarkInstance and Neverlose.WatermarkInstance.ResetPosition then
+						Neverlose.WatermarkInstance:ResetPosition()
+					end
+				end)
+			end
+		})
+		interfaceCard:AddButton({
+			Name = "Reset Theme",
+			Text = "Reset",
+			Callback = function()
+				for roleKey, defaultColor in pairs(themeSnapshot) do
+					local currentColor = THEME[roleKey]
+					if typeof(currentColor) == "Color3" and currentColor ~= defaultColor then
+						THEME[roleKey] = defaultColor
+						remapThemeColor(currentColor, defaultColor)
+					end
+				end
+				refreshAccentTheme()
+			end
+		})
+	end
+
 	return WindowObj
 end
 
