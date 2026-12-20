@@ -2260,6 +2260,8 @@ pcall(function()
 	}
 end)
 
+local GradientRegistry = {}
+
 local function Create(className, props, children)
 	local inst = Instance.new(className)
 	for k, v in pairs(props) do
@@ -2272,6 +2274,12 @@ local function Create(className, props, children)
 		else
 			inst[k] = v
 		end
+	end
+	if className == "UIGradient" and props and props.Color ~= nil and props.Transparency == nil then
+		pcall(function()
+			inst:SetAttribute("Customizable", true)
+		end)
+		table.insert(GradientRegistry, inst)
 	end
 	if children then
 		for _, child in ipairs(children) do
@@ -7365,6 +7373,9 @@ function UILibrary.CreateWindow(config)
 			})
 			local SecChevron = CreateChevronIcon(SectionHeader, StaticColors.TextMuted)
 			SecChevron.Rotation = 90
+			if sectionTitle == nil or tostring(sectionTitle) == "" then
+				SectionHeader.Visible = false
+			end
 
 			local ItemsClipper = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 0),
@@ -8780,6 +8791,9 @@ function UILibrary.CreateWindow(config)
 					return self:AddInput(opts)
 				end
 				function SectionAPI:CreateLabel(opts)
+					if type(opts) == "table" and opts.Content == nil then
+						opts.Content = opts.Name or opts.Text or opts.Title or ""
+					end
 					return self:AddParagraph(opts)
 				end
 			end
@@ -9292,13 +9306,30 @@ local function PMTab(tabOpts, hostWin)
 		return PMHostSection(real):CreateButton(PMNormalize(o))
 	end
 	pm.CreateLabel = function(_, o)
+		o = o or {}
+		if type(o) == "table" and o.Content == nil then
+			o.Content = o.Name or o.Text or o.Title or ""
+		end
 		return PMHostSection(real):CreateLabel(PMNormalize(o))
 	end
 	pm.CreateColorPicker = function(_, o)
 		return PMHostSection(real):CreateColorPicker(PMNormalize(o))
 	end
+	pm.CreateTextbox = function(_, o)
+		return PMHostSection(real):CreateTextbox(PMNormalize(o))
+	end
+	pm.CreateKeybind = function(_, o)
+		return PMHostSection(real):CreateKeybind(PMNormalize(o))
+	end
 	pm.CreateSection = function(_, o)
 		return real:CreateSection((o and o.Name) or "", (o and o.Side) or "Left")
+	end
+	pm.Select = function(_)
+		if real and type(real.Select) == "function" then
+			pcall(function()
+				real:Select()
+			end)
+		end
 	end
 	return pm
 end
@@ -9443,6 +9474,36 @@ local function PMPublishShared()
 end
 PMPublishShared()
 
+local pmElements = { uiGradients = GradientRegistry }
+local pallet = {
+	gradientTop = Color3.fromHSV(0.258, 0.869, 0.53),
+	gradientBottom = Color3.fromHSV(0.427, 0.4319, 0.673),
+}
+pcall(function()
+	pallet.font = Font.new("rbxassetid://12187365364")
+end)
+function pallet.fontFace(weight)
+	local f = pallet.font
+	local wt = Enum.FontWeight and Enum.FontWeight[weight or "Regular"] or nil
+	if f and wt then
+		f.Weight = wt
+	end
+	return f
+end
+function pallet:refreshGradients()
+	for _, gradient in next, pmElements.uiGradients do
+		pcall(function()
+			if gradient:GetAttribute("Customizable") then
+				gradient.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, pallet.gradientTop),
+					ColorSequenceKeypoint.new(1, pallet.gradientBottom),
+				})
+			end
+		end)
+	end
+end
+UILibrary.pallet = pallet
+UILibrary.elements = pmElements
 local origCreateWindow = UILibrary.CreateWindow
 UILibrary.CreateWindow = function(a, b)
 	local config = (a == UILibrary) and b or a
