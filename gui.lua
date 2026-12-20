@@ -5362,11 +5362,12 @@ function UILibrary.CreateWindow(config)
 		if not obj or not obj.Parent then
 			return
 		end
-		local rel = worldPos - obj.AbsolutePosition
+		local relX = worldPos.X - obj.AbsolutePosition.X
+		local relY = worldPos.Y - obj.AbsolutePosition.Y
 		local span = math.max(obj.AbsoluteSize.X, obj.AbsoluteSize.Y) * 2.2 + 40
 		local rip = Create("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(rel.X, rel.Y),
+			Position = UDim2.fromOffset(relX, relY),
 			Size = UDim2.fromOffset(0, 0),
 			BackgroundColor3 = ActiveTheme.Accent,
 			BackgroundTransparency = 0.55,
@@ -5928,7 +5929,7 @@ function UILibrary.CreateWindow(config)
 			Size = UDim2.new(1, -24, 0, 18),
 			Position = UDim2.fromOffset(12, 8),
 			BackgroundTransparency = 1,
-			Text = opts.Title,
+			Text = opts.Title or "Notice",
 			Font = Enum.Font.GothamBold,
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -5940,7 +5941,7 @@ function UILibrary.CreateWindow(config)
 			Size = UDim2.new(1, -24, 0, 24),
 			Position = UDim2.fromOffset(12, 26),
 			BackgroundTransparency = 1,
-			Text = opts.Text,
+			Text = opts.Text or "",
 			Font = Enum.Font.Gotham,
 			TextSize = 11,
 			TextWrapped = true,
@@ -7417,6 +7418,9 @@ function UILibrary.CreateWindow(config)
 			local SectionAPI = {}
 
 			function SectionAPI:AddDropdown(opts)
+				if type(opts.Items) ~= "table" then
+					opts.Items = {}
+				end
 				local current = opts.Default or (opts.Items[1] or "Select")
 				local opened = false
 				local itemsList = opts.Items or {}
@@ -7596,7 +7600,7 @@ function UILibrary.CreateWindow(config)
 							Size = UDim2.new(1, -12, 1, 0),
 							Position = UDim2.fromOffset(8, 0),
 							BackgroundTransparency = 1,
-							Text = item,
+							Text = tostring(item),
 							Font = Enum.Font.Gotham,
 							TextSize = 12,
 							TextXAlignment = Enum.TextXAlignment.Left,
@@ -8233,7 +8237,7 @@ function UILibrary.CreateWindow(config)
 					Size = UDim2.new(1, -20, 1, 0),
 					Position = UDim2.fromOffset(10, 0),
 					BackgroundTransparency = 1,
-					Text = opts.Default or "",
+					Text = tostring(opts.Default or ""),
 					PlaceholderText = opts.Placeholder or opts.Title,
 					PlaceholderColor3 = StaticColors.TextMuted,
 					Font = Enum.Font.Gotham,
@@ -8332,7 +8336,7 @@ function UILibrary.CreateWindow(config)
 					Size = UDim2.fromOffset(94, 24),
 					BackgroundColor3 = ActiveTheme.ElementBg,
 					BackgroundTransparency = 0.22,
-					Text = currentKey.Name,
+					Text = typeof(currentKey) == "EnumItem" and currentKey.Name or "None",
 					Font = Enum.Font.GothamMedium,
 					TextSize = 11,
 					TextColor3 = StaticColors.TextPrimary,
@@ -8378,7 +8382,7 @@ function UILibrary.CreateWindow(config)
 				local function SetKey(k)
 					if typeof(k) == "EnumItem" then
 						currentKey = k
-						KeyBtn.Text = currentKey.Name
+						KeyBtn.Text = typeof(currentKey) == "EnumItem" and currentKey.Name or "None"
 						if kbEntry then
 							kbEntry.UpdateKey(currentKey)
 						end
@@ -8399,7 +8403,7 @@ function UILibrary.CreateWindow(config)
 					telemetry.pendingBindCapture = function(keyCode)
 						Tween(KeyStroke, Easing.Fast, { Color = ActiveTheme.Border, Transparency = 0.35 })
 						if keyCode == Enum.KeyCode.Escape then
-							KeyBtn.Text = currentKey.Name
+							KeyBtn.Text = typeof(currentKey) == "EnumItem" and currentKey.Name or "None"
 						else
 							SetKey(keyCode)
 						end
@@ -8708,7 +8712,7 @@ function UILibrary.CreateWindow(config)
 					Size = UDim2.new(1, 0, 0, 0),
 					AutomaticSize = Enum.AutomaticSize.Y,
 					BackgroundTransparency = 1,
-					Text = opts.Content,
+					Text = tostring(opts.Content or ""),
 					Font = Enum.Font.Gotham,
 					TextSize = 11,
 					TextWrapped = true,
