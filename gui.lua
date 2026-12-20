@@ -379,7 +379,7 @@ local StaticColors = {
 	DotRed = Color3.fromRGB(255, 68, 88),
 	DotYellow = Color3.fromRGB(255, 196, 64),
 	DotGreen = Color3.fromRGB(245, 245, 248),
-	NullsRedHex = "#FF3B52",
+	NullsRedHex = "#C084FC",
 	HubWhiteHex = "#FFFFFF",
 }
 
@@ -2120,10 +2120,8 @@ local LucideIcons = {
 
 local externalLucideCache = nil
 
---// хостинг: пак иконок и дополнительные темы тянутся с твоего GitHub.
---// Адреса меняются снаружи: UILibrary.SetIconURL(url) / UILibrary.SetThemesURL(url).
-local IconSourceURL = ""   -- пусто = ничего не качать: все иконки уже внутри
-local ThemeSourceURL = ""  -- пусто = ничего не качать: все темы уже внутри
+local IconSourceURL = ""
+local ThemeSourceURL = ""
 local remoteThemesLoaded = false
 
 local function ResolveIconAsset(iconName)
@@ -2189,7 +2187,6 @@ local UILibrary = {}
 UILibrary.__index = UILibrary
 UILibrary.ThemePresets = ThemePresets
 
---// добавить свои иконки снаружи: UILibrary.RegisterIcons({ ["fish"] = "rbxassetid://..." })
 function UILibrary.RegisterIcons(tbl)
 	if type(tbl) ~= "table" then
 		return 0
@@ -2204,7 +2201,6 @@ function UILibrary.RegisterIcons(tbl)
 	return added
 end
 
---// добавить свои темы снаружи: UILibrary.RegisterThemes({ ["My Theme"] = { Accent = ..., ... } })
 function UILibrary.RegisterThemes(tbl)
 	if type(tbl) ~= "table" then
 		return 0
@@ -2234,8 +2230,6 @@ function UILibrary.SetThemesURL(url)
 	end
 end
 
---// всё уже внутри файла; фоновая подгрузка срабатывает только если сам задашь
---// адрес через UILibrary.SetIconURL / SetThemesURL (доп. паки поверх встроенных).
 task.spawn(function()
 	pcall(function()
 		if IconSourceURL ~= "" and externalLucideCache == nil and type(game.HttpGet) == "function" and type(loadstring) == "function" then
@@ -4501,7 +4495,7 @@ function UILibrary.CreateWindow(config)
 		DiscordBtn.Activated:Connect(function()
 			DiscordScale.Scale = 0.93
 			Tween(DiscordScale, Easing.Spring, { Scale = 1 })
-			CopyToClipboard("https://discord.gg/XY8B6nyma")
+			CopyToClipboard("https://discord.gg/EjgsNR2jeb")
 			DiscordLbl.Text = "Copied!"
 			Tween(DiscordStroke, Easing.Fast, { Color = StaticColors.OnlineGreen, Transparency = 0.1 })
 			task.delay(1.3, function()
@@ -4512,7 +4506,7 @@ function UILibrary.CreateWindow(config)
 			end)
 			Window:Notify({
 				Title = "Discord Copied",
-				Text = "https://discord.gg/XY8B6nyma",
+				Text = "https://discord.gg/EjgsNR2jeb",
 				Duration = 3,
 			})
 		end)
@@ -4712,8 +4706,6 @@ function UILibrary.CreateWindow(config)
 		end)
 	end
 
-
-
 	local telemetryListeners = {}
 	local privacyListeners = {}
 	local searchableEntries = {}
@@ -4815,14 +4807,14 @@ function UILibrary.CreateWindow(config)
 		local lastWmPing = -1
 
 		while alive do
-			task.wait(0.5) --// cadence: FPS/ping text and dashboard redraw twice per second
+			task.wait(0.5)
 			if not alive then
 				break
 			end
 
 			local now = os.clock()
 			local dt = math.max(0.03, now - telemetry.lastSampleTime)
-			local instFps = telemetry.smoothDt > 0 and math.max(1, math.round(1 / telemetry.smoothDt)) or math.max(1, math.round(telemetry.frameCount / dt))
+			local instFps = math.max(1, math.round(telemetry.frameCount / dt))
 			currentFPS = instFps
 			telemetry.frameCount = 0
 			telemetry.lastSampleTime = now
@@ -5124,8 +5116,6 @@ function UILibrary.CreateWindow(config)
 			end
 		end, false)
 	end
-
-
 
 	ResizeHandle.InputBegan:Connect(function(input)
 		if not IsPointerDown(input) or isMinimized then
@@ -6495,7 +6485,6 @@ function UILibrary.CreateWindow(config)
 					Duration = 3.5,
 				})
 			end)
-
 
 			OnThemeUpdate(function()
 				local borderTri = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight)
