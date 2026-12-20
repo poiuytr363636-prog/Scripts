@@ -6199,6 +6199,10 @@ function UILibrary.CreateWindow(config)
 
 		local TabAPI = {}
 
+		function TabAPI:Select()
+			SelectTab(tabName)
+		end
+
 		function TabAPI:BuildHomeDashboard()
 			local WelcomeCard = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 134),
@@ -9258,13 +9262,19 @@ PMDropdown = function(host, opts)
 	return rec
 end
 
-local function PMTab(tabOpts)
+local function PMTab(tabOpts, hostWin)
 	tabOpts = tabOpts or {}
 	local iconName = "box"
 	if type(tabOpts.Icon) == "string" and LucideIcons[string.lower(tabOpts.Icon)] then
 		iconName = string.lower(tabOpts.Icon)
 	end
-	local real = pmLastWindow and pmLastWindow:CreateTab(tabOpts.Name or "Tab", iconName) or nil
+	local host = hostWin or pmLastWindow
+	local real = host and host:CreateTab(tabOpts.Name or "Tab", iconName) or nil
+	if tabOpts.Default and real and type(real.Select) == "function" then
+		pcall(function()
+			real:Select()
+		end)
+	end
 	local pm = { Name = tabOpts.Name, Section = tabOpts.Section, real = real }
 	pm.CreateToggle = function(_, o)
 		return PMToggle(real, o)
@@ -9436,8 +9446,30 @@ PMPublishShared()
 local origCreateWindow = UILibrary.CreateWindow
 UILibrary.CreateWindow = function(a, b)
 	local config = (a == UILibrary) and b or a
+	if type(config) == "string" then
+		config = { Title = config }
+	end
 	local w = origCreateWindow(config)
 	pmLastWindow = w
+	if type(w) == "table" and not w.__pmPatched then
+		w.__pmPatched = true
+		local origTab = w.CreateTab
+		w.CreateTab = function(self, ta, tb)
+			if type(ta) == "table" then
+				local pm = PMTab(ta, self)
+				if type(ta.Section) == "table" and type(ta.Section.Tabs) == "table" then
+					table.insert(ta.Section.Tabs, pm)
+				end
+				return pm
+			end
+			return origTab(self, ta, tb)
+		end
+		w.CreateSection = function(self, opts)
+			local sec = { Name = (opts and opts.Name) or "Section", Tabs = {} }
+			pmSections[sec.Name] = sec
+			return sec
+		end
+	end
 	local origDestroy = w.Destroy
 	w.Destroy = function(self, ...)
 		if origDestroy then
