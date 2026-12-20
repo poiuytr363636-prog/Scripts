@@ -5175,6 +5175,12 @@ function UILibrary.CreateWindow(config)
 					UpdateWatermarkText()
 				end
 
+				if telemetry.gamePillLabel and telemetry.gamePillLabel.Parent and telemetry.gamePillLabel.Text ~= gameName then
+					telemetry.gamePillLabel.Text = gameName
+				end
+				if telemetry.footerGameLabel and telemetry.footerGameLabel.Parent and telemetry.footerGameLabel.Text ~= gameName then
+					telemetry.footerGameLabel.Text = gameName
+				end
 				if isWindowOpen and not isMinimized and activeTabName == "Home" then
 					FlushTelemetry(now)
 				end
@@ -6524,7 +6530,7 @@ function UILibrary.CreateWindow(config)
 
 			local colPlayers = BuildStatCol("Players")
 			local colSession = BuildStatCol("Session")
-			local colGame = BuildStatCol("Mode")
+			local colGame = BuildStatCol("Game")
 			local colDevice = BuildStatCol("Executor")
 			colDevice.Text = executorName
 
@@ -6648,8 +6654,14 @@ function UILibrary.CreateWindow(config)
 				if colSession.Text ~= data.session then
 					colSession.Text = data.session
 				end
-				if colGame.Text ~= modeName then
-					colGame.Text = modeName
+				if colGame.Text ~= gameName then
+					colGame.Text = gameName
+				end
+				if telemetry.gamePillLabel and telemetry.gamePillLabel.Parent and telemetry.gamePillLabel.Text ~= gameName then
+					telemetry.gamePillLabel.Text = gameName
+				end
+				if telemetry.footerGameLabel and telemetry.footerGameLabel.Parent and telemetry.footerGameLabel.Text ~= gameName then
+					telemetry.footerGameLabel.Text = gameName
 				end
 			end)
 
@@ -7024,7 +7036,7 @@ function UILibrary.CreateWindow(config)
 				Position = UDim2.fromOffset(52, 3),
 				Size = UDim2.new(1, -56, 0, 18),
 				BackgroundTransparency = 1,
-				Text = modeName,
+				Text = gameName,
 				Font = Enum.Font.GothamBold,
 				TextSize = 13,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -7047,7 +7059,7 @@ function UILibrary.CreateWindow(config)
 
 			table.insert(telemetryListeners, function(data)
 				if GameTitleLbl.Parent then
-					GameTitleLbl.Text = modeName
+					GameTitleLbl.Text = gameName
 					GameSubLbl.Text = "by " .. gameCreator .. "  •  " .. data.players .. " players"
 					if data.gameIconUrl ~= "" and GameThumb.Image ~= data.gameIconUrl then
 						GameThumb.Image = data.gameIconUrl
