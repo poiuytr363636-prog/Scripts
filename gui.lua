@@ -3325,6 +3325,9 @@ function UILibrary.CreateWindow(config)
 					if telemetry.footerGameLabel then
 						telemetry.footerGameLabel.Text = gameName
 					end
+					if telemetry.gamePillLabel then
+						telemetry.gamePillLabel.Text = gameName
+					end
 				end
 				if type(info.Creator) == "table" and type(info.Creator.Name) == "string" and info.Creator.Name ~= "" then
 					gameCreator = info.Creator.Name
@@ -4564,12 +4567,12 @@ function UILibrary.CreateWindow(config)
 				Create("UICorner", { CornerRadius = UDim.new(0, 4) }),
 			})
 		end
-		Create("TextLabel", {
+		telemetry.gamePillLabel = Create("TextLabel", {
 			LayoutOrder = 2,
 			Size = UDim2.new(0, 0, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
-			Text = modeName,
+			Text = gameName,
 			Font = Enum.Font.GothamMedium,
 			TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left,
