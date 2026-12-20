@@ -2927,7 +2927,55 @@ local function PlayIntroSplash(ctx)
 end
 
 local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrokeGrad, onThemeUpdate)
-	return
+	local windowBgGradient = Create("UIGradient", {
+		Color = MakeTricolorSequence(activeTheme.WindowGradA, activeTheme.WindowGradB),
+		Rotation = 135,
+		Parent = windowBgLayer,
+	})
+	local windowRaysLayer = Create("Frame", {
+		Name = "WindowRaysLayer",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		BorderSizePixel = 0,
+		ZIndex = 0,
+		Parent = windowBgLayer,
+	})
+	local glowSpecs = {
+		{ x = 0.12, y = 0.08, w = 520, h = 420, alpha = 0.85, speed = 0.7, phase = 0, primary = true },
+		{ x = 0.88, y = 0.92, w = 480, h = 380, alpha = 0.87, speed = 0.55, phase = 2.1, primary = false },
+	}
+	for _, gs in ipairs(glowSpecs) do
+		local gl = Create("ImageLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(gs.x, gs.y),
+			Size = UDim2.fromOffset(gs.w, gs.h),
+			BackgroundTransparency = 1,
+			Image = Assets.Glow,
+			ImageColor3 = gs.primary and activeTheme.Accent or activeTheme.AccentSecondary,
+			ImageTransparency = gs.alpha,
+			ZIndex = 0,
+			Parent = windowRaysLayer,
+		})
+		table.insert(rayEntries, {
+			Obj = gl,
+			IsGlow = true,
+			Primary = gs.primary,
+			BaseAlpha = gs.alpha,
+			Speed = gs.speed,
+			Phase = gs.phase,
+		})
+	end
+	onThemeUpdate(function()
+		local tri = MakeTricolorSequence(activeTheme.Accent, activeTheme.AccentSecondary)
+		windowBgGradient.Color = MakeTricolorSequence(activeTheme.WindowGradA, activeTheme.WindowGradB)
+		mainStrokeGrad.Color = tri
+		for _, rEntry in ipairs(rayEntries) do
+			if rEntry.IsGlow and rEntry.Obj and rEntry.Obj.Parent then
+				rEntry.Obj.ImageColor3 = rEntry.Primary and activeTheme.Accent or activeTheme.AccentSecondary
+			end
+		end
+	end)
 end
 
 local function NormalizeOpts(opts)
@@ -5170,12 +5218,15 @@ function UILibrary.CreateWindow(config)
 				end
 				draggingWindow = true
 			end
-			MainFrame.Position = UDim2.new(
-				startPos.X.Scale,
-				startPos.X.Offset + delta.X,
-				startPos.Y.Scale,
-				startPos.Y.Offset + delta.Y
-			)
+			smoothGlides.Main = {
+				Obj = MainFrame,
+				TargetPos = UDim2.new(
+					startPos.X.Scale,
+					startPos.X.Offset + delta.X,
+					startPos.Y.Scale,
+					startPos.Y.Offset + delta.Y
+				),
+			}
 		end, function()
 		end, false)
 	end
