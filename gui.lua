@@ -2291,12 +2291,23 @@ local function Create(className, props, children)
 			local shade = Instance.new("UIGradient")
 			shade.Rotation = 90
 			shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.52, 0.5, 0.6))
+			shade:SetAttribute("ShadeGrad", true)
 			shade.Parent = inst
 		end)
 	end
 	if className == "UIGradient" and props and props.Color ~= nil and props.Transparency == nil then
 		pcall(function()
 			inst:SetAttribute("Customizable", true)
+		end)
+		pcall(function()
+			local par = inst.Parent
+			if par then
+				for _, sib in ipairs(par:GetChildren()) do
+					if sib:IsA("UIGradient") and sib ~= inst and sib:GetAttribute("ShadeGrad") then
+						sib:Destroy()
+					end
+				end
+			end
 		end)
 		table.insert(GradientRegistry, inst)
 	end
