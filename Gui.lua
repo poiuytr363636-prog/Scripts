@@ -1674,7 +1674,8 @@ local function createWatermark(options)
 
 	local wmDragging = false
 	local wmDragMoved = 0
-	Background.InputBegan:Connect(function(input)
+	local function attachWmDrag(target)
+		target.InputBegan:Connect(function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
 			return
 		end
@@ -1701,7 +1702,19 @@ local function createWatermark(options)
 				endConn:Disconnect()
 			end
 		end)
-	end)
+		end)
+	end
+	attachWmDrag(Background)
+
+	local DragHit = Instance.new("TextButton")
+	DragHit.Name = "DragHit"
+	DragHit.Parent = Background
+	DragHit.BackgroundTransparency = 1
+	DragHit.Size = UDim2.new(1, 0, 1, 0)
+	DragHit.Text = ""
+	DragHit.AutoButtonColor = false
+	DragHit.ZIndex = 9
+	attachWmDrag(DragHit)
 
 	local Shadow = Instance.new("ImageLabel")
 	Shadow.Name = "Shadow"
@@ -6561,14 +6574,6 @@ function Neverlose:CreateWindow(config)
 		PresetArrow.ImageColor3 = THEME.TextPrimary
 		PresetArrow.ZIndex = 8
 
-		local globalBtn = createTopBarButton(RightTopControls, "Global", 88, 126)
-		local globalLabel = globalBtn:FindFirstChild("Text")
-		globalBtn.MouseButton1Click:Connect(function()
-			if openNeverloseDropdown then
-				openNeverloseDropdown(globalBtn, globalLabel, { "Global", "Per-Weapon", "Matchmaking" }, false)
-			end
-		end)
-
 		local function updatePresetButtonSize(rawName)
 			local name = (rawName and rawName ~= "") and rawName or "Presets"
 			if #name > 28 then
@@ -6583,9 +6588,6 @@ function Neverlose:CreateWindow(config)
 
 			DropdownBtn.Size = UDim2.new(0, dropdownW, 1, 0)
 			PresetWidget.Size = UDim2.new(0, totalWidgetW, 0, 31)
-			if globalBtn then
-				globalBtn.Position = UDim2.new(0, totalWidgetW + 8, 0.5, -15)
-			end
 		end
 		updatePresetButtonSize(ConfigManager.ActivePreset)
 
@@ -7267,7 +7269,7 @@ function Neverlose:CreateWindow(config)
 				local btnLocalBottomY = ((btnPos.Y - framePos.Y) + btnSize.Y) / curScale
 
 				local popupX = math.floor(btnLocalCenterX - (PRESET_POPUP_WIDTH / 2))
-				local popupY = math.floor(btnLocalBottomY - 60)
+				local popupY = math.floor(btnLocalBottomY + 6)
 
 				local newPopupPos = UDim2.new(0, popupX, 0, popupY)
 				if PresetsPopup.Position ~= newPopupPos then
@@ -9044,15 +9046,21 @@ function Neverlose:CreateWindow(config)
 
 	local function setMinimized(state)
 		minimized = state
+		local show = not minimized
+		for _, hideTarget in ipairs({ Sidebar, HeaderFrame, ProfileFrame, TopLine, BottomLine, PagesHolder }) do
+			pcall(function()
+				hideTarget.Visible = show
+			end)
+		end
 		pcall(function()
-			Sidebar.Visible = not minimized
-			HeaderFrame.Visible = not minimized
-			ProfileFrame.Visible = not minimized
-			for _, ch in ipairs(RightFrame:GetChildren()) do
+			for _, ch in ipairs(PagesHolder:GetChildren()) do
 				if ch:FindFirstChild("WrapperScale") then
-					ch.Visible = not minimized
+					ch.Visible = show
 				end
 			end
+		end)
+		pcall(function()
+			MainFrame.ClipsDescendants = minimized
 		end)
 		pcall(function()
 			local target = minimized and UDim2.new(0, MAIN_WIDTH, 0, 68) or UDim2.new(0, MAIN_WIDTH, 0, MAIN_HEIGHT)
