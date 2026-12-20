@@ -3072,6 +3072,7 @@ function UILibrary.CreateWindow(config)
 	local userUIScale = math.clamp(cfg.UIScale or 1, 0.7, 1.35)
 	local initialSize = cfg.Size or Vector2.new(780, 520)
 	local showHeaderStats = (cfg.ShowStatsInHeader == true)
+	local modeName = (type(cfg.Mode) == "string" and cfg.Mode ~= "") and cfg.Mode or gameName
 	local showWatermark = (cfg.ShowWatermark ~= false)
 
 	local ActiveTheme = table.clone(ThemePresets[initialThemeName])
@@ -3879,7 +3880,7 @@ function UILibrary.CreateWindow(config)
 					Color = isAct and ActiveTheme.Accent or ActiveTheme.Border,
 					Transparency = isAct and 0.45 or 0.85,
 				})
-				Tween(Dot, Easing.Spring, {
+				Tween(Dot, Easing.Smooth, {
 					BackgroundColor3 = isAct and ActiveTheme.Accent or StaticColors.TextMuted,
 					Size = isAct and UDim2.fromOffset(7, 7) or UDim2.fromOffset(5, 5),
 				})
@@ -4045,7 +4046,7 @@ function UILibrary.CreateWindow(config)
 
 		AttachLogoVisual(CircleToggleBtn, ResolveLogoImage(cfg.LogoImage), logoText, UDim.new(1, 0), 3, 19, 2, true)
 		CircleToggleBtn.MouseEnter:Connect(function()
-			Tween(CircleScale, Easing.Spring, { Scale = 1.10 })
+			Tween(CircleScale, Easing.Smooth, { Scale = 1.10 })
 			Tween(CircleStroke, Easing.Fast, { Transparency = 0.02 })
 		end)
 		CircleToggleBtn.MouseLeave:Connect(function()
@@ -4255,7 +4256,7 @@ function UILibrary.CreateWindow(config)
 			end
 		end
 		btn.MouseEnter:Connect(function()
-			Tween(btnScale, Easing.Spring, { Scale = 1.08 })
+			Tween(btnScale, Easing.Smooth, { Scale = 1.08 })
 			Tween(btn, Easing.Fast, {
 				BackgroundColor3 = isClose and StaticColors.BadRed or ActiveTheme.ElementHover,
 				BackgroundTransparency = isClose and 0.22 or 0.08,
@@ -4280,7 +4281,7 @@ function UILibrary.CreateWindow(config)
 		end)
 		btn.Activated:Connect(function()
 			btnScale.Scale = 0.90
-			Tween(btnScale, Easing.Spring, { Scale = 1 })
+			Tween(btnScale, Easing.Smooth, { Scale = 1 })
 			onClick()
 		end)
 		OnThemeUpdate(function()
@@ -4365,8 +4366,8 @@ function UILibrary.CreateWindow(config)
 	GearIcon.Root.Position = UDim2.fromScale(0.5, 0.5)
 	GearBtn.MouseEnter:Connect(function()
 		GearIcon.SetColor(ActiveTheme.Accent, true)
-		Tween(GearIcon.Scale, Easing.Spring, { Scale = 1.18 })
-		Tween(GearIcon.Root, Easing.Spring, { Rotation = 45 })
+		Tween(GearIcon.Scale, Easing.Smooth, { Scale = 1.18 })
+		Tween(GearIcon.Root, Easing.Smooth, { Rotation = 45 })
 	end)
 	GearBtn.MouseLeave:Connect(function()
 		GearIcon.SetColor(StaticColors.TextSecondary, true)
@@ -4481,7 +4482,7 @@ function UILibrary.CreateWindow(config)
 
 	local TopBarLeft = Create("Frame", {
 		Position = UDim2.fromOffset(16, 0),
-		Size = UDim2.new(1, -306, 1, 0),
+		Size = UDim2.new(1, showHeaderStats and -306 or -160, 1, 0),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Parent = TopBar,
@@ -4546,7 +4547,7 @@ function UILibrary.CreateWindow(config)
 			Size = UDim2.new(0, 0, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
-			Text = gameName,
+			Text = modeName,
 			Font = Enum.Font.GothamMedium,
 			TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -4564,8 +4565,8 @@ function UILibrary.CreateWindow(config)
 			LayoutOrder = 3,
 			Size = UDim2.fromOffset(0, 27),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = ActiveTheme.ElementBg,
-			BackgroundTransparency = 0.25,
+			BackgroundColor3 = Color3.fromRGB(232, 133, 42),
+			BackgroundTransparency = 0.12,
 			BorderSizePixel = 0,
 			Parent = TopBarLeft,
 		}, {
@@ -4577,7 +4578,7 @@ function UILibrary.CreateWindow(config)
 				Padding = UDim.new(0, 6),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
-			Create("UIStroke", { Color = ActiveTheme.Border, Thickness = 1, Transparency = 0.5 }),
+			Create("UIStroke", { Color = Color3.fromRGB(255, 176, 102), Thickness = 1, Transparency = 0.35 }),
 		})
 		Create("ImageLabel", {
 			LayoutOrder = 1,
@@ -4591,16 +4592,13 @@ function UILibrary.CreateWindow(config)
 			Size = UDim2.new(0, 0, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
-			Text = "Keyless",
+			Text = "Key system",
 			Font = Enum.Font.GothamMedium,
 			TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = StaticColors.TextSecondary,
+			TextColor3 = StaticColors.TextPrimary,
 			Parent = keyPill,
 		})
-		OnThemeUpdate(function()
-			keyPill.BackgroundColor3 = ActiveTheme.ElementBg
-		end)
 	end
 
 	do
@@ -4663,7 +4661,7 @@ function UILibrary.CreateWindow(config)
 		DiscordBtn.MouseEnter:Connect(function()
 			Tween(DiscordBtn, Easing.Fast, { BackgroundTransparency = 0.56 })
 			Tween(DiscordStroke, Easing.Fast, { Transparency = 0.15 })
-			Tween(DiscordScale, Easing.Spring, { Scale = 1.04 })
+			Tween(DiscordScale, Easing.Smooth, { Scale = 1.04 })
 		end)
 		DiscordBtn.MouseLeave:Connect(function()
 			Tween(DiscordBtn, Easing.Fast, { BackgroundTransparency = 0.72 })
@@ -4672,7 +4670,7 @@ function UILibrary.CreateWindow(config)
 		end)
 		DiscordBtn.Activated:Connect(function()
 			DiscordScale.Scale = 0.93
-			Tween(DiscordScale, Easing.Spring, { Scale = 1 })
+			Tween(DiscordScale, Easing.Smooth, { Scale = 1 })
 			CopyToClipboard("https://discord.gg/EjgsNR2jeb")
 			DiscordLbl.Text = "Copied!"
 			Tween(DiscordStroke, Easing.Fast, { Color = StaticColors.OnlineGreen, Transparency = 0.1 })
@@ -4692,7 +4690,7 @@ function UILibrary.CreateWindow(config)
 
 	local SearchBox = Create("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -162, 0.5, 0),
+		Position = showHeaderStats and UDim2.new(1, -162, 0.5, 0) or UDim2.new(1, -12, 0.5, 0),
 		Size = UDim2.fromOffset(124, 26),
 		BackgroundColor3 = ActiveTheme.ElementBg,
 		BackgroundTransparency = 0.35,
@@ -4731,10 +4729,10 @@ function UILibrary.CreateWindow(config)
 			end
 		end)
 		SearchInput.Focused:Connect(function()
-			Tween(SearchBox, Easing.Spring, { Size = UDim2.fromOffset(156, 26) })
+			Tween(SearchBox, Easing.Smooth, { Size = UDim2.fromOffset(156, 26) })
 			Tween(SearchStroke, Easing.Fast, { Color = ActiveTheme.Accent, Transparency = 0.12 })
 			SearchIcon.SetColor(ActiveTheme.Accent, true)
-			Tween(SearchIcon.Scale, Easing.Spring, { Scale = 1.15 })
+			Tween(SearchIcon.Scale, Easing.Smooth, { Scale = 1.15 })
 		end)
 		SearchInput.FocusLost:Connect(function()
 			Tween(SearchBox, Easing.Smooth, { Size = UDim2.fromOffset(124, 26) })
@@ -4745,7 +4743,7 @@ function UILibrary.CreateWindow(config)
 		SearchInput:GetPropertyChangedSignal("Text"):Connect(function()
 			if SearchInput:IsFocused() then
 				SearchIcon.Scale.Scale = 1.28
-				Tween(SearchIcon.Scale, Easing.Spring, { Scale = 1.15 })
+				Tween(SearchIcon.Scale, Easing.Smooth, { Scale = 1.15 })
 				SearchStroke.Transparency = 0.02
 				Tween(SearchStroke, Easing.Fast, { Transparency = 0.14 })
 			end
@@ -5215,13 +5213,13 @@ function UILibrary.CreateWindow(config)
 					}
 				end
 			end, function()
-				Tween(CircleScale, Easing.Spring, { Scale = 1 })
+				Tween(CircleScale, Easing.Smooth, { Scale = 1 })
 			end, true)
 		end)
 		CircleToggleBtn.Activated:Connect(function()
 			if not moved then
 				CircleScale.Scale = 0.86
-				Tween(CircleScale, Easing.Spring, { Scale = 1 })
+				Tween(CircleScale, Easing.Smooth, { Scale = 1 })
 				SetWindowVisible(not isWindowOpen)
 			end
 		end)
@@ -5257,13 +5255,6 @@ function UILibrary.CreateWindow(config)
 
 		StartPointerDrag(input, function(moveInput)
 			if claimedInput == input or UserInputService:GetFocusedTextBox() ~= nil then
-				if draggingWindow then
-					Tween(MainStroke, Easing.Fast, { Transparency = 0.12 })
-					Tween(WindowScale, Easing.Spring, { Scale = userUIScale })
-					if dropShadow then
-						Tween(dropShadow, Easing.Smooth, { Size = UDim2.new(1, 44, 1, 44), ImageTransparency = 0.45 })
-					end
-				end
 				activePointerInput = nil
 				activeMoveCallback = nil
 				activeEndCallback = nil
@@ -5281,29 +5272,14 @@ function UILibrary.CreateWindow(config)
 					return
 				end
 				draggingWindow = true
-				Tween(MainStroke, Easing.Fast, { Transparency = 0.02 })
-				Tween(WindowScale, Easing.Fast, { Scale = 0.985 * userUIScale })
-				if dropShadow then
-					Tween(dropShadow, Easing.Fast, { Size = UDim2.new(1, 56, 1, 56), ImageTransparency = 0.28 })
-				end
 			end
-			smoothGlides.Main = {
-				Obj = MainFrame,
-				TargetPos = UDim2.new(
-					startPos.X.Scale,
-					startPos.X.Offset + delta.X,
-					startPos.Y.Scale,
-					startPos.Y.Offset + delta.Y
-				),
-			}
+			MainFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
 		end, function()
-			if draggingWindow then
-				Tween(MainStroke, Easing.Fast, { Transparency = 0.12 })
-				Tween(WindowScale, Easing.Spring, { Scale = userUIScale })
-				if dropShadow then
-					Tween(dropShadow, Easing.Smooth, { Size = UDim2.new(1, 44, 1, 44), ImageTransparency = 0.45 })
-				end
-			end
 		end, false)
 	end
 
@@ -5317,8 +5293,6 @@ function UILibrary.CreateWindow(config)
 		local startH = MainFrame.Size.Y.Offset
 		local startPos = MainFrame.Position
 		local maxW, maxH = GetScreenBounds()
-		Tween(MainStroke, Easing.Fast, { Transparency = 0.02 })
-
 		local lastResizeRelayout = 0
 		StartPointerDrag(input, function(moveInput)
 			local delta = (moveInput.Position - dragStart) / userUIScale
@@ -5329,16 +5303,13 @@ function UILibrary.CreateWindow(config)
 
 			local dW = (newW - startW) * userUIScale
 			local dH = (newH - startH) * userUIScale
-			smoothGlides.Main = {
-				Obj = MainFrame,
-				TargetPos = UDim2.new(
-					startPos.X.Scale,
-					startPos.X.Offset + dW * 0.5,
-					startPos.Y.Scale,
-					startPos.Y.Offset + dH * 0.5
-				),
-				TargetSize = UDim2.fromOffset(newW, newH),
-			}
+			MainFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + dW * 0.5,
+				startPos.Y.Scale,
+				startPos.Y.Offset + dH * 0.5
+			)
+			MainFrame.Size = UDim2.fromOffset(newW, newH)
 			local tNow = os.clock()
 			if tNow - lastResizeRelayout >= 0.03 then
 				lastResizeRelayout = tNow
@@ -5675,14 +5646,14 @@ function UILibrary.CreateWindow(config)
 						cardScale.Scale = 0.96
 						task.delay((idx - 1) * 0.03, function()
 							if cardScale.Parent and activeTabName == targetName then
-								Tween(cardScale, Easing.Spring, { Scale = 1 })
+								Tween(cardScale, Easing.Smooth, { Scale = 1 })
 							end
 						end)
 					end
 				end
 				Tween(t.Button, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg, BackgroundTransparency = 0.18 })
 				Tween(t.BtnStroke, Easing.Fast, { Transparency = 0.35 })
-				Tween(t.Indicator, Easing.Spring, { Size = UDim2.fromOffset(3, 18), BackgroundTransparency = 0 })
+				Tween(t.Indicator, Easing.Smooth, { Size = UDim2.fromOffset(3, 18), BackgroundTransparency = 0 })
 				Tween(t.Inner, Easing.Smooth, { Position = UDim2.fromOffset(6, 0) })
 				Tween(t.Label, Easing.Fast, { TextColor3 = StaticColors.TextPrimary })
 				t.IconCtrl.SetColor(ActiveTheme.Accent, true)
@@ -5986,7 +5957,7 @@ function UILibrary.CreateWindow(config)
 			if activeTabName ~= tabName then
 				Tween(TabButton, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg, BackgroundTransparency = 0.55 })
 				Tween(Inner, Easing.Fast, { Position = UDim2.fromOffset(3, 0) })
-				Tween(IconCtrl.Scale, Easing.Spring, { Scale = 1.1 })
+				Tween(IconCtrl.Scale, Easing.Smooth, { Scale = 1.1 })
 			end
 		end)
 
@@ -6623,7 +6594,7 @@ function UILibrary.CreateWindow(config)
 					Tween(tile, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementHover, BackgroundTransparency = 0.14 })
 					Tween(lbl, Easing.Fast, { TextColor3 = StaticColors.TextPrimary })
 					ic.SetColor(ActiveTheme.Accent, true)
-					Tween(ic.Scale, Easing.Spring, { Scale = 1.15 })
+					Tween(ic.Scale, Easing.Smooth, { Scale = 1.15 })
 				end)
 				tile.MouseLeave:Connect(function()
 					Tween(tile, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg, BackgroundTransparency = 0.26 })
@@ -6636,7 +6607,7 @@ function UILibrary.CreateWindow(config)
 						PlayRipple(tile, input.Position, ActiveTheme.Accent)
 						local press = Tween(tileScale, Easing.Snap, { Scale = 0.94 })
 						press.Completed:Once(function()
-							Tween(tileScale, Easing.Spring, { Scale = 1 })
+							Tween(tileScale, Easing.Smooth, { Scale = 1 })
 						end)
 					end
 				end)
@@ -6812,7 +6783,7 @@ function UILibrary.CreateWindow(config)
 			local cachedSectionH = 0
 			SectionHeader.Activated:Connect(function()
 				sectionCollapsed = not sectionCollapsed
-				Tween(SecChevron, Easing.Spring, { Rotation = sectionCollapsed and 0 or 90 })
+				Tween(SecChevron, Easing.Smooth, { Rotation = sectionCollapsed and 0 or 90 })
 				if sectionCollapsed then
 					local curH = ItemsHost.AbsoluteSize.Y
 					if curH > 0 then
@@ -6966,7 +6937,7 @@ function UILibrary.CreateWindow(config)
 					if opened then
 						OptionsHolder.Visible = true
 						Tween(OptionsHolder, Easing.Smooth, { Size = UDim2.new(1, 0, 0, targetH) })
-						Tween(IconBox, Easing.Spring, { Rotation = 90 })
+						Tween(IconBox, Easing.Smooth, { Rotation = 90 })
 						Tween(HeaderStroke, Easing.Fast, { Color = ActiveTheme.BorderLight, Transparency = 0.2 })
 						local itemIdx = 0
 						for _, child in ipairs(OptionsScroll:GetChildren()) do
@@ -7045,7 +7016,7 @@ function UILibrary.CreateWindow(config)
 
 						ItemBtn.MouseEnter:Connect(function()
 							Tween(ItemBtn, Easing.Fast, { BackgroundTransparency = 0.25, BackgroundColor3 = ActiveTheme.ElementHover })
-							Tween(ItemText, Easing.Spring, { Position = UDim2.fromOffset(12, 0), TextColor3 = StaticColors.TextPrimary })
+							Tween(ItemText, Easing.Smooth, { Position = UDim2.fromOffset(12, 0), TextColor3 = StaticColors.TextPrimary })
 						end)
 						ItemBtn.MouseLeave:Connect(function()
 							Tween(ItemBtn, Easing.Fast, { BackgroundTransparency = 1 })
@@ -7227,7 +7198,7 @@ function UILibrary.CreateWindow(config)
 							PlayTween(Knob, Easing.Fast, { Size = UDim2.fromOffset(14, 14) })
 						end
 					end)
-					Tween(Knob, Easing.Spring, {
+					Tween(Knob, Easing.Smooth, {
 						Position = state and UDim2.new(1, -10, 0.5, 0) or UDim2.new(0, 10, 0.5, 0),
 						BackgroundColor3 = state and ActiveTheme.AccentText or StaticColors.ToggleOffKnob,
 					})
@@ -7456,7 +7427,7 @@ function UILibrary.CreateWindow(config)
 				Btn.MouseEnter:Connect(function()
 					Tween(Btn, Easing.Fast, { BackgroundTransparency = 0.18, BackgroundColor3 = ActiveTheme.ElementHover })
 					Tween(Label, Easing.Fast, { TextColor3 = StaticColors.TextPrimary, Position = UDim2.fromOffset(labelBaseX + 2, 0) })
-					Tween(Chevron, Easing.Spring, { Position = UDim2.new(1, -7, 0.5, 0) })
+					Tween(Chevron, Easing.Smooth, { Position = UDim2.new(1, -7, 0.5, 0) })
 					Tween(cLine1, Easing.Fast, { ImageColor3 = ActiveTheme.Accent })
 					if BtnIconCtrl then
 						BtnIconCtrl.SetColor(ActiveTheme.Accent, true)
@@ -7478,7 +7449,7 @@ function UILibrary.CreateWindow(config)
 						PlayRipple(Btn, input.Position, ActiveTheme.Accent)
 						local press = Tween(BtnScale, Easing.Snap, { Scale = 0.97 })
 						press.Completed:Once(function()
-							Tween(BtnScale, Easing.Spring, { Scale = 1 })
+							Tween(BtnScale, Easing.Smooth, { Scale = 1 })
 						end)
 					end
 				end)
@@ -7610,7 +7581,7 @@ function UILibrary.CreateWindow(config)
 				HitArea.InputBegan:Connect(function(input)
 					if IsPointerDown(input) then
 						ClaimPointer(input)
-						Tween(Thumb, Easing.Spring, { Size = UDim2.fromOffset(16, 16) })
+						Tween(Thumb, Easing.Smooth, { Size = UDim2.fromOffset(16, 16) })
 						Tween(ValueText, Easing.Fast, { TextColor3 = ActiveTheme.Accent })
 						UpdateFromX(input.Position.X)
 						StartPointerDrag(input, function(moveInput)
@@ -7696,14 +7667,14 @@ function UILibrary.CreateWindow(config)
 					end
 				end)
 				Input.Focused:Connect(function()
-					Tween(BoxScale, Easing.Spring, { Scale = 1.015 })
+					Tween(BoxScale, Easing.Smooth, { Scale = 1.015 })
 					Tween(Box, Easing.Fast, { BackgroundTransparency = 0.16 })
 					Tween(Stroke, Easing.Fast, { Color = ActiveTheme.Accent, Transparency = 0.12 })
 				end)
 				Input:GetPropertyChangedSignal("Text"):Connect(function()
 					if Input:IsFocused() then
 						BoxScale.Scale = 1.024
-						Tween(BoxScale, Easing.Spring, { Scale = 1.015 })
+						Tween(BoxScale, Easing.Smooth, { Scale = 1.015 })
 						Stroke.Transparency = 0.02
 						Tween(Stroke, Easing.Fast, { Transparency = 0.14 })
 					end
