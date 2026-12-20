@@ -3031,8 +3031,37 @@ local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrok
 	end)
 end
 
+local function NormalizeOpts(opts)
+	if type(opts) ~= "table" then
+		return {}
+	end
+	local o = {}
+	for k, v in pairs(opts) do
+		o[k] = v
+	end
+	if o.Title == nil and o.Name ~= nil then
+		o.Title = o.Name
+	end
+	if o.Default == nil and o.Enabled ~= nil then
+		o.Default = o.Enabled
+	end
+	if o.Items == nil and o.List ~= nil then
+		o.Items = o.List
+	end
+	if o.Decimals == nil and o.Decimal ~= nil then
+		o.Decimals = o.Decimal
+	end
+	if o.Suffix == nil and o.SuffixEnding ~= nil then
+		o.Suffix = o.SuffixEnding
+	end
+	if o.Description == nil and o.ShortDescription ~= nil then
+		o.Description = o.ShortDescription
+	end
+	return o
+end
+
 function UILibrary.CreateWindow(config)
-	local cfg = config or {}
+	local cfg = type(config) == "string" and { Title = config } or (config or {})
 	local windowTitle = cfg.Title or "Project Monterey"
 	local windowSubtitle = cfg.Subtitle
 	local logoText = cfg.LogoText or "M"
@@ -3042,7 +3071,7 @@ function UILibrary.CreateWindow(config)
 	local baseCornerRadius = math.clamp(cfg.CornerRadius or 12, 4, 22)
 	local userUIScale = math.clamp(cfg.UIScale or 1, 0.7, 1.35)
 	local initialSize = cfg.Size or Vector2.new(780, 520)
-	local showHeaderStats = (cfg.ShowStatsInHeader ~= false)
+	local showHeaderStats = (cfg.ShowStatsInHeader == true)
 	local showWatermark = (cfg.ShowWatermark ~= false)
 
 	local ActiveTheme = table.clone(ThemePresets[initialThemeName])
@@ -4481,9 +4510,103 @@ function UILibrary.CreateWindow(config)
 	})
 
 	do
+		local gamePill = Create("Frame", {
+			LayoutOrder = 2,
+			Size = UDim2.fromOffset(0, 27),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = ActiveTheme.ElementBg,
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+			Parent = TopBarLeft,
+		}, {
+			Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+			Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 10) }),
+			Create("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			Create("UIStroke", { Color = ActiveTheme.Border, Thickness = 1, Transparency = 0.5 }),
+		})
+		if gameIconUrl ~= "" then
+			Create("ImageLabel", {
+				LayoutOrder = 1,
+				Size = UDim2.fromOffset(16, 16),
+				BackgroundTransparency = 1,
+				Image = gameIconUrl,
+				ScaleType = Enum.ScaleType.Crop,
+				Parent = gamePill,
+			}, {
+				Create("UICorner", { CornerRadius = UDim.new(0, 4) }),
+			})
+		end
+		Create("TextLabel", {
+			LayoutOrder = 2,
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Text = gameName,
+			Font = Enum.Font.GothamMedium,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextColor3 = StaticColors.TextPrimary,
+			Parent = gamePill,
+		})
+		OnThemeUpdate(function()
+			gamePill.BackgroundColor3 = ActiveTheme.ElementBg
+		end)
+	end
+
+	do
+		local keyPill = Create("Frame", {
+			LayoutOrder = 3,
+			Size = UDim2.fromOffset(0, 27),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = ActiveTheme.ElementBg,
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+			Parent = TopBarLeft,
+		}, {
+			Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+			Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 10) }),
+			Create("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			Create("UIStroke", { Color = ActiveTheme.Border, Thickness = 1, Transparency = 0.5 }),
+		})
+		Create("ImageLabel", {
+			LayoutOrder = 1,
+			Size = UDim2.fromOffset(14, 14),
+			BackgroundTransparency = 1,
+			Image = ResolveIconAsset("key-round") or "",
+			Parent = keyPill,
+		})
+		Create("TextLabel", {
+			LayoutOrder = 2,
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Text = "Keyless",
+			Font = Enum.Font.GothamMedium,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = StaticColors.TextSecondary,
+			Parent = keyPill,
+		})
+		OnThemeUpdate(function()
+			keyPill.BackgroundColor3 = ActiveTheme.ElementBg
+		end)
+	end
+
+	do
 		local discordColor = Color3.fromRGB(88, 101, 242)
 		local DiscordBtn = Create("TextButton", {
-			LayoutOrder = 2,
+			LayoutOrder = 4,
 			Size = UDim2.fromOffset(0, 27),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = discordColor,
@@ -6969,6 +7092,9 @@ function UILibrary.CreateWindow(config)
 				end)
 
 				return {
+					SetVisible = function(v)
+						Container.Visible = v ~= false
+					end,
 					Get = function()
 						return current
 					end,
@@ -7251,6 +7377,21 @@ function UILibrary.CreateWindow(config)
 				end, SetState)
 
 				return {
+					SetVisible = function(v)
+						Row.Visible = v ~= false
+					end,
+					CreateDropdown = function(_, o)
+						return SectionAPI:AddDropdown(o)
+					end,
+					CreateSlider = function(_, o)
+						return SectionAPI:AddSlider(o)
+					end,
+					CreateColorPicker = function(_, o)
+						return SectionAPI:AddColorPicker(o)
+					end,
+					CreateOptionToggle = function(_, o)
+						return SectionAPI:AddToggle(o)
+					end,
 					Set = SetState,
 					Get = function()
 						return state
@@ -7486,6 +7627,9 @@ function UILibrary.CreateWindow(config)
 				end, SetValue)
 
 				return {
+					SetVisible = function(v)
+						Holder.Visible = v ~= false
+					end,
 					Get = function()
 						return value
 					end,
@@ -7581,6 +7725,9 @@ function UILibrary.CreateWindow(config)
 				end)
 
 				return {
+					SetVisible = function(v)
+						Box.Visible = v ~= false
+					end,
 					Get = function()
 						return Input.Text
 					end,
@@ -7698,6 +7845,9 @@ function UILibrary.CreateWindow(config)
 				end, SetKey)
 
 				return {
+					SetVisible = function(v)
+						Row.Visible = v ~= false
+					end,
 					Get = function()
 						return currentKey
 					end,
@@ -7943,6 +8093,9 @@ function UILibrary.CreateWindow(config)
 				end, SetColor)
 
 				return {
+					SetVisible = function(v)
+						Container.Visible = v ~= false
+					end,
 					Get = function()
 						return currentColor
 					end,
@@ -7999,10 +8152,44 @@ function UILibrary.CreateWindow(config)
 				})
 
 				return {
+					SetVisible = function(v)
+						Box.Visible = v ~= false
+					end,
 					SetContent = function(newText)
 						Body.Text = newText
 					end,
 				}
+			end
+
+						do
+				local wrapped = { "AddToggle", "AddSlider", "AddDropdown", "AddButton", "AddInput", "AddKeybind", "AddColorPicker", "AddParagraph" }
+				for _, mName in ipairs(wrapped) do
+					local orig = SectionAPI[mName]
+					SectionAPI[mName] = function(self, opts)
+						return orig(self, NormalizeOpts(opts))
+					end
+				end
+				function SectionAPI:CreateToggle(opts)
+					return self:AddToggle(opts)
+				end
+				function SectionAPI:CreateSlider(opts)
+					return self:AddSlider(opts)
+				end
+				function SectionAPI:CreateDropdown(opts)
+					return self:AddDropdown(opts)
+				end
+				function SectionAPI:CreateColorPicker(opts)
+					return self:AddColorPicker(opts)
+				end
+				function SectionAPI:CreateButton(opts)
+					return self:AddButton(opts)
+				end
+				function SectionAPI:CreateTextbox(opts)
+					return self:AddInput(opts)
+				end
+				function SectionAPI:CreateLabel(opts)
+					return self:AddParagraph(opts)
+				end
 			end
 
 			function SectionAPI.GetHost()
@@ -8010,6 +8197,11 @@ function UILibrary.CreateWindow(config)
 			end
 
 			return SectionAPI
+		end
+
+				function TabAPI:CreateToggle(opts)
+			local sec = TabAPI:CreateSection("", "Left")
+			return sec:AddToggle(opts)
 		end
 
 		function TabAPI:CreateConfigManager(opts)
