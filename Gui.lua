@@ -1505,15 +1505,33 @@ local NotifyFunc = function(text, duration)
 	UICorner.CornerRadius = UDim.new(0, 16)
 	UICorner.Parent = Notification
 
+	local NotifyFill = Instance.new("Frame")
+	NotifyFill.Name = "NotifyFill"
+	NotifyFill.Size = UDim2.new(1, 0, 1, 0)
+	NotifyFill.BackgroundColor3 = THEME.ModalBg
+	NotifyFill.BorderSizePixel = 0
+	NotifyFill.ZIndex = 2
+	NotifyFill.Parent = Notification
+
+	local NotifyFillCorner = Instance.new("UICorner")
+	NotifyFillCorner.CornerRadius = UDim.new(0, 8)
+	NotifyFillCorner.Parent = NotifyFill
+
+	local NotifyStroke = Instance.new("UIStroke")
+	NotifyStroke.Color = Color3.fromRGB(155, 48, 232)
+	NotifyStroke.Thickness = 1
+	NotifyStroke.Transparency = 0.45
+	NotifyStroke.Parent = NotifyFill
+
 	local Indicator = Instance.new("Frame")
 	Indicator.Name = "Indicator"
 	Indicator.Size = UDim2.new(0, 2, 0, 14)
 	Indicator.AnchorPoint = Vector2.new(0, 0.5)
-	Indicator.Position = UDim2.new(0, 10, 0.5, 0)
+	Indicator.Position = UDim2.new(0, 8, 0.5, 0)
 	Indicator.BackgroundColor3 = THEME.Accent
 	Indicator.BorderSizePixel = 0
 	Indicator.ZIndex = 5
-	Indicator.Parent = Shadow
+	Indicator.Parent = Notification
 
 	local IndicatorCorner = Instance.new("UICorner")
 	IndicatorCorner.CornerRadius = UDim.new(0, 10)
@@ -1533,29 +1551,29 @@ local NotifyFunc = function(text, duration)
 	IconLabel.Name = "Icon"
 	IconLabel.Size = UDim2.new(0, 16, 0, 16)
 	IconLabel.AnchorPoint = Vector2.new(0, 0.5)
-	IconLabel.Position = UDim2.new(0, 15, 0.5, 0)
+	IconLabel.Position = UDim2.new(0, 14, 0.5, 0)
 	IconLabel.BackgroundTransparency = 1
 	IconLabel.Image = warnIconAsset
 	IconLabel.ImageColor3 = THEME.Accent
 	IconLabel.ScaleType = Enum.ScaleType.Fit
 	IconLabel.ZIndex = 4
-	IconLabel.Parent = Shadow
+	IconLabel.Parent = Notification
 
 	local TextLabel = Instance.new("TextLabel")
 	TextLabel.Name = "Text"
-	TextLabel.Size = UDim2.new(1, -45, 0, 20)
+	TextLabel.Size = UDim2.new(1, -43, 0, 16)
 	TextLabel.AnchorPoint = Vector2.new(0, 0.5)
-	TextLabel.Position = UDim2.new(0, 36, 0.5, 0)
+	TextLabel.Position = UDim2.new(0, 35, 0.5, 0)
 	TextLabel.BackgroundTransparency = 1
 	TextLabel.Text = text
-	TextLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-	TextLabel.TextSize = 13
-	TextLabel.Font = Enum.Font.RobotoMono
+	TextLabel.TextColor3 = THEME.TextPrimary
+	TextLabel.TextSize = 12
+	TextLabel.FontFace = FONT_MUSEO_500
 	TextLabel.TextXAlignment = Enum.TextXAlignment.Left
 	TextLabel.ZIndex = 4
-	TextLabel.Parent = Shadow
+	TextLabel.Parent = Notification
 
-	local textBounds = TextService:GetTextSize(text, 13, Enum.Font.RobotoMono, Vector2.new(10000, 20))
+	local textBounds = TextService:GetTextSize(text, 12, Enum.Font.GothamMedium, Vector2.new(10000, 16))
 	local textWidth = textBounds.X
 
 	if textWidth < 150 then textWidth = 150 end
@@ -1571,12 +1589,11 @@ local NotifyFunc = function(text, duration)
 	IconLabel.ImageTransparency = 1
 	TextLabel.TextTransparency = 1
 
-	local tweenWrapper = TweenService:Create(Wrapper, TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.new(0, targetWidth, 0, 27) })
+	local tweenWrapper = TweenService:Create(Wrapper, TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.new(0, targetWidth, 0, 26) })
 	tweenWrapper:Play()
 
 	local slideInInfo = TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 	TweenService:Create(Notification, slideInInfo, { Position = UDim2.new(0, 0, 0, 0) }):Play()
-	TweenService:Create(Shadow, slideInInfo, { ImageTransparency = 0 }):Play()
 	TweenService:Create(Indicator, slideInInfo, { BackgroundTransparency = 0 }):Play()
 	TweenService:Create(IconLabel, slideInInfo, { ImageTransparency = 0 }):Play()
 	TweenService:Create(TextLabel, slideInInfo, { TextTransparency = 0 }):Play()
@@ -1647,7 +1664,7 @@ local function createWatermark(options)
 
 	local Background = Instance.new("Frame")
 	Background.Name = "Background"
-	Background.Size = UDim2.new(0, 415, 0, 40)
+	Background.Size = UDim2.new(0, 415, 0, 36)
 	Background.AnchorPoint = Vector2.new(1, 0)
 	Background.Position = UDim2.new(1, 65, 0, 10)
 	Background.BackgroundTransparency = 1
@@ -1658,8 +1675,8 @@ local function createWatermark(options)
 	local Shadow = Instance.new("ImageLabel")
 	Shadow.Name = "Shadow"
 	Shadow.BackgroundTransparency = 1
-	Shadow.Size = UDim2.new(1, 15, 1, 22)
-	Shadow.Position = UDim2.new(0, -100, 0, -1)
+	Shadow.Size = UDim2.new(1, 15, 0, 36)
+	Shadow.Position = UDim2.new(0, -100, 0, 0)
 	Shadow.Image = shadowImageWM
 	Shadow.ImageTransparency = 1
 	Shadow.ZIndex = 1
@@ -1675,19 +1692,19 @@ local function createWatermark(options)
 	MonetFill.Name = "MonetFill"
 	MonetFill.Size = UDim2.new(1, 0, 1, 0)
 	MonetFill.BackgroundColor3 = Color3.fromRGB(20, 13, 32)
-	MonetFill.BackgroundTransparency = 0.12
+	MonetFill.BackgroundTransparency = 0
 	MonetFill.BorderSizePixel = 0
 	MonetFill.ZIndex = 0
 	MonetFill.Parent = Shadow
 
 	local MonetFillCorner = Instance.new("UICorner")
-	MonetFillCorner.CornerRadius = UDim.new(0, 9)
+	MonetFillCorner.CornerRadius = UDim.new(0, 8)
 	MonetFillCorner.Parent = MonetFill
 
 	local MonetStroke = Instance.new("UIStroke")
 	MonetStroke.Color = Color3.fromRGB(155, 48, 232)
 	MonetStroke.Thickness = 1
-	MonetStroke.Transparency = 0.45
+	MonetStroke.Transparency = 0.35
 	MonetStroke.Parent = MonetFill
 
 	local localPlayer = Players.LocalPlayer
@@ -1696,9 +1713,9 @@ local function createWatermark(options)
 
 	local AvatarBackground = Instance.new("Frame")
 	AvatarBackground.Name = "AvatarBackground"
-	AvatarBackground.Size = UDim2.new(0, 30, 0, 30)
+	AvatarBackground.Size = UDim2.new(0, 26, 0, 26)
 	AvatarBackground.AnchorPoint = Vector2.new(1, 0.5)
-	AvatarBackground.Position = UDim2.new(1, -15, 0.5, -6)
+	AvatarBackground.Position = UDim2.new(1, -13, 0.5, 0)
 	AvatarBackground.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
 	AvatarBackground.BorderSizePixel = 0
 	AvatarBackground.ZIndex = 3
@@ -1731,9 +1748,9 @@ local function createWatermark(options)
 
 	local LogoImage = Instance.new("ImageLabel")
 	LogoImage.Name = "LogoImage"
-	LogoImage.Size = UDim2.new(0, 20, 0, 20)
+	LogoImage.Size = UDim2.new(0, 18, 0, 18)
 	LogoImage.AnchorPoint = Vector2.new(0, 0.5)
-	LogoImage.Position = UDim2.new(0, 19, 0.5, -6)
+	LogoImage.Position = UDim2.new(0, 19, 0.5, 0)
 	LogoImage.BackgroundTransparency = 1
 	LogoImage.Image = logoImageWM
 	LogoImage.ScaleType = Enum.ScaleType.Fit
@@ -1742,9 +1759,9 @@ local function createWatermark(options)
 
 	local StatsIcon = Instance.new("ImageLabel")
 	StatsIcon.Name = "StatsIcon"
-	StatsIcon.Size = UDim2.new(0, 18, 0, 18)
+	StatsIcon.Size = UDim2.new(0, 16, 0, 16)
 	StatsIcon.AnchorPoint = Vector2.new(0, 0.5)
-	StatsIcon.Position = UDim2.new(0, 44, 0.5, -7)
+	StatsIcon.Position = UDim2.new(0, 44, 0.5, 0)
 	StatsIcon.BackgroundTransparency = 1
 	StatsIcon.Image = statsIconImage
 	StatsIcon.ImageColor3 = Color3.fromRGB(192, 132, 252)
@@ -1756,11 +1773,11 @@ local function createWatermark(options)
 	StatsText.Name = "StatsText"
 	StatsText.Size = UDim2.new(0, 200, 0, 20)
 	StatsText.AnchorPoint = Vector2.new(0, 0.5)
-	StatsText.Position = UDim2.new(0, 66, 0.5, -6)
+	StatsText.Position = UDim2.new(0, 66, 0.5, 0)
 	StatsText.BackgroundTransparency = 1
 	StatsText.Text = "244 FPS 127 (1%L)"
-	StatsText.TextColor3 = Color3.fromRGB(255, 255, 255)
-	StatsText.TextSize = 15
+	StatsText.TextColor3 = THEME.TextPrimary
+	StatsText.TextSize = 13
 	StatsText.FontFace = FONT_MUSEO_500
 	StatsText.TextXAlignment = Enum.TextXAlignment.Left
 	StatsText.ZIndex = 4
@@ -1768,9 +1785,9 @@ local function createWatermark(options)
 
 	local UserIcon = Instance.new("ImageLabel")
 	UserIcon.Name = "UserIcon"
-	UserIcon.Size = UDim2.new(0, 16, 0, 16)
+	UserIcon.Size = UDim2.new(0, 14, 0, 14)
 	UserIcon.AnchorPoint = Vector2.new(0, 0.5)
-	UserIcon.Position = UDim2.new(0, 180, 0.5, -6)
+	UserIcon.Position = UDim2.new(0, 180, 0.5, 0)
 	UserIcon.BackgroundTransparency = 1
 	UserIcon.Image = userIconImage
 	UserIcon.ImageColor3 = Color3.fromRGB(192, 132, 252)
@@ -1782,11 +1799,11 @@ local function createWatermark(options)
 	UserText.Name = "UserText"
 	UserText.Size = UDim2.new(0, 200, 0, 20)
 	UserText.AnchorPoint = Vector2.new(0, 0.5)
-	UserText.Position = UDim2.new(0, 200, 0.5, -6)
+	UserText.Position = UDim2.new(0, 200, 0.5, 0)
 	UserText.BackgroundTransparency = 1
 	UserText.Text = options.CustomText or (Players.LocalPlayer and Players.LocalPlayer.Name or "Player")
-	UserText.TextColor3 = Color3.fromRGB(255, 255, 255)
-	UserText.TextSize = 15
+	UserText.TextColor3 = THEME.TextPrimary
+	UserText.TextSize = 13
 	UserText.FontFace = FONT_MUSEO_500
 	UserText.TextXAlignment = Enum.TextXAlignment.Left
 	UserText.ZIndex = 4
@@ -1794,9 +1811,9 @@ local function createWatermark(options)
 
 	local TimeIcon = Instance.new("ImageLabel")
 	TimeIcon.Name = "TimeIcon"
-	TimeIcon.Size = UDim2.new(0, 16, 0, 16)
+	TimeIcon.Size = UDim2.new(0, 14, 0, 14)
 	TimeIcon.AnchorPoint = Vector2.new(0, 0.5)
-	TimeIcon.Position = UDim2.new(0, 295, 0.5, -6)
+	TimeIcon.Position = UDim2.new(0, 295, 0.5, 0)
 	TimeIcon.BackgroundTransparency = 1
 	TimeIcon.Image = timeIconImage
 	TimeIcon.ImageColor3 = Color3.fromRGB(192, 132, 252)
@@ -1808,11 +1825,11 @@ local function createWatermark(options)
 	TimeText.Name = "TimeText"
 	TimeText.Size = UDim2.new(0, 100, 0, 20)
 	TimeText.AnchorPoint = Vector2.new(0, 0.5)
-	TimeText.Position = UDim2.new(0, 315, 0.5, -6)
+	TimeText.Position = UDim2.new(0, 315, 0.5, 0)
 	TimeText.BackgroundTransparency = 1
 	TimeText.Text = os.date("%H:%M")
-	TimeText.TextColor3 = Color3.fromRGB(255, 255, 255)
-	TimeText.TextSize = 15
+	TimeText.TextColor3 = THEME.TextPrimary
+	TimeText.TextSize = 13
 	TimeText.FontFace = FONT_MUSEO_500
 	TimeText.TextXAlignment = Enum.TextXAlignment.Left
 	TimeText.ZIndex = 4
@@ -1839,28 +1856,28 @@ local function createWatermark(options)
 			TimeIcon.ImageColor3 = THEME.Accent
 
 			local currentX = 19
-			LogoImage.Position = UDim2.new(0, currentX, 0.5, -6)
+			LogoImage.Position = UDim2.new(0, currentX, 0.5, 0)
 			currentX = currentX + LogoImage.Size.X.Offset + 12
 
-			StatsIcon.Position = UDim2.new(0, currentX, 0.5, -6)
+			StatsIcon.Position = UDim2.new(0, currentX, 0.5, 0)
 			currentX = currentX + StatsIcon.Size.X.Offset + 5
 
-			StatsText.Position = UDim2.new(0, currentX, 0.5, -6)
+			StatsText.Position = UDim2.new(0, currentX, 0.5, 0)
 			currentX = currentX + StatsText.TextBounds.X + 15
 
-			UserIcon.Position = UDim2.new(0, currentX, 0.5, -6)
+			UserIcon.Position = UDim2.new(0, currentX, 0.5, 0)
 			currentX = currentX + UserIcon.Size.X.Offset + 5
 
-			UserText.Position = UDim2.new(0, currentX, 0.5, -6)
+			UserText.Position = UDim2.new(0, currentX, 0.5, 0)
 			currentX = currentX + UserText.TextBounds.X + 15
 
-			TimeIcon.Position = UDim2.new(0, currentX, 0.5, -6)
+			TimeIcon.Position = UDim2.new(0, currentX, 0.5, 0)
 			currentX = currentX + TimeIcon.Size.X.Offset + 5
 
-			TimeText.Position = UDim2.new(0, currentX, 0.5, -6)
+			TimeText.Position = UDim2.new(0, currentX, 0.5, 0)
 			currentX = currentX + TimeText.TextBounds.X
 
-			local targetSize = UDim2.new(0, currentX + 45, 0, 40)
+			local targetSize = UDim2.new(0, currentX + 45, 0, 36)
 			if Background.Size ~= targetSize then
 				local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 				TweenService:Create(Background, tweenInfo, { Size = targetSize }):Play()
@@ -1941,7 +1958,26 @@ local function createHotkeys(options)
 	HeaderShadow.ZIndex = 10
 	HeaderShadow.ScaleType = Enum.ScaleType.Slice
 	HeaderShadow.SliceCenter = Rect.new(30, 30, 734, 46)
+	HeaderShadow.ImageTransparency = 1
 	HeaderShadow.Parent = HeaderFrame
+
+	local HeaderFill = Instance.new("Frame")
+	HeaderFill.Name = "HeaderFill"
+	HeaderFill.Size = UDim2.new(1, 0, 1, 0)
+	HeaderFill.BackgroundColor3 = THEME.ModalBg
+	HeaderFill.BorderSizePixel = 0
+	HeaderFill.ZIndex = 10
+	HeaderFill.Parent = HeaderFrame
+
+	local HeaderFillCorner = Instance.new("UICorner")
+	HeaderFillCorner.CornerRadius = UDim.new(0, 8)
+	HeaderFillCorner.Parent = HeaderFill
+
+	local HeaderFillStroke = Instance.new("UIStroke")
+	HeaderFillStroke.Color = Color3.fromRGB(155, 48, 232)
+	HeaderFillStroke.Thickness = 1
+	HeaderFillStroke.Transparency = 0.45
+	HeaderFillStroke.Parent = HeaderFill
 
 	local HeaderContent = Instance.new("Frame")
 	HeaderContent.Name = "Content"
@@ -1951,7 +1987,7 @@ local function createHotkeys(options)
 	HeaderContent.BackgroundTransparency = 1
 	HeaderContent.BorderSizePixel = 0
 	HeaderContent.ZIndex = 12
-	HeaderContent.Parent = HeaderShadow
+	HeaderContent.Parent = HeaderFrame
 
 	local HeaderContentLayout = Instance.new("UIListLayout")
 	HeaderContentLayout.Parent = HeaderContent
