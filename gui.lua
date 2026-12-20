@@ -2286,28 +2286,9 @@ local function Create(className, props, children)
 			inst[k] = v
 		end
 	end
-	if (className == "Frame" or className == "ScrollingFrame") and props and props.BackgroundColor3 ~= nil and (props.BackgroundTransparency == nil or props.BackgroundTransparency <= 0.5) and not (props.Size and props.Size.Y.Scale == 0 and props.Size.Y.Offset <= 8) then
-		pcall(function()
-			local shade = Instance.new("UIGradient")
-			shade.Rotation = 90
-			shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.52, 0.5, 0.6))
-			shade:SetAttribute("ShadeGrad", true)
-			shade.Parent = inst
-		end)
-	end
 	if className == "UIGradient" and props and props.Color ~= nil and props.Transparency == nil then
 		pcall(function()
 			inst:SetAttribute("Customizable", true)
-		end)
-		pcall(function()
-			local par = inst.Parent
-			if par then
-				for _, sib in ipairs(par:GetChildren()) do
-					if sib:IsA("UIGradient") and sib ~= inst and sib:GetAttribute("ShadeGrad") then
-						sib:Destroy()
-					end
-				end
-			end
 		end)
 		table.insert(GradientRegistry, inst)
 	end
@@ -2966,53 +2947,14 @@ end
 
 local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrokeGrad, onThemeUpdate)
 	local windowBgGradient = Create("UIGradient", {
-		Color = MakeTricolorSequence(activeTheme.WindowGradA, activeTheme.WindowGradB),
+		Color = ColorSequence.new(activeTheme.WindowGradA, activeTheme.WindowGradB),
 		Rotation = 135,
 		Parent = windowBgLayer,
 	})
-	local windowRaysLayer = Create("Frame", {
-		Name = "WindowRaysLayer",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-		BorderSizePixel = 0,
-		ZIndex = 0,
-		Parent = windowBgLayer,
-	})
-	local glowSpecs = {
-		{ x = 0.12, y = 0.08, w = 520, h = 420, alpha = 0.62, speed = 0.7, phase = 0, primary = true },
-		{ x = 0.88, y = 0.92, w = 480, h = 380, alpha = 0.68, speed = 0.55, phase = 2.1, primary = false },
-	}
-	for _, gs in ipairs(glowSpecs) do
-		local gl = Create("ImageLabel", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(gs.x, gs.y),
-			Size = UDim2.fromOffset(gs.w, gs.h),
-			BackgroundTransparency = 1,
-			Image = Assets.Glow,
-			ImageColor3 = gs.primary and activeTheme.Accent or activeTheme.AccentSecondary,
-			ImageTransparency = gs.alpha,
-			ZIndex = 0,
-			Parent = windowRaysLayer,
-		})
-		table.insert(rayEntries, {
-			Obj = gl,
-			IsGlow = true,
-			Primary = gs.primary,
-			BaseAlpha = gs.alpha,
-			Speed = gs.speed,
-			Phase = gs.phase,
-		})
-	end
 	onThemeUpdate(function()
 		local tri = MakeTricolorSequence(activeTheme.Accent, activeTheme.AccentSecondary)
-		windowBgGradient.Color = MakeTricolorSequence(activeTheme.WindowGradA, activeTheme.WindowGradB)
+		windowBgGradient.Color = ColorSequence.new(activeTheme.WindowGradA, activeTheme.WindowGradB)
 		mainStrokeGrad.Color = tri
-		for _, rEntry in ipairs(rayEntries) do
-			if rEntry.IsGlow and rEntry.Obj and rEntry.Obj.Parent then
-				rEntry.Obj.ImageColor3 = rEntry.Primary and activeTheme.Accent or activeTheme.AccentSecondary
-			end
-		end
 	end)
 end
 
@@ -5082,7 +5024,7 @@ function UILibrary.CreateWindow(config)
 				Enum.ThumbnailSize.Size100x100
 			)
 		end)
-		if thumbOk and thumb and Avatar.Parent then
+		if thumbOk and type(thumb) == "string" and thumb ~= "" and Avatar.Parent then
 			Avatar.Image = thumb
 		end
 	end)
