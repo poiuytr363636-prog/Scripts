@@ -3007,6 +3007,13 @@ local function NormalizeOpts(opts)
 	return o
 end
 
+local function ArgShift(a, b)
+	if type(a) == "table" and (type(a.Set) == "function" or type(a.SetVisible) == "function" or type(a.Get) == "function") then
+		return b
+	end
+	return a
+end
+
 function UILibrary.CreateWindow(config)
 	local cfg = type(config) == "string" and { Title = config } or (config or {})
 	local windowTitle = cfg.Title or "Project Monterey"
@@ -4507,7 +4514,7 @@ function UILibrary.CreateWindow(config)
 
 	local TopBarLeft = Create("Frame", {
 		Position = UDim2.fromOffset(16, 0),
-		Size = UDim2.new(1, showHeaderStats and -340 or -190, 1, 0),
+		Size = UDim2.new(1, showHeaderStats and -348 or -198, 1, 0),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Parent = TopBar,
@@ -4571,6 +4578,7 @@ function UILibrary.CreateWindow(config)
 			LayoutOrder = 2,
 			Size = UDim2.new(0, 0, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.X,
+			MaxSize = UDim2.fromOffset(190, 27),
 			BackgroundTransparency = 1,
 			Text = gameName,
 			Font = Enum.Font.GothamMedium,
@@ -5248,7 +5256,12 @@ function UILibrary.CreateWindow(config)
 			telemetry.discordBtn.Visible = not isCompact
 		end
 		if telemetry.topBarLeft then
-			telemetry.topBarLeft.Size = isCompact and UDim2.new(1, showHeaderStats and -200 or -56, 1, 0) or UDim2.new(1, showHeaderStats and -340 or -190, 1, 0)
+			telemetry.topBarLeft.Size = isCompact and UDim2.new(1, showHeaderStats and -216 or -66, 1, 0) or UDim2.new(1, showHeaderStats and -348 or -198, 1, 0)
+			if telemetry.gamePillLabel then
+				local reserve = showHeaderStats and 348 or 198
+				local avail = w - sidebarW - 1 - reserve - 16 - 340
+				telemetry.gamePillLabel.MaxSize = UDim2.fromOffset(math.clamp(avail, 56, 190), 27)
+			end
 		end
 
 		if lastCompactState ~= isCompact then
@@ -7659,13 +7672,13 @@ function UILibrary.CreateWindow(config)
 				end)
 
 				return {
-					SetVisible = function(v)
+					SetVisible = function(a, b) local v = ArgShift(a, b)
 						Container.Visible = v ~= false
 					end,
 					Get = function()
 						return current
 					end,
-					Set = function(val)
+					Set = function(a, b) local val = ArgShift(a, b)
 						SelectValue(tostring(val), false)
 					end,
 					Refresh = function(newItems, newDefault)
@@ -7877,7 +7890,7 @@ function UILibrary.CreateWindow(config)
 							Get = function()
 								return currentKey or "__NONE__"
 							end,
-							Set = function(val)
+							Set = function(a, b) local val = ArgShift(a, b)
 								if typeof(val) == "EnumItem" then
 									SetToggleKey(val)
 								else
@@ -7889,7 +7902,7 @@ function UILibrary.CreateWindow(config)
 							Get = function()
 								return keyMode
 							end,
-							Set = function(val)
+							Set = function(a, b) local val = ArgShift(a, b)
 								SetToggleMode(val)
 							end,
 						}
@@ -7901,7 +7914,7 @@ function UILibrary.CreateWindow(config)
 						GetKey = function()
 							return currentKey
 						end,
-						SetKey = SetToggleKey,
+						SetKey = function(a, b) SetToggleKey(ArgShift(a, b)) end,
 						GetMode = function()
 							return keyMode
 						end,
@@ -7945,7 +7958,7 @@ function UILibrary.CreateWindow(config)
 				end, SetState)
 
 				return {
-					SetVisible = function(v)
+					SetVisible = function(a, b) local v = ArgShift(a, b)
 						Row.Visible = v ~= false
 					end,
 					CreateDropdown = function(_, o)
@@ -7960,11 +7973,11 @@ function UILibrary.CreateWindow(config)
 					CreateOptionToggle = function(_, o)
 						return SectionAPI:AddToggle(o)
 					end,
-					Set = SetState,
+					Set = function(a, b) SetState(ArgShift(a, b)) end,
 					Get = function()
 						return state
 					end,
-					SetKey = SetToggleKey,
+					SetKey = function(a, b) SetToggleKey(ArgShift(a, b)) end,
 					GetKey = function()
 						return currentKey
 					end,
@@ -8197,13 +8210,13 @@ function UILibrary.CreateWindow(config)
 				end, SetValue)
 
 				return {
-					SetVisible = function(v)
+					SetVisible = function(a, b) local v = ArgShift(a, b)
 						Holder.Visible = v ~= false
 					end,
 					Get = function()
 						return value
 					end,
-					Set = SetValue,
+					Set = function(a, b) SetValue(ArgShift(a, b)) end,
 				}
 			end
 
@@ -8295,13 +8308,13 @@ function UILibrary.CreateWindow(config)
 				end)
 
 				return {
-					SetVisible = function(v)
+					SetVisible = function(a, b) local v = ArgShift(a, b)
 						Box.Visible = v ~= false
 					end,
 					Get = function()
 						return Input.Text
 					end,
-					Set = function(val)
+					Set = function(a, b) local val = ArgShift(a, b)
 						Input.Text = tostring(val)
 					end,
 				}
@@ -8415,7 +8428,7 @@ function UILibrary.CreateWindow(config)
 				end, SetKey)
 
 				return {
-					SetVisible = function(v)
+					SetVisible = function(a, b) local v = ArgShift(a, b)
 						Row.Visible = v ~= false
 					end,
 					Get = function()
@@ -8663,7 +8676,7 @@ function UILibrary.CreateWindow(config)
 				end, SetColor)
 
 				return {
-					SetVisible = function(v)
+					SetVisible = function(a, b) local v = ArgShift(a, b)
 						Container.Visible = v ~= false
 					end,
 					Get = function()
@@ -8722,7 +8735,7 @@ function UILibrary.CreateWindow(config)
 				})
 
 				return {
-					SetVisible = function(v)
+					SetVisible = function(a, b) local v = ArgShift(a, b)
 						Box.Visible = v ~= false
 					end,
 					SetContent = function(newText)
@@ -9122,6 +9135,317 @@ function UILibrary.CreateWindow(config)
 	end
 
 	return Window
+end
+
+
+local pmSections = {}
+local pmToggleRegistry = {}
+local pmCleanList = {}
+local pmLastWindow = nil
+
+local function PMNormalize(o)
+	if type(o) ~= "table" then
+		o = { Title = tostring(o) }
+	end
+	if o.Title == nil and o.Name ~= nil then
+		o.Title = o.Name
+	end
+	if o.Default == nil and o.Current ~= nil then
+		o.Default = o.Current
+	end
+	if o.Items == nil and o.List ~= nil then
+		o.Items = o.List
+	end
+	if o.Items == nil and o.Options ~= nil then
+		o.Items = o.Options
+	end
+	if o.Rounding == nil and o.Decimal ~= nil then
+		o.Rounding = o.Decimal
+	end
+	if o.Desc == nil and o.ShortDescription ~= nil then
+		o.Desc = o.ShortDescription
+	end
+	return o
+end
+
+local function PMHostSection(host)
+	if type(host.CreateSlider) == "function" then
+		return host
+	end
+	if host.__pmSection then
+		return host.__pmSection
+	end
+	local sec = host:CreateSection("", "Left")
+	host.__pmSection = sec
+	return sec
+end
+
+local PMToggle, PMSlider, PMDropdown
+
+PMToggle = function(host, opts)
+	opts = PMNormalize(opts)
+	local rec
+	local userCb = opts.Callback
+	opts.Callback = function(v)
+		if rec then
+			rec.Enabled = v and true or false
+		end
+		if userCb then
+			userCb(v)
+		end
+	end
+	rec = host:CreateToggle(opts)
+	rec.Enabled = opts.Default == true
+	if opts.Title ~= nil then
+		pmToggleRegistry[tostring(opts.Title)] = rec
+	end
+	rec.Toggle = function()
+		rec:Set(not rec.Enabled)
+	end
+	rec.CreateSlider = function(_, o)
+		return PMSlider(PMHostSection(host), o)
+	end
+	rec.CreateDropdown = function(_, o)
+		return PMDropdown(PMHostSection(host), o)
+	end
+	rec.CreateOptionToggle = function(_, o)
+		return PMToggle(PMHostSection(host), o)
+	end
+	return rec
+end
+
+PMSlider = function(host, opts)
+	opts = PMNormalize(opts)
+	local rec
+	local userCb = opts.Callback or opts.OnChanged
+	opts.Callback = function(v)
+		if rec then
+			rec.Value = v
+		end
+		if userCb then
+			userCb(v)
+		end
+	end
+	rec = host:CreateSlider(opts)
+	rec.Value = type(opts.Default) == "number" and opts.Default or 0
+	if type(rec.Set) == "function" then
+		rec.SetValue = function(_, v)
+			rec:Set(v)
+		end
+	end
+	return rec
+end
+
+PMDropdown = function(host, opts)
+	opts = PMNormalize(opts)
+	local rec
+	local userCb = opts.Callback
+	opts.Callback = function(v)
+		if rec then
+			rec.Value = v
+		end
+		if userCb then
+			userCb(v)
+		end
+	end
+	rec = host:CreateDropdown(opts)
+	rec.Value = opts.Default
+	return rec
+end
+
+local function PMTab(tabOpts)
+	tabOpts = tabOpts or {}
+	local iconName = "box"
+	if type(tabOpts.Icon) == "string" and LucideIcons[string.lower(tabOpts.Icon)] then
+		iconName = string.lower(tabOpts.Icon)
+	end
+	local real = pmLastWindow and pmLastWindow:CreateTab(tabOpts.Name or "Tab", iconName) or nil
+	local pm = { Name = tabOpts.Name, Section = tabOpts.Section, real = real }
+	pm.CreateToggle = function(_, o)
+		return PMToggle(real, o)
+	end
+	pm.CreateSlider = function(_, o)
+		return PMSlider(PMHostSection(real), o)
+	end
+	pm.CreateDropdown = function(_, o)
+		return PMDropdown(PMHostSection(real), o)
+	end
+	pm.CreateOptionToggle = function(_, o)
+		return PMToggle(PMHostSection(real), o)
+	end
+	pm.CreateButton = function(_, o)
+		return PMHostSection(real):CreateButton(PMNormalize(o))
+	end
+	pm.CreateLabel = function(_, o)
+		return PMHostSection(real):CreateLabel(PMNormalize(o))
+	end
+	pm.CreateColorPicker = function(_, o)
+		return PMHostSection(real):CreateColorPicker(PMNormalize(o))
+	end
+	pm.CreateSection = function(_, o)
+		return real:CreateSection((o and o.Name) or "", (o and o.Side) or "Left")
+	end
+	return pm
+end
+
+local windowapi = {}
+function windowapi.CreateSection(self, opts)
+	local sec = { Name = (opts and opts.Name) or "Section", Tabs = {} }
+	pmSections[sec.Name] = sec
+	return sec
+end
+function windowapi.CreateTab(self, opts)
+	opts = opts or {}
+	local pm = PMTab(opts)
+	if type(opts.Section) == "table" and type(opts.Section.Tabs) == "table" then
+		table.insert(opts.Section.Tabs, pm)
+	end
+	return pm
+end
+
+local notifications = {}
+function notifications.CreateNotification(self, opts)
+	opts = opts or {}
+	if pmLastWindow then
+		pmLastWindow:Notify({
+			Title = opts.Title or "Notice",
+			Text = opts.Description or opts.Text or "",
+			Duration = opts.Time or opts.Duration or 3,
+		})
+	end
+end
+notifications.Notify = notifications.CreateNotification
+notifications.Create = notifications.CreateNotification
+
+local signalLibrary = {}
+function signalLibrary.createSignal()
+	local conns = {}
+	local sig = {}
+	function sig.Connect(self, fn)
+		local c = { fn = fn, disc = false }
+		function c.Disconnect(cc)
+			cc.disc = true
+		end
+		c.disconnect = c.Disconnect
+		table.insert(conns, c)
+		return c
+	end
+	sig.connect = sig.Connect
+	function sig.Fire(self, ...)
+		for _, c in ipairs(conns) do
+			if not c.disc then
+				pcall(c.fn, ...)
+			end
+		end
+	end
+	sig.fire = sig.Fire
+	function sig.Disconnect(self)
+		for _, c in ipairs(conns) do
+			c.disc = true
+		end
+	end
+	return sig
+end
+signalLibrary.CreateSignal = signalLibrary.createSignal
+
+local entity = setmetatable({}, {
+	__index = function(_, k)
+		local lp = Players and Players.LocalPlayer or nil
+		if k == "character" then
+			return lp and lp.Character or nil
+		end
+		local char = lp and lp.Character
+		if k == "humanoid" then
+			return char and char:FindFirstChildOfClass("Humanoid") or nil
+		end
+		if k == "root" then
+			return char and char:FindFirstChild("HumanoidRootPart") or nil
+		end
+		if k == "head" then
+			return char and char:FindFirstChild("Head") or nil
+		end
+		if k == "alive" then
+			local h = char and char:FindFirstChildOfClass("Humanoid")
+			return h ~= nil and h.Health > 0
+		end
+		if k == "characterAdded" then
+			return lp and lp.CharacterAdded or nil
+		end
+		return nil
+	end,
+})
+
+function UILibrary.RemoveToggle(self, name)
+	local rec = pmToggleRegistry[tostring(name)]
+	if not rec then
+		return false
+	end
+	pcall(function()
+		rec:Set(false)
+	end)
+	pcall(function()
+		rec:SetVisible(false)
+	end)
+	pmToggleRegistry[tostring(name)] = nil
+	return true
+end
+
+function UILibrary.Clean(self, obj)
+	table.insert(pmCleanList, obj)
+	return obj
+end
+
+UILibrary.windowapi = windowapi
+UILibrary.notifications = notifications
+UILibrary.signalLibrary = signalLibrary
+UILibrary.entity = entity
+UILibrary.sections = pmSections
+
+local function PMPublishShared()
+	pcall(function()
+		if type(shared) == "table" then
+			shared.projectMonterey = {
+				library = UILibrary,
+				windowapi = windowapi,
+				notifications = notifications,
+				signalLibrary = signalLibrary,
+				entity = entity,
+				sections = pmSections,
+			}
+			shared.montereyNotifications = notifications
+		end
+	end)
+end
+PMPublishShared()
+
+local origCreateWindow = UILibrary.CreateWindow
+UILibrary.CreateWindow = function(a, b)
+	local config = (a == UILibrary) and b or a
+	local w = origCreateWindow(config)
+	pmLastWindow = w
+	local origDestroy = w.Destroy
+	w.Destroy = function(self, ...)
+		if origDestroy then
+			origDestroy(self, ...)
+		end
+		for _, c in ipairs(pmCleanList) do
+			pcall(function()
+				if type(c) == "table" and type(c.Disconnect) == "function" then
+					c:Disconnect()
+				elseif typeof(c) == "Instance" then
+					c:Destroy()
+				end
+			end)
+		end
+		pcall(function()
+			if type(shared) == "table" then
+				shared.projectMonterey = nil
+				shared.montereyNotifications = nil
+			end
+		end)
+	end
+	PMPublishShared()
+	return w
 end
 
 return UILibrary
