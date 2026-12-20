@@ -239,7 +239,7 @@ end
 local IsTouchDevice = UserInputService ~= nil and UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local ThemePresets = {
-	["Nulls Red & White"] = {
+	["Classic Red & White"] = {
 		WindowBg = Color3.fromRGB(6, 6, 9),
 		WindowGradA = Color3.fromRGB(14, 7, 11),
 		WindowGradB = Color3.fromRGB(4, 4, 6),
@@ -2382,9 +2382,9 @@ local function FormatDuration(sec)
 end
 
 local function FormatHubRichTitle(title)
-	if title == "Nulls Hub" then
+	if title == "Project Monterey" then
 		return string.format(
-			'<font color="%s">Nulls</font> <font color="%s">Hub</font>',
+			'<font color="%s">Project</font> <font color="%s">Monterey</font>',
 			StaticColors.NullsRedHex,
 			StaticColors.HubWhiteHex
 		)
@@ -2661,6 +2661,56 @@ local function DeserializeValue(v)
 	return v
 end
 
+local EmbeddedLogoB64 = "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"
+
+local LocalLogoCandidates = { "ProjectMonterey/logo.png", "ProjectMonterey/logo.jpg", "ProjectMonterey/logo.jpeg", "NullsHub/logo.png", "NullsHub/logo.jpg", "NullsHub/logo.jpeg" }
+
+local function DecodeBase64(data)
+	local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+	local index = {}
+	for i = 1, 64 do
+		index[alphabet:sub(i, i)] = i - 1
+	end
+	local out = {}
+	local buffer, bits = 0, 0
+	for i = 1, #data do
+		local ch = data:sub(i, i)
+		if ch == "=" then
+			break
+		end
+		local v = index[ch]
+		if v then
+			buffer = buffer * 64 + v
+			bits = bits + 6
+			if bits >= 8 then
+				bits = bits - 8
+				local byte = math.floor(buffer / (2 ^ bits))
+				buffer = buffer % (2 ^ bits)
+				out[#out + 1] = string.char(byte)
+			end
+		end
+	end
+	return table.concat(out)
+end
+
+local function EnsureLocalLogo()
+	local env = GetExecEnv()
+	local isfileFn = env.isfile
+	local writefileFn = env.writefile
+	if type(isfileFn) ~= "function" or type(writefileFn) ~= "function" then
+		return
+	end
+	local okExists, exists = pcall(isfileFn, LocalLogoCandidates[1])
+	if okExists and exists then
+		return
+	end
+	pcall(function()
+		writefileFn(LocalLogoCandidates[1], DecodeBase64(EmbeddedLogoB64))
+	end)
+end
+
+task.spawn(EnsureLocalLogo)
+
 local function ResolveLogoImage(customLogo)
 	if type(customLogo) == "string" and customLogo ~= "" then
 		return customLogo
@@ -2669,7 +2719,7 @@ local function ResolveLogoImage(customLogo)
 	local isfileFn = env.isfile
 	local getCustomAssetFn = env.getcustomasset or env.getsynasset
 	if type(isfileFn) == "function" and type(getCustomAssetFn) == "function" then
-		for _, candidate in ipairs({ "NullsHub/logo.png", "NullsHub/logo.jpg", "NullsHub/logo.jpeg" }) do
+		for _, candidate in ipairs(LocalLogoCandidates) do
 			local okExists, exists = pcall(isfileFn, candidate)
 			if okExists and exists then
 				local okAsset, assetUrl = pcall(getCustomAssetFn, candidate)
@@ -2733,7 +2783,7 @@ local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, i
 		local isfileFn = env.isfile
 		local getCustomAssetFn = env.getcustomasset or env.getsynasset
 		if type(isfileFn) == "function" and type(getCustomAssetFn) == "function" then
-			for _, candidate in ipairs({ "NullsHub/logo.png", "NullsHub/logo.jpg", "NullsHub/logo.jpeg" }) do
+			for _, candidate in ipairs(LocalLogoCandidates) do
 				local okExists, exists = pcall(isfileFn, candidate)
 				if okExists and exists then
 					local okAsset, assetUrl = pcall(getCustomAssetFn, candidate)
@@ -3014,9 +3064,9 @@ end
 
 function UILibrary.CreateWindow(config)
 	local cfg = config or {}
-	local windowTitle = cfg.Title or "Nulls Hub"
+	local windowTitle = cfg.Title or "Project Monterey"
 	local windowSubtitle = cfg.Subtitle
-	local logoText = cfg.LogoText or "N"
+	local logoText = cfg.LogoText or "M"
 	local toggleKey = cfg.ToggleKey or Enum.KeyCode.RightShift
 	local initialThemeName = cfg.Theme and ThemePresets[cfg.Theme] and cfg.Theme or "Fusion Violet"
 	local baseGlassAlpha = math.clamp(cfg.Transparency or 0.12, 0.05, 0.78)
@@ -3028,8 +3078,8 @@ function UILibrary.CreateWindow(config)
 
 	local ActiveTheme = table.clone(ThemePresets[initialThemeName])
 
-	local RootFolderName = "NullsHub"
-	local ConfigFolderPath = "NullsHub/Configs"
+	local RootFolderName = "ProjectMonterey"
+	local ConfigFolderPath = "ProjectMonterey/Configs"
 	local env = GetExecEnv()
 	if type(env.isfolder) == "function" and type(env.makefolder) == "function" then
 		pcall(function()
@@ -4894,18 +4944,22 @@ function UILibrary.CreateWindow(config)
 			telemetry.pingSamples += 1
 
 			local fHist = telemetry.fpsHistory
-			if #fHist >= 12 then
+			if #fHist == 0 then
+				for s = 1, 12 do
+					fHist[s] = currentFPS
+				end
+			else
 				table.move(fHist, 2, 12, 1)
 				fHist[12] = currentFPS
-			else
-				fHist[#fHist + 1] = currentFPS
 			end
 			local pHist = telemetry.pingHistory
-			if #pHist >= 12 then
+			if #pHist == 0 then
+				for s = 1, 12 do
+					pHist[s] = currentPing
+				end
+			else
 				table.move(pHist, 2, 12, 1)
 				pHist[12] = currentPing
-			else
-				pHist[#pHist + 1] = currentPing
 			end
 
 			if isWindowOpen and not isMinimized and StatsPill.Visible and (currentFPS ~= lastDrawnFPS or currentPing ~= lastDrawnPing) then
@@ -5271,7 +5325,7 @@ function UILibrary.CreateWindow(config)
 	local SavedConfigs = {}
 
 	local function LoadConfigsFromStorage()
-		local attr = LocalPlayer and LocalPlayer:GetAttribute("NullsHub_ConfigsJSON") or nil
+		local attr = LocalPlayer and LocalPlayer:GetAttribute("ProjectMonterey_ConfigsJSON") or nil
 		if type(attr) == "string" and attr ~= "" then
 			local ok, decoded = pcall(function()
 				return HttpService:JSONDecode(attr)
@@ -5308,7 +5362,7 @@ function UILibrary.CreateWindow(config)
 		end)
 		if okJson and type(encoded) == "string" then
 			if LocalPlayer then
-				LocalPlayer:SetAttribute("NullsHub_ConfigsJSON", encoded)
+				LocalPlayer:SetAttribute("ProjectMonterey_ConfigsJSON", encoded)
 			end
 		end
 	end
@@ -6137,7 +6191,7 @@ function UILibrary.CreateWindow(config)
 				local bars = {}
 				for _ = 1, 12 do
 					local b = Create("Frame", {
-						Size = UDim2.fromOffset(4, 4),
+						Size = UDim2.fromOffset(4, 12),
 						BackgroundColor3 = StaticColors.OnlineGreen,
 						BorderSizePixel = 0,
 						Parent = barsRow,
@@ -6232,7 +6286,18 @@ function UILibrary.CreateWindow(config)
 					lastFpsVal = data.fps
 					fpsBig.Text = tostring(data.fps) .. " fps"
 				end
-				local fSum = string.format("min %d  avg %d  max %d", data.minFPS, data.avgFPS, data.maxFPS)
+				local fMin, fMaxW, fTot = 99999, 0, 0
+				local fN = #data.fpsHistory
+				for j = 1, fN do
+					local fv = data.fpsHistory[j]
+					if fv < fMin then fMin = fv end
+					if fv > fMaxW then fMaxW = fv end
+					fTot += fv
+				end
+				if fN == 0 then
+					fMin, fMaxW = 0, 0
+				end
+				local fSum = string.format("min %d  avg %d  max %d", fMin, fN > 0 and math.round(fTot / fN) or 0, fMaxW)
 				if fSum ~= lastFpsSummary then
 					lastFpsSummary = fSum
 					fpsMinMax.Text = fSum
@@ -6241,7 +6306,18 @@ function UILibrary.CreateWindow(config)
 					lastPingVal = data.ping
 					pingBig.Text = tostring(data.ping) .. " ms"
 				end
-				local pSum = string.format("min %d  avg %d  max %d", data.minPing, data.avgPing, data.maxPing)
+				local pMin, pMaxW, pTot = 99999, 0, 0
+				local pN = #data.pingHistory
+				for j = 1, pN do
+					local pv = data.pingHistory[j]
+					if pv < pMin then pMin = pv end
+					if pv > pMaxW then pMaxW = pv end
+					pTot += pv
+				end
+				if pN == 0 then
+					pMin, pMaxW = 0, 0
+				end
+				local pSum = string.format("min %d  avg %d  max %d", pMin, pN > 0 and math.round(pTot / pN) or 0, pMaxW)
 				if pSum ~= lastPingSummary then
 					lastPingSummary = pSum
 					pingMinMax.Text = pSum
@@ -6260,7 +6336,7 @@ function UILibrary.CreateWindow(config)
 				local fSpan = math.max(12, fWinMax - fLo + 2)
 				for i, bar in ipairs(fpsBars) do
 					local idx = fCount - (12 - i)
-					local h = 3
+					local h = 12
 					local c = StaticColors.OnlineGreen
 					if idx >= 1 then
 						local v = data.fpsHistory[idx]
@@ -6290,7 +6366,7 @@ function UILibrary.CreateWindow(config)
 				local pSpan = math.max(8, pWinMax - pLo + 1)
 				for i, bar in ipairs(pingBars) do
 					local idx = pCount - (12 - i)
-					local h = 3
+					local h = 12
 					local c = StaticColors.OnlineGreen
 					if idx >= 1 then
 						local v = data.pingHistory[idx]
