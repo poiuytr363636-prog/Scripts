@@ -550,39 +550,39 @@ local function getAsset(filename, url, fallbackId)
 	return fallbackId or ""
 end
 
-local mainShadowAsset = getAsset("neverlose_gui_shadow_v2.png", "", "rbxassetid://6015897843")
+local mainShadowAsset = getAsset("neverlose_gui_shadow_v2.png", "", "rbxassetid://6014261993")
 local logoAsset = getAsset("nl_main_logo_v2.png", "", "rbxassetid://134913889668944")
-local notifyShadowAsset = getAsset("nl_notification_bg.png", "", "rbxassetid://6015897843")
-local warnIconAsset = getAsset("nl_notification_warn_v5.png", "", "rbxassetid://10709790644")
+local notifyShadowAsset = getAsset("nl_notification_bg.png", "", "rbxassetid://6014261993")
+local warnIconAsset = getAsset("nl_notification_warn_v5.png", "", "rbxassetid://124560466474914")
 
-local shadowImageWM = getAsset("nl_watermark_shadow_v2.png", "", "rbxassetid://6015897843")
+local shadowImageWM = getAsset("nl_watermark_shadow_v2.png", "", "rbxassetid://6014261993")
 local logoImageWM = getAsset("nl_watermark_logo.png", "", logoAsset)
-local userIconImage = getAsset("nl_watermark_usericon_v2.png", "", "rbxassetid://10709791437")
-local timeIconImage = getAsset("nl_watermark_timeicon_v2.png", "", "rbxassetid://10709790800")
-local statsIconImage = getAsset("nl_watermark_stats_v3.png", "", "rbxassetid://10709790644")
-local colorPickerSortAsset = getAsset("nl_colorpicker_sort.png", "", "rbxassetid://10734978000")
-local hotkeysIconAsset = getAsset("nl_hotkeys_icon.png", "", "rbxassetid://10734978000")
-local toggleIconAsset = getAsset("nl_toggle_icon.png", "", "rbxassetid://10709791437")
-local hkIconCreate = getAsset("nl_hk_create_v2.png", "", "rbxassetid://10734944585")
-local hkIconMode = getAsset("nl_hk_mode_v2.png", "", "rbxassetid://10709790537")
-local hkIconReset = getAsset("nl_hk_reset_v2.png", "", "rbxassetid://10709791437")
-local hkIconUnbound = getAsset("nl_hk_unbound_v2.png", "", "rbxassetid://10709790537")
-local hkIconValue = getAsset("nl_hk_value_v2.png", "", "rbxassetid://10747373176")
-local hkIconVisible = getAsset("nl_hk_visible_v2.png", "", "rbxassetid://10709791437")
+local userIconImage = getAsset("nl_watermark_usericon_v2.png", "", "rbxassetid://81589895647169")
+local timeIconImage = getAsset("nl_watermark_timeicon_v2.png", "", "rbxassetid://121808839832144")
+local statsIconImage = getAsset("nl_watermark_stats_v3.png", "", "rbxassetid://94212016861936")
+local colorPickerSortAsset = getAsset("nl_colorpicker_sort.png", "", "rbxassetid://113179976918783")
+local hotkeysIconAsset = getAsset("nl_hotkeys_icon.png", "", "rbxassetid://121474456068237")
+local toggleIconAsset = getAsset("nl_toggle_icon.png", "", "rbxassetid://93898873302694")
+local hkIconCreate = getAsset("nl_hk_create_v2.png", "", "rbxassetid://138635884129147")
+local hkIconMode = getAsset("nl_hk_mode_v2.png", "", "rbxassetid://138133190015277")
+local hkIconReset = getAsset("nl_hk_reset_v2.png", "", "rbxassetid://110116685948665")
+local hkIconUnbound = getAsset("nl_hk_unbound_v2.png", "", "rbxassetid://110786993356448")
+local hkIconValue = getAsset("nl_hk_value_v2.png", "", "rbxassetid://85538382643347")
+local hkIconVisible = getAsset("nl_hk_visible_v2.png", "", "rbxassetid://93898873302694")
 
 local TOP_DROPDOWN_ARROW_IMAGE_ID = 113104823049496
 local TOP_SEARCH_IMAGE_ID = 88239346716427
 local PROFILE_ARROW_IMAGE_ID = 99630341432099
 
 local PRESET_ICONS = {
-	Cloud = { url = "", file = "nl_cloud.png", fallback = "rbxassetid://10709790948" },
-	Save = { url = "", file = "nl_save.png", fallback = "rbxassetid://10709791523" },
-	SaveAlt = { url = "", file = "nl_save_alt.png", fallback = "rbxassetid://10734940376" },
-	Delete = { url = "", file = "nl_delete.png", fallback = "rbxassetid://10747373176" },
-	Plus = { url = "", file = "nl_plus.png", fallback = "rbxassetid://10734944585" },
-	SortAsc = { url = "", file = "nl_sort_asc.png", fallback = "rbxassetid://10734978000" },
-	SortDesc = { url = "", file = "nl_sort_desc.png", fallback = "rbxassetid://10734978000" },
-	Debug = { url = "", file = "nl_debug.png", fallback = "rbxassetid://10734944585" },
+	Cloud = { url = "", file = "nl_cloud.png", fallback = "rbxassetid://114238209622913" },
+	Save = { url = "", file = "nl_save.png", fallback = "rbxassetid://126116963775616" },
+	SaveAlt = { url = "", file = "nl_save_alt.png", fallback = "rbxassetid://138212042425501" },
+	Delete = { url = "", file = "nl_delete.png", fallback = "rbxassetid://109843431391323" },
+	Plus = { url = "", file = "nl_plus.png", fallback = "rbxassetid://78979572434545" },
+	SortAsc = { url = "", file = "nl_sort_asc.png", fallback = "rbxassetid://113179976918783" },
+	SortDesc = { url = "", file = "nl_sort_desc.png", fallback = "rbxassetid://113179976918783" },
+	Debug = { url = "", file = "nl_debug.png", fallback = "rbxassetid://106783148545356" },
 }
 
 local cachedCustomIcons = {}
@@ -1661,6 +1661,7 @@ local function createWatermark(options)
 	Shadow.Size = UDim2.new(1, 15, 1, 22)
 	Shadow.Position = UDim2.new(0, -100, 0, -1)
 	Shadow.Image = shadowImageWM
+	Shadow.ImageTransparency = 1
 	Shadow.ZIndex = 1
 	Shadow.ScaleType = Enum.ScaleType.Slice
 	Shadow.SliceCenter = Rect.new(128, 128, 384, 384)
@@ -1669,6 +1670,25 @@ local function createWatermark(options)
 	local UICorner = Instance.new("UICorner")
 	UICorner.CornerRadius = UDim.new(0, 16)
 	UICorner.Parent = Background
+
+	local MonetFill = Instance.new("Frame")
+	MonetFill.Name = "MonetFill"
+	MonetFill.Size = UDim2.new(1, 0, 1, 0)
+	MonetFill.BackgroundColor3 = Color3.fromRGB(20, 13, 32)
+	MonetFill.BackgroundTransparency = 0.12
+	MonetFill.BorderSizePixel = 0
+	MonetFill.ZIndex = 0
+	MonetFill.Parent = Background
+
+	local MonetFillCorner = Instance.new("UICorner")
+	MonetFillCorner.CornerRadius = UDim.new(0, 9)
+	MonetFillCorner.Parent = MonetFill
+
+	local MonetStroke = Instance.new("UIStroke")
+	MonetStroke.Color = Color3.fromRGB(155, 48, 232)
+	MonetStroke.Thickness = 1
+	MonetStroke.Transparency = 0.45
+	MonetStroke.Parent = MonetFill
 
 	local localPlayer = Players.LocalPlayer
 	local userId = localPlayer and localPlayer.UserId or 1
@@ -1727,6 +1747,7 @@ local function createWatermark(options)
 	StatsIcon.Position = UDim2.new(0, 44, 0.5, -7)
 	StatsIcon.BackgroundTransparency = 1
 	StatsIcon.Image = statsIconImage
+	StatsIcon.ImageColor3 = Color3.fromRGB(192, 132, 252)
 	StatsIcon.ScaleType = Enum.ScaleType.Fit
 	StatsIcon.ZIndex = 4
 	StatsIcon.Parent = Shadow
@@ -1752,6 +1773,7 @@ local function createWatermark(options)
 	UserIcon.Position = UDim2.new(0, 180, 0.5, -6)
 	UserIcon.BackgroundTransparency = 1
 	UserIcon.Image = userIconImage
+	UserIcon.ImageColor3 = Color3.fromRGB(192, 132, 252)
 	UserIcon.ScaleType = Enum.ScaleType.Fit
 	UserIcon.ZIndex = 4
 	UserIcon.Parent = Shadow
@@ -1777,6 +1799,7 @@ local function createWatermark(options)
 	TimeIcon.Position = UDim2.new(0, 295, 0.5, -6)
 	TimeIcon.BackgroundTransparency = 1
 	TimeIcon.Image = timeIconImage
+	TimeIcon.ImageColor3 = Color3.fromRGB(192, 132, 252)
 	TimeIcon.ScaleType = Enum.ScaleType.Fit
 	TimeIcon.ZIndex = 4
 	TimeIcon.Parent = Shadow
@@ -2570,7 +2593,7 @@ local function openColorPicker(sourceButton, initialColor, onColorChanged)
 	modeChevron.AnchorPoint = Vector2.new(0, 0.5)
 	modeChevron.Position = UDim2.new(0, 0, 0.5, 0)
 	modeChevron.Size = UDim2.new(0, 8, 0, 8)
-	modeChevron.Image = "rbxassetid://10709790948"
+	modeChevron.Image = "rbxassetid://134243273101015"
 	modeChevron.ImageColor3 = Color3.fromRGB(155, 165, 180)
 	modeChevron.ScaleType = Enum.ScaleType.Fit
 	modeChevron.ZIndex = 154
@@ -4314,7 +4337,7 @@ local function openDropdown(sourceButton, sourceLabel, optionsList, isMulti, onS
 		checkIcon.Parent = checkHolder
 		checkIcon.BackgroundTransparency = 1
 		checkIcon.Size = UDim2.new(1, 0, 1, 0)
-		checkIcon.Image = "rbxassetid://10709790644"
+		checkIcon.Image = "rbxassetid://93898873302694"
 		checkIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
 		checkIcon.ImageTransparency = initialActive and 0 or 1
 		checkIcon.ScaleType = Enum.ScaleType.Fit
@@ -6267,14 +6290,14 @@ function Neverlose:CreateWindow(config)
 		end
 
 		local PRESET_ICONS = {
-			Cloud = { url = "", file = "nl_cloud.png", fallback = "rbxassetid://10709790948" },
-			Save = { url = "", file = "nl_save.png", fallback = "rbxassetid://10709791523" },
-			SaveAlt = { url = "", file = "nl_save_alt.png", fallback = "rbxassetid://10734940376" },
-			Delete = { url = "", file = "nl_delete.png", fallback = "rbxassetid://10747373176" },
-			Plus = { url = "", file = "nl_plus.png", fallback = "rbxassetid://10734944585" },
-			SortAsc = { url = "", file = "nl_sort_asc.png", fallback = "rbxassetid://10734978000" },
-			SortDesc = { url = "", file = "nl_sort_desc.png", fallback = "rbxassetid://10734978000" },
-			Debug = { url = "", file = "nl_debug.png", fallback = "rbxassetid://10734944585" },
+			Cloud = { url = "", file = "nl_cloud.png", fallback = "rbxassetid://114238209622913" },
+			Save = { url = "", file = "nl_save.png", fallback = "rbxassetid://126116963775616" },
+			SaveAlt = { url = "", file = "nl_save_alt.png", fallback = "rbxassetid://138212042425501" },
+			Delete = { url = "", file = "nl_delete.png", fallback = "rbxassetid://109843431391323" },
+			Plus = { url = "", file = "nl_plus.png", fallback = "rbxassetid://78979572434545" },
+			SortAsc = { url = "", file = "nl_sort_asc.png", fallback = "rbxassetid://113179976918783" },
+			SortDesc = { url = "", file = "nl_sort_desc.png", fallback = "rbxassetid://113179976918783" },
+			Debug = { url = "", file = "nl_debug.png", fallback = "rbxassetid://106783148545356" },
 		}
 
 		local cachedCustomIcons = {}
@@ -6475,12 +6498,12 @@ function Neverlose:CreateWindow(config)
 			local PRESET_POPUP_WIDTH = 295
 			local PRESET_POPUP_HEIGHT = 220
 
-			local CLOUD_ICON_ID = 10709790948
-			local CLOUD_DOWNLOAD_ICON_ID = 10709790800
+			local CLOUD_ICON_ID = 114238209622913
+			local CLOUD_DOWNLOAD_ICON_ID = 134814648082393
 			local UPLOAD_SHARE_ICON_ID = 10734940376
-			local TRASH_ICON_ID = 10747373176
+			local TRASH_ICON_ID = 109843431391323
 			local PLUS_ICON_ID = 10734944585
-			local SORT_ICON_ID = 10734978000
+			local SORT_ICON_ID = 113179976918783
 			local FLOPPY_ICON_ID = TOP_LEFT_MODE_IMAGE_ID
 			local SEARCH_ICON_ID = TOP_SEARCH_IMAGE_ID
 
