@@ -371,8 +371,8 @@ local StaticColors = {
 	TextPrimary = Color3.fromRGB(255, 255, 255),
 	TextSecondary = Color3.fromRGB(228, 212, 220),
 	TextMuted = Color3.fromRGB(174, 150, 160),
-	ToggleOffBg = Color3.fromRGB(64, 44, 52),
-	ToggleOffKnob = Color3.fromRGB(224, 212, 218),
+	ToggleOffBg = Color3.fromRGB(40, 33, 56),
+	ToggleOffKnob = Color3.fromRGB(205, 196, 226),
 	OnlineGreen = Color3.fromRGB(52, 211, 153),
 	WarnYellow = Color3.fromRGB(251, 191, 36),
 	BadRed = Color3.fromRGB(248, 113, 113),
@@ -2286,7 +2286,7 @@ local function Create(className, props, children)
 			inst[k] = v
 		end
 	end
-	if (className == "Frame" or className == "ScrollingFrame") and props and props.BackgroundColor3 ~= nil and (props.BackgroundTransparency == nil or props.BackgroundTransparency <= 0.5) then
+	if (className == "Frame" or className == "ScrollingFrame") and props and props.BackgroundColor3 ~= nil and (props.BackgroundTransparency == nil or props.BackgroundTransparency <= 0.5) and not (props.Size and props.Size.Y.Scale == 0 and props.Size.Y.Offset <= 8) then
 		pcall(function()
 			local shade = Instance.new("UIGradient")
 			shade.Rotation = 90
@@ -8226,7 +8226,7 @@ function UILibrary.CreateWindow(config)
 				local initialPercent = (value - opts.Min) / math.max(0.0001, opts.Max - opts.Min)
 				local Fill = Create("Frame", {
 					Size = UDim2.fromScale(initialPercent, 1),
-					BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundColor3 = ActiveTheme.Accent,
 					BorderSizePixel = 0,
 					Parent = BarBg,
 				}, {
@@ -8236,7 +8236,6 @@ function UILibrary.CreateWindow(config)
 					Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary),
 					Parent = Fill,
 				})
-				RegisterShimmer(FillGrad, "page", Page)
 
 				local Thumb = Create("Frame", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
@@ -8321,7 +8320,7 @@ function UILibrary.CreateWindow(config)
 				}, {
 					Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
 				})
-				RegisterSearch(Box, opts.Title)
+				RegisterSearch(Box, opts.Title or opts.Content or "")
 				local BoxScale = Create("UIScale", { Scale = 1, Parent = Box })
 
 				local Stroke = Create("UIStroke", {
@@ -8795,7 +8794,7 @@ function UILibrary.CreateWindow(config)
 					}),
 					Create("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }),
 				})
-				RegisterSearch(Box, opts.Title)
+				RegisterSearch(Box, opts.Title or opts.Content or "")
 
 				OnThemeUpdate(function()
 					Box.BackgroundColor3 = ActiveTheme.ElementBg
@@ -8867,6 +8866,9 @@ function UILibrary.CreateWindow(config)
 					end
 					return self:AddParagraph(opts)
 				end
+				function SectionAPI:CreateKeybind(opts)
+					return self:AddKeybind(opts)
+				end
 			end
 
 			function SectionAPI.GetHost()
@@ -8874,7 +8876,7 @@ function UILibrary.CreateWindow(config)
 			end
 
 			do
-				local wrapNames = { "CreateToggle", "CreateSlider", "CreateDropdown", "CreateColorPicker", "CreateButton", "CreateTextbox", "CreateLabel" }
+				local wrapNames = { "CreateToggle", "CreateSlider", "CreateDropdown", "CreateColorPicker", "CreateButton", "CreateTextbox", "CreateLabel", "CreateKeybind" }
 				for _, wn in ipairs(wrapNames) do
 					local orig = SectionAPI[wn]
 					if type(orig) == "function" then
@@ -9655,4 +9657,5 @@ UILibrary.CreateWindow = function(a, b)
 	return w
 end
 
+UILibrary.buildTag = "monterey-2026-10-11-violet"
 return UILibrary
