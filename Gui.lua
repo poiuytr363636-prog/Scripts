@@ -468,53 +468,53 @@ local function formatSliderDisplay(val, suf, precision)
 end
 
 local THEME = {
-	MainBg = Color3.fromRGB(11, 11, 15),
+	MainBg = Color3.fromRGB(12, 8, 20),
 	MainTransparency = 0.04,
-	RightBg = Color3.fromRGB(15, 15, 19),
+	RightBg = Color3.fromRGB(17, 11, 28),
 	RightTransparency = 0.15,
 	Line = Color3.fromRGB(255, 255, 255),
 	LineTransparency = 0.95,
-	PanelDivider = Color3.fromRGB(22, 24, 28),
-	CardBg = Color3.fromRGB(21, 20, 29),
+	PanelDivider = Color3.fromRGB(34, 22, 54),
+	CardBg = Color3.fromRGB(26, 17, 40),
 	CardTransparency = 0.15,
 	CardStroke = Color3.fromRGB(255, 255, 255),
 	CardStrokeTransparency = 0.95,
-	RowHover = Color3.fromRGB(28, 30, 42),
+	RowHover = Color3.fromRGB(38, 26, 58),
 	RowHoverTransparency = 0.40,
-	ButtonBg = Color3.fromRGB(255, 255, 255),
-	ButtonActive = Color3.fromRGB(255, 255, 255),
-	Accent = Color3.fromRGB(75, 125, 254),
-	ToggleActive = Color3.fromRGB(75, 125, 254),
-	ToggleOff = Color3.fromRGB(3, 9, 19),
-	KnobOn = Color3.fromRGB(255, 255, 255),
-	KnobOff = Color3.fromRGB(121, 136, 149),
+	ButtonBg = Color3.fromRGB(38, 26, 58),
+	ButtonActive = Color3.fromRGB(52, 36, 78),
+	Accent = Color3.fromRGB(192, 132, 252),
+	ToggleActive = Color3.fromRGB(192, 132, 252),
+	ToggleOff = Color3.fromRGB(40, 33, 56),
+	KnobOn = Color3.fromRGB(246, 240, 255),
+	KnobOff = Color3.fromRGB(205, 196, 226),
 
-	TopBarBg = Color3.fromRGB(13, 15, 20),
+	TopBarBg = Color3.fromRGB(16, 10, 26),
 	TopBarTransparency = 0.04,
 	TopBarStroke = Color3.fromRGB(255, 255, 255),
 	TopBarStrokeTransparency = 0.95,
 
-	ModalBg = Color3.fromRGB(22, 21, 30),
+	ModalBg = Color3.fromRGB(26, 17, 40),
 	ModalTransparency = 0.02,
-	ModalPlateBg = Color3.fromRGB(22, 21, 30),
+	ModalPlateBg = Color3.fromRGB(26, 17, 40),
 	ModalPlateTransparency = 0.02,
-	PresetMenuBg = Color3.fromRGB(15, 15, 21),
-	PresetSearchBg = Color3.fromRGB(20, 20, 28),
-	PresetCardBg = Color3.fromRGB(18, 18, 25),
-	PresetCardHover = Color3.fromRGB(24, 24, 34),
+	PresetMenuBg = Color3.fromRGB(18, 12, 30),
+	PresetSearchBg = Color3.fromRGB(24, 16, 38),
+	PresetCardBg = Color3.fromRGB(22, 14, 34),
+	PresetCardHover = Color3.fromRGB(30, 20, 46),
 
-	DropdownBg = Color3.fromRGB(28, 27, 38),
+	DropdownBg = Color3.fromRGB(34, 22, 54),
 	DropdownTransparency = 0.20,
 	DropdownStroke = Color3.fromRGB(255, 255, 255),
 	DropdownStrokeTransparency = 0.95,
-	SliderBg = Color3.fromRGB(24, 32, 42),
-	SliderFill = Color3.fromRGB(75, 125, 254),
-	ValueBg = Color3.fromRGB(28, 27, 38),
+	SliderBg = Color3.fromRGB(40, 28, 62),
+	SliderFill = Color3.fromRGB(192, 132, 252),
+	ValueBg = Color3.fromRGB(34, 22, 54),
 	ValueStroke = Color3.fromRGB(255, 255, 255),
 	ValueStrokeTransparency = 0.95,
-	TextPrimary = Color3.fromRGB(255, 255, 255),
-	TextSecondary = Color3.fromRGB(133, 141, 146),
-	TextMuted = Color3.fromRGB(108, 108, 108),
+	TextPrimary = Color3.fromRGB(246, 240, 255),
+	TextSecondary = Color3.fromRGB(196, 186, 216),
+	TextMuted = Color3.fromRGB(150, 140, 170),
 }
 
 local accentRefreshers = {}
@@ -1678,7 +1678,7 @@ local function createWatermark(options)
 	MonetFill.BackgroundTransparency = 0.12
 	MonetFill.BorderSizePixel = 0
 	MonetFill.ZIndex = 0
-	MonetFill.Parent = Background
+	MonetFill.Parent = Shadow
 
 	local MonetFillCorner = Instance.new("UICorner")
 	MonetFillCorner.CornerRadius = UDim.new(0, 9)
@@ -5852,7 +5852,7 @@ function Neverlose:CreateWindow(config)
 	local windowTitle = config.Title or config.Name or "Project Monterey"
 	local windowSubtitle = config.Subtitle or config.SubTitle or config.Game or config.Description or "Hello bro!"
 	local toggleKey = config.ToggleKey or Enum.KeyCode.RightShift
-	local initialAccent = config.Accent or Color3.fromRGB(75, 125, 254)
+	local initialAccent = config.Accent or Color3.fromRGB(192, 132, 252)
 	local configFolder = config.ConfigFolder or "ProjectMonterey"
 
 	local TitleLabel = nil
