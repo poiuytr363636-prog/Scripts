@@ -3019,7 +3019,6 @@ function UILibrary.CreateWindow(config)
 	local userUIScale = math.clamp(cfg.UIScale or 1, 0.7, 1.35)
 	local initialSize = cfg.Size or Vector2.new(780, 520)
 	local showHeaderStats = (cfg.ShowStatsInHeader == true)
-	local modeName = (type(cfg.Mode) == "string" and cfg.Mode ~= "") and cfg.Mode or gameName
 	local showWatermark = (cfg.ShowWatermark ~= false)
 
 	local ActiveTheme = table.clone(ThemePresets[initialThemeName])
@@ -3253,7 +3252,7 @@ function UILibrary.CreateWindow(config)
 						telemetry.brandSubtitleLabel.Text = gameName
 					end
 					if telemetry.footerGameLabel then
-						telemetry.footerGameLabel.Text = gameName
+						telemetry.footerGameLabel.Text = modeName
 					end
 				end
 				if type(info.Creator) == "table" and type(info.Creator.Name) == "string" and info.Creator.Name ~= "" then
@@ -3269,6 +3268,7 @@ function UILibrary.CreateWindow(config)
 		gameCreator = GetPlayerDisplayName()
 	end
 
+	local modeName = (type(cfg.Mode) == "string" and cfg.Mode ~= "") and cfg.Mode or gameName
 	local clientHWID = "Unavailable"
 	pcall(function()
 		local cid = RbxAnalyticsService:GetClientId()
@@ -4131,6 +4131,7 @@ function UILibrary.CreateWindow(config)
 		Parent = Sidebar,
 	})
 
+	local trafficBtns = {}
 	local function MakeDot(kind, xOffset, onClick)
 		local isClose = kind == "close"
 		local btn = Create("TextButton", {
@@ -4147,6 +4148,7 @@ function UILibrary.CreateWindow(config)
 			Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
 		})
 		local btnScale = Create("UIScale", { Scale = 1, Parent = btn })
+		table.insert(trafficBtns, btn)
 		local btnStroke = Create("UIStroke", {
 			Color = ActiveTheme.Border,
 			Thickness = 1,
@@ -4402,7 +4404,7 @@ function UILibrary.CreateWindow(config)
 		Size = UDim2.new(1, -44, 0, 12),
 		Position = UDim2.fromOffset(42, 24),
 		BackgroundTransparency = 1,
-		Text = gameName,
+		Text = modeName,
 		Font = Enum.Font.Gotham,
 		TextSize = 10,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -5081,7 +5083,7 @@ function UILibrary.CreateWindow(config)
 			telemetry.discordBtn.Visible = not isCompact
 		end
 		if telemetry.topBarLeft then
-			telemetry.topBarLeft.Size = isCompact and UDim2.new(1, -150, 1, 0) or UDim2.new(1, -306, 1, 0)
+			telemetry.topBarLeft.Size = isCompact and UDim2.new(1, showHeaderStats and -160 or -16, 1, 0) or UDim2.new(1, showHeaderStats and -306 or -160, 1, 0)
 		end
 
 		if lastCompactState ~= isCompact then
@@ -5226,6 +5228,38 @@ function UILibrary.CreateWindow(config)
 		end)
 	end
 
+	local function AttachPress(obj)
+		if not obj then
+			return
+		end
+		local pressScale = Create("UIScale", { Name = "PressScale", Scale = 1, Parent = obj })
+		local held = false
+		local function release()
+			if held then
+				held = false
+				Tween(pressScale, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 })
+			end
+		end
+		obj.InputBegan:Connect(function(inp)
+			if IsPointerDown(inp) then
+				held = true
+				Tween(pressScale, TweenInfo.new(0.08, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 0.955 })
+			end
+		end)
+		obj.InputEnded:Connect(function(inp)
+			if IsPointerDown(inp) then
+				release()
+			end
+		end)
+		obj.MouseLeave:Connect(release)
+	end
+	AttachRipple(telemetry.discordBtn)
+	AttachPress(telemetry.discordBtn)
+	for _, trafficBtn in ipairs(trafficBtns) do
+		AttachRipple(trafficBtn)
+		AttachPress(trafficBtn)
+	end
+
 	local function BeginWindowDrag(input)
 		if not IsPointerDown(input) then
 			return
@@ -5292,13 +5326,16 @@ function UILibrary.CreateWindow(config)
 
 			local dW = (newW - startW) * userUIScale
 			local dH = (newH - startH) * userUIScale
-			MainFrame.Position = UDim2.new(
-				startPos.X.Scale,
-				startPos.X.Offset + dW * 0.5,
-				startPos.Y.Scale,
-				startPos.Y.Offset + dH * 0.5
-			)
-			MainFrame.Size = UDim2.fromOffset(newW, newH)
+			smoothGlides.Main = {
+				Obj = MainFrame,
+				TargetPos = UDim2.new(
+					startPos.X.Scale,
+					startPos.X.Offset + dW * 0.5,
+					startPos.Y.Scale,
+					startPos.Y.Offset + dH * 0.5
+				),
+				TargetSize = UDim2.fromOffset(newW, newH),
+			}
 			local tNow = os.clock()
 			if tNow - lastResizeRelayout >= 0.03 then
 				lastResizeRelayout = tNow
@@ -5932,6 +5969,7 @@ function UILibrary.CreateWindow(config)
 		table.insert(tabs, tabRecord)
 
 		AttachRipple(TabButton)
+		AttachPress(TabButton)
 		TabButton.MouseEnter:Connect(function()
 			if activeTabName ~= tabName then
 				Tween(TabButton, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg, BackgroundTransparency = 0.55 })
@@ -6309,7 +6347,7 @@ function UILibrary.CreateWindow(config)
 
 			local colPlayers = BuildStatCol("Players")
 			local colSession = BuildStatCol("Session")
-			local colGame = BuildStatCol("Game")
+			local colGame = BuildStatCol("Mode")
 			local colDevice = BuildStatCol("Platform")
 			colDevice.Text = IsTouchDevice and "Mobile" or "Desktop"
 
@@ -6433,8 +6471,8 @@ function UILibrary.CreateWindow(config)
 				if colSession.Text ~= data.session then
 					colSession.Text = data.session
 				end
-				if colGame.Text ~= data.gameName then
-					colGame.Text = data.gameName
+				if colGame.Text ~= modeName then
+					colGame.Text = modeName
 				end
 			end)
 
@@ -6484,7 +6522,7 @@ function UILibrary.CreateWindow(config)
 				Position = UDim2.fromOffset(52, 3),
 				Size = UDim2.new(1, -56, 0, 18),
 				BackgroundTransparency = 1,
-				Text = gameName,
+				Text = modeName,
 				Font = Enum.Font.GothamBold,
 				TextSize = 13,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -6507,7 +6545,7 @@ function UILibrary.CreateWindow(config)
 
 			table.insert(telemetryListeners, function(data)
 				if GameTitleLbl.Parent then
-					GameTitleLbl.Text = data.gameName
+					GameTitleLbl.Text = modeName
 					GameSubLbl.Text = "by " .. gameCreator .. "  •  " .. data.players .. " players"
 					if data.gameIconUrl ~= "" and GameThumb.Image ~= data.gameIconUrl then
 						GameThumb.Image = data.gameIconUrl
@@ -7015,6 +7053,7 @@ function UILibrary.CreateWindow(config)
 				RebuildItems(itemsList)
 
 				AttachRipple(HeaderBtn)
+				AttachPress(HeaderBtn)
 				HeaderBtn.MouseEnter:Connect(function()
 					Tween(HeaderBtn, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementHover, BackgroundTransparency = 0.2 })
 				end)
@@ -7400,6 +7439,7 @@ function UILibrary.CreateWindow(config)
 				end)
 
 				AttachRipple(Btn)
+				AttachPress(Btn)
 				Btn.MouseEnter:Connect(function()
 					Tween(Btn, Easing.Fast, { BackgroundTransparency = 0.18, BackgroundColor3 = ActiveTheme.ElementHover })
 					Tween(Label, Easing.Fast, { TextColor3 = StaticColors.TextPrimary, Position = UDim2.fromOffset(labelBaseX + 2, 0) })
