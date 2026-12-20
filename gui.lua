@@ -3232,18 +3232,73 @@ function UILibrary.CreateWindow(config)
 	local modeName = (type(cfg.Mode) == "string" and cfg.Mode ~= "") and cfg.Mode or gameName
 	local featureCount = 0
 	local executorName = "Unknown"
+	local executorVersion = ""
 	do
-		local okExec, execVal = pcall(function()
-			local fn = rawget(_G, "identifyexecutor") or rawget(_G, "getexecutorname")
-			if type(fn) == "function" then
-				return fn()
+		local probes = {
+			function() return identifyexecutor() end,
+			function() return getexecutorname() end,
+			function()
+				local fn = rawget(_G, "identifyexecutor")
+				if type(fn) == "function" then return fn() end
+				return nil
+			end,
+			function()
+				local fn = rawget(_G, "getexecutorname")
+				if type(fn) == "function" then return fn() end
+				return nil
+			end,
+		}
+		for _, probe in ipairs(probes) do
+			local ok, name, ver = pcall(probe)
+			if ok and type(name) == "string" and name ~= "" then
+				executorName = name
+				if type(ver) == "string" or type(ver) == "number" then
+					executorVersion = tostring(ver)
+				end
+				break
 			end
-			return nil
-		end)
-		if okExec and type(execVal) == "string" and execVal ~= "" then
-			executorName = execVal
 		end
 	end
+	local ExecutorProbe = { groups = {}, present = {} }
+	do
+		ExecutorProbe.present = {
+			request = request, http_request = http_request, queue_on_teleport = queue_on_teleport,
+			getgenv = getgenv, getrenv = getrenv, hookfunction = hookfunction, hookmetamethod = hookmetamethod,
+			getrawmetatable = getrawmetatable, setreadonly = setreadonly, fireclickdetector = fireclickdetector,
+			firetouchinterest = firetouchinterest, getconnections = getconnections, getgc = getgc,
+			readfile = readfile, writefile = writefile, appendfile = appendfile, makefolder = makefolder,
+			isfile = isfile, isfolder = isfolder, listfiles = listfiles, delfile = delfile,
+			loadstring = loadstring, setfpscap = setfpscap, getfpscap = getfpscap,
+			gethiddenproperty = gethiddenproperty, sethiddenproperty = sethiddenproperty,
+			checkcaller = checkcaller, clonefunction = clonefunction, replaceclosure = replaceclosure,
+			rconsoleprint = rconsoleprint, Drawing = Drawing, crypt = crypt,
+		}
+		ExecutorProbe.groups = {
+			{ Name = "Networking", Items = { "request", "http_request" } },
+			{ Name = "Teleport Queue", Items = { "queue_on_teleport" } },
+			{ Name = "Memory & Hooks", Items = { "getgenv", "hookfunction", "hookmetamethod", "getrawmetatable", "setreadonly" } },
+			{ Name = "Filesystem", Items = { "readfile", "writefile", "makefolder", "isfile", "listfiles" } },
+			{ Name = "Console & Drawing", Items = { "rconsoleprint", "Drawing", "crypt" } },
+			{ Name = "Introspection", Items = { "getconnections", "getgc", "setfpscap", "gethiddenproperty", "checkcaller" } },
+		}
+	end
+	local probeTotal, probeSupported = 0, 0
+	do
+		local seen = {}
+		for _, g in ipairs(ExecutorProbe.groups) do
+			for _, k in ipairs(g.Items) do
+				if not seen[k] then
+					seen[k] = true
+					probeTotal += 1
+					if ExecutorProbe.present[k] ~= nil then
+						probeSupported += 1
+					end
+				end
+			end
+		end
+	end
+	local footerCompatMsg = probeSupported .. "/" .. probeTotal .. " API functions supported"
+	local footerDotColor = (probeSupported / math.max(1, probeTotal)) >= 0.6 and StaticColors.OnlineGreen or Color3.fromRGB(232, 133, 42)
 	if game.GameId > 0 then
 		gameIconUrl = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=150&h=150"
 	elseif game.PlaceId > 0 then
@@ -3268,7 +3323,7 @@ function UILibrary.CreateWindow(config)
 						telemetry.brandSubtitleLabel.Text = gameName
 					end
 					if telemetry.footerGameLabel then
-						telemetry.footerGameLabel.Text = modeName
+						telemetry.footerGameLabel.Text = gameName
 					end
 				end
 				if type(info.Creator) == "table" and type(info.Creator.Name) == "string" and info.Creator.Name ~= "" then
@@ -4422,7 +4477,7 @@ function UILibrary.CreateWindow(config)
 		Size = UDim2.new(1, -44, 0, 12),
 		Position = UDim2.fromOffset(42, 24),
 		BackgroundTransparency = 1,
-		Text = modeName,
+		Text = gameName,
 		Font = Enum.Font.Gotham,
 		TextSize = 10,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -4849,7 +4904,7 @@ function UILibrary.CreateWindow(config)
 	local FooterDot = Create("Frame", {
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(6, 6),
-		BackgroundColor3 = StaticColors.OnlineGreen,
+		BackgroundColor3 = footerDotColor,
 		BorderSizePixel = 0,
 		Parent = FooterBar,
 	}, {
@@ -4871,7 +4926,7 @@ function UILibrary.CreateWindow(config)
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
-		Text = "Your executor is supported and fully compatible.",
+		Text = footerCompatMsg,
 		Font = Enum.Font.Gotham,
 		TextSize = 10,
 		TextColor3 = StaticColors.TextSecondary,
@@ -6256,7 +6311,6 @@ function UILibrary.CreateWindow(config)
 				return pill, lbl
 			end
 
-			MakePill("v2", true, nil, "sparkles")
 			local namePill, namePillLbl = MakePill("Name", false, function()
 				Window:SetPrivacy(not privacyHideName, privacyHideAvatar)
 			end, "eye-off")
@@ -6764,6 +6818,162 @@ function UILibrary.CreateWindow(config)
 			telemetry.refreshFeatureSub = RefreshFeatureSub
 			task.delay(0.4, function()
 				RefreshFeatureSub()
+			end)
+
+			local CompatCard = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundColor3 = ActiveTheme.CardBg,
+				BackgroundTransparency = 0.28,
+				BorderSizePixel = 0,
+				Parent = RightHalf,
+			}, {
+				Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+				Create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
+				Create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			local CompatStroke = Create("UIStroke", {
+				Color = Color3.new(1, 1, 1),
+				Thickness = 1,
+				Transparency = 0.52,
+				Parent = CompatCard,
+			})
+			local CompatStrokeGrad = Create("UIGradient", {
+				Color = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight),
+				Rotation = 25,
+				Parent = CompatStroke,
+			})
+			RegisterShimmer(CompatStrokeGrad, "page", Page)
+			Create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 14),
+				BackgroundTransparency = 1,
+				Text = "EXECUTOR COMPATIBILITY",
+				Font = Enum.Font.GothamMedium,
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = StaticColors.TextMuted,
+				Parent = CompatCard,
+			})
+			local CompatNameLbl = Create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 16),
+				BackgroundTransparency = 1,
+				Text = executorName .. (executorVersion ~= "" and "  " .. executorVersion or ""),
+				Font = Enum.Font.GothamBold,
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextColor3 = StaticColors.TextPrimary,
+				Parent = CompatCard,
+			})
+			local CompatScoreLbl = Create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 14),
+				BackgroundTransparency = 1,
+				Text = "weao.xyz status: checking...",
+				Font = Enum.Font.Gotham,
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextColor3 = StaticColors.TextSecondary,
+				Parent = CompatCard,
+			})
+			for _, group in ipairs(ExecutorProbe.groups) do
+				local crow = Create("Frame", {
+					Size = UDim2.new(1, 0, 0, 16),
+					BackgroundTransparency = 1,
+					Parent = CompatCard,
+				}, {
+					Create("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+						Padding = UDim.new(0, 7),
+						SortOrder = Enum.SortOrder.LayoutOrder,
+					}),
+				})
+				local sup, tot = 0, #group.Items
+				for _, k in ipairs(group.Items) do
+					if ExecutorProbe.present[k] ~= nil then
+						sup += 1
+					end
+				end
+				local dotColor = sup == tot and StaticColors.OnlineGreen or (sup > 0 and Color3.fromRGB(232, 133, 42) or Color3.fromRGB(240, 90, 90))
+				Create("Frame", {
+					LayoutOrder = 1,
+					Size = UDim2.fromOffset(6, 6),
+					BackgroundColor3 = dotColor,
+					BorderSizePixel = 0,
+					Parent = crow,
+				}, {
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				})
+				Create("TextLabel", {
+					LayoutOrder = 2,
+					Size = UDim2.new(1, -60, 1, 0),
+					BackgroundTransparency = 1,
+					Text = group.Name,
+					Font = Enum.Font.Gotham,
+					TextSize = 10,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					TextColor3 = StaticColors.TextSecondary,
+					Parent = crow,
+				})
+				Create("TextLabel", {
+					LayoutOrder = 3,
+					Size = UDim2.new(0, 46, 1, 0),
+					BackgroundTransparency = 1,
+					Text = sup .. "/" .. tot,
+					Font = Enum.Font.GothamMedium,
+					TextSize = 10,
+					TextXAlignment = Enum.TextXAlignment.Right,
+					TextColor3 = StaticColors.TextPrimary,
+					Parent = crow,
+				})
+			end
+			task.spawn(function()
+				local ok, lines = pcall(function()
+					local http = game:GetService("HttpService")
+					local body = nil
+					local okReq, reqRes = pcall(function()
+						return http:RequestAsync({
+							Url = "https://weao.xyz/api/status/exploits",
+							Method = "GET",
+							Headers = { ["User-Agent"] = "WEAO-3PService" },
+						})
+					end)
+					if okReq and type(reqRes) == "table" and reqRes.Success then
+						body = reqRes.Body
+					else
+						body = game:HttpGet("https://weao.xyz/api/status/exploits")
+					end
+					return http:JSONDecode(body)
+				end)
+				if not ok or type(lines) ~= "table" then
+					if CompatScoreLbl.Parent then
+						CompatScoreLbl.Text = "weao.xyz status: unavailable offline"
+					end
+					return
+				end
+				local target = string.lower(executorName)
+				for _, entry in ipairs(lines) do
+					if type(entry) == "table" and type(entry.title) == "string" and string.lower(entry.title) == target then
+						if CompatNameLbl.Parent and type(entry.version) == "string" then
+							CompatNameLbl.Text = entry.title .. "  " .. entry.version
+						end
+						if CompatScoreLbl.Parent then
+							local bits = {}
+							if type(entry.uncPercentage) == "number" then
+								table.insert(bits, "UNC " .. entry.uncPercentage .. "%")
+							end
+							if type(entry.suncPercentage) == "number" then
+								table.insert(bits, "sUNC " .. entry.suncPercentage .. "%")
+							end
+							table.insert(bits, entry.updateStatus == true and "updated" or "outdated")
+							table.insert(bits, entry.detected == true and "detected" or "undetected")
+							CompatScoreLbl.Text = "weao.xyz: " .. table.concat(bits, " \u{00B7} ")
+						end
+						break
+					end
+				end
 			end)
 			local ServerCard = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 0),
