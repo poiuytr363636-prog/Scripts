@@ -6546,18 +6546,53 @@ local Config = {
 	FOV = 70,
 }
 
+-- ############################################################################
+-- #   НАСТРОЙКИ ОКНА ДО СТАРТА                                                #
+-- #   Всё ниже -- параметры зоны, а не библиотеки: меняй свободно.            #
+-- #   То же самое после запуска регулируется живьём во вкладке Settings.      #
+-- ############################################################################
+local Settings = {
+	Title = "Nulls Hub",             -- шапка и сайдбар
+	Subtitle = nil,                 -- мелкая строка под заголовком (nil = не показывать)
+	LogoText = "N",                 -- текстовый логотип
+	LogoImage = nil,                -- или "rbxassetid://..." вместо буквы
+	Theme = "Nulls Red & White",    -- или "Pure Black", "Dark Glass", "Sakura",
+	                                -- "Amethyst", "Midnight", "Emerald"
+	Accent = nil,                   -- или Color3.fromRGB(124, 22, 208) -- перекрасит акцент
+	ToggleKey = Enum.KeyCode.RightShift,  -- показать / спрятать меню
+	Transparency = 0.12,            -- стекло окна, 0.05 .. 0.78
+	CornerRadius = 12,              -- скругление, 4 .. 22
+	UIScale = 1,                    -- масштаб, 0.7 .. 1.35
+	Size = Vector2.new(780, 520),   -- стартовый размер
+	ShowStatsInHeader = true,       -- плашка FPS/ping в шапке
+	ShowWatermark = true,           -- водяной знак
+	ShowWatermarkName = true,       -- ник в водяном знаке
+	ShowKeybinds = false,           -- оверлей списка биндов сразу при старте
+	SkipIntro = false,              -- true = открыть меню без стартовой анимации
+}
+
 local Window = UILibrary.CreateWindow({
-	Title = "Nulls Hub",
-	LogoText = "N",
-	ToggleKey = Enum.KeyCode.RightShift,
-	Theme = "Nulls Red & White",
-	Transparency = 0.12,
-	CornerRadius = 12,
-	UIScale = 1,
-	Size = Vector2.new(780, 520),
-	ShowStatsInHeader = true,
-	ShowWatermark = true,
+	Title = Settings.Title,
+	Subtitle = Settings.Subtitle,
+	LogoText = Settings.LogoText,
+	LogoImage = Settings.LogoImage,
+	Theme = Settings.Theme,
+	ToggleKey = Settings.ToggleKey,
+	Transparency = Settings.Transparency,
+	CornerRadius = Settings.CornerRadius,
+	UIScale = Settings.UIScale,
+	Size = Settings.Size,
+	ShowStatsInHeader = Settings.ShowStatsInHeader,
+	ShowWatermark = Settings.ShowWatermark,
+	ShowWatermarkName = Settings.ShowWatermarkName,
+	ShowKeybinds = Settings.ShowKeybinds,
+	SkipIntro = Settings.SkipIntro,
 })
+
+-- акцент поверх темы, если задан в Settings (библиотеку для этого трогать не надо)
+if Settings.Accent then
+	Window:SetAccentColor(Settings.Accent)
+end
 
 local HomeTab = Window:CreateTab("Home", "house", true)
 HomeTab:BuildHomeDashboard()
@@ -6827,6 +6862,38 @@ LayoutSec:AddKeybind({
 		Window:SetToggleKey(key)
 		Window:Notify({ Title = "Keybind Updated", Text = "Menu key set to " .. key.Name, Duration = 2.5 })
 	end,
+})
+
+local PrivacySec = SettingsTab:CreateSection("Privacy", "Right")
+
+local hideName = false
+local hideAvatar = false
+
+PrivacySec:AddToggle({
+	Title = "Hide My Name",
+	Flag = "UI/HideName",
+	NoBindManager = true,
+	Default = false,
+	Callback = function(on)
+		hideName = on == true
+		Window:SetPrivacy(hideName, hideAvatar)
+	end,
+})
+
+PrivacySec:AddToggle({
+	Title = "Hide My Avatar",
+	Flag = "UI/HideAvatar",
+	NoBindManager = true,
+	Default = false,
+	Callback = function(on)
+		hideAvatar = on == true
+		Window:SetPrivacy(hideName, hideAvatar)
+	end,
+})
+
+PrivacySec:AddParagraph({
+	Title = "Что прячется",
+	Content = "Имя и аватар скрываются из шапки дашборда и карточки слева. На gameplay не влияет.",
 })
 
 LayoutSec:AddButton({
