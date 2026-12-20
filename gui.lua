@@ -6518,4 +6518,329 @@ function UILibrary.CreateWindow(config)
 	return Window
 end
 
+-- ############################################################################
+-- #                                                                          #
+-- #   ЗОНА ТВОИХ ФУНКЦИЙ                                                      #
+-- #                                                                          #
+-- #   Выше (строки 1..6519) -- сама библиотека, её НЕ трогаем.                #
+-- #   Ниже -- меню: окно, вкладки, секции, элементы. Именно сюда ты           #
+-- #   дописываешь свои функции. Всё, что меняется здесь, меняет только        #
+-- #   состав меню, но не библиотеку.                                          #
+-- #                                                                          #
+-- #   Как писать функцию:                                                     #
+-- #     1) создаёшь элемент:  Секция:AddToggle({ ... Callback = function(...) })#
+-- #     2) внутри Callback -- твой код (помечено строками "-- ТВОЯ ЛОГИКА")   #
+-- #     3) значение кладёшь в Config ниже, а свои циклы читают из Config      #
+-- #                                                                          #
+-- #   Файл можно и залить на GitHub как gui.lua, и вставить в экзекутор       #
+-- #   напрямую: окно строится при загрузке файла.                             #
+-- ############################################################################
+
+-- зеркало настроек для твоих циклов: колбэки пишут сюда, логика читает отсюда
+local Config = {
+	Difficulty = "Normal",
+	CustomTag = "",
+	SpeedBoost = false,
+	WalkSpeed = 16,
+	JumpPower = 50,
+	FOV = 70,
+}
+
+local Window = UILibrary.CreateWindow({
+	Title = "Nulls Hub",
+	LogoText = "N",
+	ToggleKey = Enum.KeyCode.RightShift,
+	Theme = "Nulls Red & White",
+	Transparency = 0.12,
+	CornerRadius = 12,
+	UIScale = 1,
+	Size = Vector2.new(780, 520),
+	ShowStatsInHeader = true,
+	ShowWatermark = true,
+})
+
+local HomeTab = Window:CreateTab("Home", "house", true)
+HomeTab:BuildHomeDashboard()
+
+local MainTab = Window:CreateTab("Gameplay", "crosshair")
+local CombatTab = Window:CreateTab("Combat", "swords")
+local VisualsTab = Window:CreateTab("Visuals", "eye")
+local InventoryTab = Window:CreateTab("Inventory", "package")
+local PlayerTab = Window:CreateTab("Player", "user")
+local KeybindsTab = Window:CreateTab("Keybinds", "keyboard", true)
+KeybindsTab:CreateKeybindManager({ Name = "Function Keybinds", ControlsName = "Keybind Overlay" })
+local SettingsTab = Window:CreateTab("Settings", "settings")
+
+-- ----------------------------------------------------------------------------
+-- ШПАРГАЛКА (все вызовы только из этого списка, библиотека выше не меняется):
+--   local Tab = Window:CreateTab("Name", "sparkles")        -- 3-й аргумент true = одна колонка
+--   local Sec = Tab:CreateSection("Name", "Left")           -- "Left" или "Right"
+--   Sec:AddToggle({ Title, Default, Flag, Callback = function(on) end,
+--                   Keybind = Enum.KeyCode.E, KeyMode = "Hold", NoBindManager = true })
+--   Sec:AddSlider({ Title, Min, Max, Default, Suffix = " x", Decimals = 1, Flag,
+--                   Callback = function(value) end })
+--   Sec:AddDropdown({ Title, Items = { "A", "B" }, Default = "A", Flag,
+--                     Callback = function(selected) end })
+--   Sec:AddInput({ Title, Placeholder, Default, Flag, Callback = function(text) end })
+--   Sec:AddKeybind({ Title, Default = Enum.KeyCode.X, Mode = "Toggle", ShowInList = true,
+--                    Callback = function(key) end, OnTrigger = function(active) end })
+--   Sec:AddColorPicker({ Title, Default = Color3.fromRGB(255, 59, 82), Flag,
+--                        Callback = function(color) end })
+--   Sec:AddButton({ Title, Icon = "power", Callback = function() end })
+--   Sec:AddParagraph({ Title, Content = "текст" })          -- ручка: .SetContent("...")
+--   Ручки элементов: .Get() .Set(...) , у тогла ещё .SetKey()/.GetKey() ,
+--   у дропдауна .Refresh(items, default) , у параграфа .SetContent(text)
+--   Иконки: имена из таблицы LucideIcons (строка ~364) или "rbxassetid://..."
+-- ----------------------------------------------------------------------------
+
+local LeftSec = MainTab:CreateSection("General Actions", "Left")
+LeftSec:AddDropdown({
+	Title = "Difficulty",
+	Flag = "Gameplay/Difficulty",
+	Items = { "Casual", "Normal", "Hardcore", "Nightmare" },
+	Default = "Normal",
+	Callback = function(selected)
+		Window:Notify({ Title = "Difficulty", Text = "Selected: " .. selected, Duration = 2.5 })
+		-- ТВОЯ ЛОГИКА: реакция на смену сложности
+	end,
+})
+LeftSec:AddToggle({ Title = "Auto Save Progress", Flag = "Gameplay/AutoSave", Default = true })
+-- пример тогла без колбэка: значение живёт в конфиге по Flag; хочешь логику -- добавь Callback = function(on) end
+LeftSec:AddToggle({ Title = "Show Damage Numbers", Flag = "Gameplay/DamageNumbers", Default = true })
+LeftSec:AddButton({
+	Title = "Claim Daily Bonus",
+	Callback = function()
+		Window:Notify({ Title = "Bonus Claimed", Text = "Daily reward added to your profile.", Duration = 3 })
+		-- ТВОЯ ЛОГИКА: выдача награды (этот Notify можно убрать)
+	end,
+})
+
+local RightSec = MainTab:CreateSection("Quick Profile", "Right")
+RightSec:AddInput({
+	Title = "Custom Tag",
+	Flag = "Gameplay/CustomTag",
+	Placeholder = "Enter tag...",
+	Callback = function(text)
+		Window:Notify({ Title = "Tag Updated", Text = text, Duration = 2.5 })
+		-- ТВОЯ ЛОГИКА: сохранить/применить тег
+	end,
+})
+RightSec:AddToggle({ Title = "UI Sound Effects", Flag = "Gameplay/SoundEffects", Default = true })
+
+local CombatSec = CombatTab:CreateSection("Combat Assists", "Left")
+CombatSec:AddToggle({ Title = "Target Lock", Flag = "Combat/TargetLock", Default = false })
+-- ТВОЯ ЛОГИКА для таргет-лока: добавь Callback = function(on) end и стартуй/гаси свой цикл
+CombatSec:AddToggle({ Title = "Auto Parry", Flag = "Combat/AutoParry", Default = false })
+CombatSec:AddSlider({ Title = "Reach Multiplier", Flag = "Combat/Reach", Min = 1, Max = 3, Default = 1, Decimals = 1, Suffix = "x" })
+
+local VisualSec = VisualsTab:CreateSection("Camera", "Left")
+VisualSec:AddSlider({
+	Title = "Field of View",
+	Flag = "Visuals/FOV",
+	Min = 60,
+	Max = 110,
+	Default = 70,
+	Suffix = " deg",
+	Callback = function(fov)
+		if workspace.CurrentCamera then
+			workspace.CurrentCamera.FieldOfView = fov
+			-- ТВОЯ ЛОГИКА: FOV уже применяется к камере
+		end
+	end,
+})
+VisualSec:AddToggle({ Title = "Player ESP", Flag = "Visuals/PlayerESP", Default = false })
+VisualSec:AddToggle({ Title = "Hide Nametags", Flag = "Visuals/HideNametags", Default = false })
+
+local InvSec = InventoryTab:CreateSection("Sorting & Filters", "Left")
+InvSec:AddDropdown({
+	Title = "Sort By",
+	Flag = "Inventory/SortBy",
+	Items = { "Rarity", "Newest", "Name A-Z" },
+	Default = "Rarity",
+})
+InvSec:AddToggle({ Title = "Hide Locked Items", Flag = "Inventory/HideLocked", Default = true })
+
+local MoveSec = PlayerTab:CreateSection("Character", "Left")
+MoveSec:AddToggle({
+	Title = "Speed Boost",
+	Flag = "Player/SpeedBoost",
+	Default = false,
+	Callback = function(on)
+		local char = LocalPlayer and LocalPlayer.Character or nil
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.WalkSpeed = on and 34 or 16
+			-- ТВОЯ ЛОГИКА: здесь уже применяется скорость, правь числа под себя
+		end
+	end,
+})
+MoveSec:AddSlider({
+	Title = "WalkSpeed",
+	Flag = "Player/WalkSpeed",
+	Min = 16,
+	Max = 64,
+	Default = 16,
+	Suffix = " st/s",
+	Callback = function(val)
+		local char = LocalPlayer and LocalPlayer.Character or nil
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.WalkSpeed = val
+			-- ТВОЯ ЛОГИКА: слайдер уже пишет WalkSpeed
+		end
+	end,
+})
+MoveSec:AddSlider({
+	Title = "JumpPower",
+	Flag = "Player/JumpPower",
+	Min = 50,
+	Max = 150,
+	Default = 50,
+	Callback = function(val)
+		local char = LocalPlayer and LocalPlayer.Character or nil
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.UseJumpPower = true
+			hum.JumpPower = val
+			-- ТВОЯ ЛОГИКА: слайдер уже пишет JumpPower
+		end
+	end,
+})
+
+SettingsTab:CreateConfigManager({ Name = "Configs", Side = "Left" })
+
+local ThemeSec = SettingsTab:CreateSection("Theme & Style", "Right")
+ThemeSec:AddDropdown({
+	Title = "Theme Preset",
+	Flag = "UI/ThemePreset",
+	Items = { "Nulls Red & White", "Pure Black", "Dark Glass", "Sakura", "Amethyst", "Midnight", "Emerald" },
+	Default = "Nulls Red & White",
+	Callback = function(preset)
+		Window:SetTheme(preset)
+		Window:Notify({ Title = "Theme Applied", Text = "Active theme: " .. preset, Duration = 2 })
+	end,
+})
+ThemeSec:AddColorPicker({
+	Title = "Accent Color",
+	Flag = "UI/AccentColor",
+	Default = Color3.fromRGB(255, 59, 82),
+	Callback = function(color)
+		Window:SetAccentColor(color)
+	end,
+})
+ThemeSec:AddSlider({
+	Title = "Window Transparency",
+	Flag = "UI/Transparency",
+	Min = 5,
+	Max = 75,
+	Default = 12,
+	Suffix = "%",
+	Callback = function(pct)
+		Window:SetGlassTransparency(pct / 100)
+	end,
+})
+ThemeSec:AddSlider({
+	Title = "Corner Radius",
+	Flag = "UI/CornerRadius",
+	Min = 4,
+	Max = 20,
+	Default = 12,
+	Suffix = " px",
+	Callback = function(px)
+		Window:SetCornerRadius(px)
+	end,
+})
+
+local LayoutSec = SettingsTab:CreateSection("Layout & Controls", "Right")
+LayoutSec:AddSlider({
+	Title = "UI Scale",
+	Flag = "UI/Scale",
+	Min = 0.75,
+	Max = 1.25,
+	Default = 1,
+	Decimals = 2,
+	Suffix = "x",
+	Callback = function(sc)
+		Window:SetUIScale(sc)
+	end,
+})
+LayoutSec:AddDropdown({
+	Title = "Size Preset",
+	Items = { "Compact (560x400)", "Default (780x520)", "Large (920x600)" },
+	Default = "Default (780x520)",
+	Callback = function(preset)
+		if preset == "Compact (560x400)" then
+			Window:SetSize(560, 400)
+		elseif preset == "Default (780x520)" then
+			Window:SetSize(780, 520)
+		else
+			Window:SetSize(920, 600)
+		end
+	end,
+})
+LayoutSec:AddToggle({
+	Title = "FPS & Ping in Header",
+	Flag = "UI/HeaderStats",
+	NoBindManager = true,
+	Default = true,
+	Callback = function(state)
+		Window:SetStatsVisible(state)
+	end,
+})
+LayoutSec:AddToggle({
+	Title = "Floating Watermark",
+	Flag = "UI/Watermark",
+	NoBindManager = true,
+	Default = true,
+	Callback = function(state)
+		Window:SetWatermarkVisible(state)
+	end,
+})
+LayoutSec:AddToggle({
+	Title = "Nickname in Watermark",
+	Flag = "UI/WatermarkName",
+	NoBindManager = true,
+	Default = true,
+	Callback = function(state)
+		Window:SetWatermarkNameVisible(state)
+	end,
+})
+local settingsKBOverlay = LayoutSec:AddToggle({
+	Title = "Keybinds Overlay",
+	Flag = "UI/KeybindList",
+	NoBindManager = true,
+	Default = false,
+	Callback = function(state)
+		Window:SetKeybindListVisible(state)
+	end,
+})
+Window:OnKeybindOverlayChanged(function(on)
+	if settingsKBOverlay.Get() ~= on then
+		settingsKBOverlay.Set(on)
+	end
+end)
+LayoutSec:AddKeybind({
+	Title = "Menu Toggle Key",
+	Flag = "UI/ToggleKey",
+	Default = Enum.KeyCode.RightShift,
+	Callback = function(key)
+		Window:SetToggleKey(key)
+		Window:Notify({ Title = "Keybind Updated", Text = "Menu key set to " .. key.Name, Duration = 2.5 })
+	end,
+})
+
+LayoutSec:AddButton({
+	Title = "Unload / Destroy GUI",
+	Icon = "power",
+	Callback = function()
+		Window:Destroy()
+	end,
+})
+
+Window:Notify({
+	Title = "Nulls Hub Ready",
+	Text = IsTouchDevice and "Tap the circular button to toggle the menu." or "Press RightShift to toggle. Drag watermark or bottom-right corner.",
+	Duration = 4,
+})
+
 return UILibrary
