@@ -468,53 +468,53 @@ local function formatSliderDisplay(val, suf, precision)
 end
 
 local THEME = {
-	MainBg = Color3.fromRGB(12, 8, 20),
+	MainBg = Color3.fromRGB(18, 10, 32),
 	MainTransparency = 0.04,
-	RightBg = Color3.fromRGB(17, 11, 28),
+	RightBg = Color3.fromRGB(24, 14, 42),
 	RightTransparency = 0.15,
-	Line = Color3.fromRGB(255, 255, 255),
-	LineTransparency = 0.95,
-	PanelDivider = Color3.fromRGB(34, 22, 54),
-	CardBg = Color3.fromRGB(26, 17, 40),
-	CardTransparency = 0.15,
-	CardStroke = Color3.fromRGB(255, 255, 255),
-	CardStrokeTransparency = 0.95,
-	RowHover = Color3.fromRGB(38, 26, 58),
+	Line = Color3.fromRGB(155, 48, 232),
+	LineTransparency = 0.70,
+	PanelDivider = Color3.fromRGB(70, 40, 110),
+	CardBg = Color3.fromRGB(36, 22, 60),
+	CardTransparency = 0.08,
+	CardStroke = Color3.fromRGB(155, 48, 232),
+	CardStrokeTransparency = 0.55,
+	RowHover = Color3.fromRGB(56, 38, 88),
 	RowHoverTransparency = 0.40,
-	ButtonBg = Color3.fromRGB(38, 26, 58),
-	ButtonActive = Color3.fromRGB(52, 36, 78),
+	ButtonBg = Color3.fromRGB(52, 34, 82),
+	ButtonActive = Color3.fromRGB(70, 46, 110),
 	Accent = Color3.fromRGB(192, 132, 252),
 	ToggleActive = Color3.fromRGB(192, 132, 252),
-	ToggleOff = Color3.fromRGB(40, 33, 56),
+	ToggleOff = Color3.fromRGB(58, 44, 84),
 	KnobOn = Color3.fromRGB(246, 240, 255),
 	KnobOff = Color3.fromRGB(205, 196, 226),
 
-	TopBarBg = Color3.fromRGB(16, 10, 26),
+	TopBarBg = Color3.fromRGB(22, 12, 38),
 	TopBarTransparency = 0.04,
-	TopBarStroke = Color3.fromRGB(255, 255, 255),
-	TopBarStrokeTransparency = 0.95,
+	TopBarStroke = Color3.fromRGB(155, 48, 232),
+	TopBarStrokeTransparency = 0.60,
 
-	ModalBg = Color3.fromRGB(26, 17, 40),
+	ModalBg = Color3.fromRGB(30, 18, 50),
 	ModalTransparency = 0.02,
-	ModalPlateBg = Color3.fromRGB(26, 17, 40),
+	ModalPlateBg = Color3.fromRGB(30, 18, 50),
 	ModalPlateTransparency = 0.02,
-	PresetMenuBg = Color3.fromRGB(18, 12, 30),
-	PresetSearchBg = Color3.fromRGB(24, 16, 38),
-	PresetCardBg = Color3.fromRGB(22, 14, 34),
-	PresetCardHover = Color3.fromRGB(30, 20, 46),
+	PresetMenuBg = Color3.fromRGB(26, 15, 44),
+	PresetSearchBg = Color3.fromRGB(34, 22, 56),
+	PresetCardBg = Color3.fromRGB(28, 16, 46),
+	PresetCardHover = Color3.fromRGB(40, 26, 64),
 
-	DropdownBg = Color3.fromRGB(34, 22, 54),
-	DropdownTransparency = 0.20,
-	DropdownStroke = Color3.fromRGB(255, 255, 255),
-	DropdownStrokeTransparency = 0.95,
-	SliderBg = Color3.fromRGB(40, 28, 62),
+	DropdownBg = Color3.fromRGB(44, 28, 72),
+	DropdownTransparency = 0.12,
+	DropdownStroke = Color3.fromRGB(155, 48, 232),
+	DropdownStrokeTransparency = 0.60,
+	SliderBg = Color3.fromRGB(56, 38, 88),
 	SliderFill = Color3.fromRGB(192, 132, 252),
-	ValueBg = Color3.fromRGB(34, 22, 54),
-	ValueStroke = Color3.fromRGB(255, 255, 255),
-	ValueStrokeTransparency = 0.95,
+	ValueBg = Color3.fromRGB(44, 28, 72),
+	ValueStroke = Color3.fromRGB(155, 48, 232),
+	ValueStrokeTransparency = 0.60,
 	TextPrimary = Color3.fromRGB(246, 240, 255),
-	TextSecondary = Color3.fromRGB(196, 186, 216),
-	TextMuted = Color3.fromRGB(150, 140, 170),
+	TextSecondary = Color3.fromRGB(206, 194, 228),
+	TextMuted = Color3.fromRGB(160, 148, 184),
 }
 
 local accentRefreshers = {}
@@ -6116,7 +6116,7 @@ function Neverlose:CreateWindow(config)
 	Sidebar.BorderSizePixel = 0
 	Sidebar.ScrollBarThickness = 2
 	Sidebar.ScrollBarImageTransparency = 0.6
-	Sidebar.ScrollBarImageColor3 = Color3.fromRGB(45, 50, 65)
+	Sidebar.ScrollBarImageColor3 = Color3.fromRGB(124, 90, 180)
 	Sidebar.VerticalScrollBarInset = Enum.ScrollBarInset.None
 	Sidebar.ScrollingEnabled = true
 	Sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -6219,8 +6219,9 @@ function Neverlose:CreateWindow(config)
 		end
 	end
 
+	local RightTopControls
 	do
-		local RightTopControls = Instance.new("Frame")
+		RightTopControls = Instance.new("Frame")
 		RightTopControls.Name = "RightTopControls"
 		RightTopControls.Parent = RightFrame
 		RightTopControls.BackgroundTransparency = 1
@@ -6242,7 +6243,7 @@ function Neverlose:CreateWindow(config)
 			btn.ZIndex = 6
 
 			btn.MouseEnter:Connect(function()
-				createTween(btn, 0.16, { BackgroundColor3 = Color3.fromRGB(17, 19, 26) })
+				createTween(btn, 0.16, { BackgroundColor3 = THEME.RowHover })
 			end)
 			btn.MouseLeave:Connect(function()
 				createTween(btn, 0.16, { BackgroundColor3 = THEME.TopBarBg })
@@ -6388,7 +6389,7 @@ function Neverlose:CreateWindow(config)
 		SaveBtn.MouseEnter:Connect(function()
 			createTween(SaveIcon, 0.15, { ImageColor3 = THEME.Accent })
 			if not presetMenuOpen then
-				createTween(PresetWidget, 0.16, { BackgroundColor3 = Color3.fromRGB(17, 19, 26) })
+				createTween(PresetWidget, 0.16, { BackgroundColor3 = THEME.RowHover })
 			end
 		end)
 		SaveBtn.MouseLeave:Connect(function()
@@ -6421,7 +6422,7 @@ function Neverlose:CreateWindow(config)
 
 		DropdownBtn.MouseEnter:Connect(function()
 			if not presetMenuOpen then
-				createTween(PresetWidget, 0.16, { BackgroundColor3 = Color3.fromRGB(17, 19, 26) })
+				createTween(PresetWidget, 0.16, { BackgroundColor3 = THEME.RowHover })
 			end
 		end)
 		DropdownBtn.MouseLeave:Connect(function()
@@ -8923,6 +8924,72 @@ function Neverlose:CreateWindow(config)
 		end
 	end
 
+	local function makeWinCtrlBtn(iconId, xOffset)
+		local btn = Instance.new("TextButton")
+		btn.Name = "WinCtrl_" .. tostring(xOffset)
+		btn.Parent = RightTopControls
+		btn.Size = UDim2.new(0, 30, 0, 30)
+		btn.Position = UDim2.new(1, xOffset, 0.5, -15)
+		btn.BackgroundColor3 = THEME.TopBarBg
+		btn.BackgroundTransparency = THEME.TopBarTransparency
+		btn.BorderSizePixel = 0
+		btn.AutoButtonColor = false
+		btn.Text = ""
+		btn.ZIndex = 6
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 7)
+		corner.Parent = btn
+		local stroke = Instance.new("UIStroke")
+		stroke.Parent = btn
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = THEME.TopBarStroke
+		stroke.Transparency = THEME.TopBarStrokeTransparency
+		stroke.Thickness = 1
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "Icon"
+		icon.Parent = btn
+		icon.BackgroundTransparency = 1
+		icon.Size = UDim2.new(0, 14, 0, 14)
+		icon.Position = UDim2.new(0.5, -7, 0.5, -7)
+		icon.Image = "rbxassetid://" .. tostring(iconId)
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.ImageColor3 = THEME.TextSecondary
+		icon.ZIndex = 7
+		btn.MouseEnter:Connect(function()
+			createTween(btn, 0.16, { BackgroundColor3 = THEME.RowHover })
+		end)
+		btn.MouseLeave:Connect(function()
+			createTween(btn, 0.16, { BackgroundColor3 = THEME.TopBarBg })
+		end)
+		return btn
+	end
+
+	local minimized = false
+	local minimizeBtn = makeWinCtrlBtn(118026365011536, -78)
+	local closeBtn = makeWinCtrlBtn(110786993356448, -42)
+
+	minimizeBtn.MouseButton1Click:Connect(function()
+		minimized = not minimized
+		pcall(function()
+			Sidebar.Visible = not minimized
+			for _, ch in ipairs(RightFrame:GetChildren()) do
+				if ch:FindFirstChild("WrapperScale") then
+					ch.Visible = not minimized
+				end
+			end
+		end)
+		pcall(function()
+			local target = minimized and UDim2.new(0, MAIN_WIDTH, 0, 68) or UDim2.new(0, MAIN_WIDTH, 0, MAIN_HEIGHT)
+			createTween(MainFrame, 0.18, { Size = target })
+		end)
+	end)
+
+	closeBtn.MouseButton1Click:Connect(function()
+		pcall(function()
+			ToggleUI()
+		end)
+	end)
+
 	local keyConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if gameProcessed then return end
 		if input.KeyCode == toggleKey or input.KeyCode == Enum.KeyCode.RightShift then
@@ -9168,7 +9235,7 @@ function Neverlose:CreateWindow(config)
 			pageScroll.BorderSizePixel = 0
 			pageScroll.ScrollBarThickness = 2
 			pageScroll.ScrollBarImageTransparency = 0.5
-			pageScroll.ScrollBarImageColor3 = Color3.fromRGB(45, 50, 65)
+			pageScroll.ScrollBarImageColor3 = Color3.fromRGB(124, 90, 180)
 			pageScroll.VerticalScrollBarInset = Enum.ScrollBarInset.None
 			pageScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 			pageScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
