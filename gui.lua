@@ -386,7 +386,7 @@ local StaticColors = {
 local Assets = {
 	Shadow = "rbxassetid://6014261993",
 	Glow = "rbxassetid://8992230677",
-	Logo = "rbxassetid://100583583313009",
+	Logo = "rbxassetid://134913889668944",
 }
 
 local LucideIcons = {
