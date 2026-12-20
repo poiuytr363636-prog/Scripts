@@ -4578,7 +4578,6 @@ function UILibrary.CreateWindow(config)
 			LayoutOrder = 2,
 			Size = UDim2.new(0, 0, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.X,
-			MaxSize = UDim2.fromOffset(190, 27),
 			BackgroundTransparency = 1,
 			Text = gameName,
 			Font = Enum.Font.GothamMedium,
@@ -4587,6 +4586,10 @@ function UILibrary.CreateWindow(config)
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextColor3 = StaticColors.TextPrimary,
 			Parent = gamePill,
+		})
+		telemetry.gamePillConstraint = Create("UISizeConstraint", {
+			MaxSize = Vector2.new(190, 27),
+			Parent = telemetry.gamePillLabel,
 		})
 		OnThemeUpdate(function()
 			gamePill.BackgroundColor3 = ActiveTheme.ElementBg
@@ -5260,7 +5263,9 @@ function UILibrary.CreateWindow(config)
 			if telemetry.gamePillLabel then
 				local reserve = showHeaderStats and 348 or 198
 				local avail = w - sidebarW - 1 - reserve - 16 - 340
-				telemetry.gamePillLabel.MaxSize = UDim2.fromOffset(math.clamp(avail, 56, 190), 27)
+				if telemetry.gamePillConstraint then
+					telemetry.gamePillConstraint.MaxSize = Vector2.new(math.clamp(avail, 56, 190), 27)
+				end
 			end
 		end
 
@@ -9288,13 +9293,22 @@ local function PMTab(tabOpts)
 	return pm
 end
 
+local function PMEnsureWindow()
+	if not pmLastWindow then
+		pcall(function()
+			UILibrary.CreateWindow(nil)
+		end)
+	end
+end
 local windowapi = {}
 function windowapi.CreateSection(self, opts)
+	PMEnsureWindow()
 	local sec = { Name = (opts and opts.Name) or "Section", Tabs = {} }
 	pmSections[sec.Name] = sec
 	return sec
 end
 function windowapi.CreateTab(self, opts)
+	PMEnsureWindow()
 	opts = opts or {}
 	local pm = PMTab(opts)
 	if type(opts.Section) == "table" and type(opts.Section.Tabs) == "table" then
@@ -9305,6 +9319,7 @@ end
 
 local notifications = {}
 function notifications.CreateNotification(self, opts)
+	PMEnsureWindow()
 	opts = opts or {}
 	if pmLastWindow then
 		pmLastWindow:Notify({
