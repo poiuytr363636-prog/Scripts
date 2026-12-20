@@ -211,12 +211,17 @@ local TextService = SafeGetService("TextService")
 local TweenService = SafeGetService("TweenService")
 local UserInputService = SafeGetService("UserInputService")
 
---// fusion: no spinning and no WaitForChild here, a yield before the window
---// exists is what makes executors strip our capabilities
 local LocalPlayer = Players and Players.LocalPlayer or nil
+if Players and not LocalPlayer and RunService and RunService:IsClient() then
+	local waitStart = os.clock()
+	while not Players.LocalPlayer and (os.clock() - waitStart) < 5 do
+		task.wait(0.05)
+	end
+	LocalPlayer = Players.LocalPlayer
+end
 local PlayerGui = nil
 if LocalPlayer then
-	PlayerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	PlayerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 5)
 end
 
 local function GetPlayerDisplayName()
@@ -234,49 +239,7 @@ end
 local IsTouchDevice = UserInputService ~= nil and UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local ThemePresets = {
-	["Fusion Nebula"] = {
-		WindowBg = Color3.fromRGB(9, 6, 17),
-		WindowGradA = Color3.fromRGB(26, 12, 51),
-		WindowGradB = Color3.fromRGB(6, 4, 12),
-		SidebarBg = Color3.fromRGB(7, 5, 14),
-		CardBg = Color3.fromRGB(17, 10, 32),
-		ElementBg = Color3.fromRGB(27, 16, 50),
-		ElementHover = Color3.fromRGB(43, 26, 78),
-		Border = Color3.fromRGB(58, 22, 122),
-		BorderLight = Color3.fromRGB(124, 22, 208),
-		Accent = Color3.fromRGB(124, 22, 208),
-		AccentSecondary = Color3.fromRGB(52, 16, 150),
-		AccentText = Color3.fromRGB(246, 240, 255),
-	},
-	["Fusion Ember"] = {
-		WindowBg = Color3.fromRGB(12, 8, 6),
-		WindowGradA = Color3.fromRGB(34, 17, 9),
-		WindowGradB = Color3.fromRGB(7, 5, 4),
-		SidebarBg = Color3.fromRGB(9, 6, 5),
-		CardBg = Color3.fromRGB(23, 15, 11),
-		ElementBg = Color3.fromRGB(35, 23, 17),
-		ElementHover = Color3.fromRGB(58, 36, 24),
-		Border = Color3.fromRGB(96, 52, 26),
-		BorderLight = Color3.fromRGB(245, 158, 66),
-		Accent = Color3.fromRGB(245, 158, 66),
-		AccentSecondary = Color3.fromRGB(239, 68, 68),
-		AccentText = Color3.fromRGB(255, 248, 240),
-	},
-	["Fusion Mint"] = {
-		WindowBg = Color3.fromRGB(6, 12, 11),
-		WindowGradA = Color3.fromRGB(11, 30, 27),
-		WindowGradB = Color3.fromRGB(4, 8, 8),
-		SidebarBg = Color3.fromRGB(5, 10, 10),
-		CardBg = Color3.fromRGB(12, 24, 22),
-		ElementBg = Color3.fromRGB(18, 36, 33),
-		ElementHover = Color3.fromRGB(28, 56, 51),
-		Border = Color3.fromRGB(28, 84, 76),
-		BorderLight = Color3.fromRGB(45, 212, 191),
-		Accent = Color3.fromRGB(45, 212, 191),
-		AccentSecondary = Color3.fromRGB(163, 230, 53),
-		AccentText = Color3.fromRGB(240, 255, 252),
-	},
-	["Fusion Crimson"] = {
+	["Nulls Red & White"] = {
 		WindowBg = Color3.fromRGB(6, 6, 9),
 		WindowGradA = Color3.fromRGB(14, 7, 11),
 		WindowGradB = Color3.fromRGB(4, 4, 6),
@@ -378,36 +341,19 @@ local ThemePresets = {
 
 local StaticColors = {
 	TextPrimary = Color3.fromRGB(255, 255, 255),
-	TextSecondary = Color3.fromRGB(223, 224, 236),
-	TextMuted = Color3.fromRGB(168, 158, 198),
-	ToggleOffBg = Color3.fromRGB(46, 45, 62),
-	ToggleOffKnob = Color3.fromRGB(226, 227, 238),
+	TextSecondary = Color3.fromRGB(228, 212, 220),
+	TextMuted = Color3.fromRGB(174, 150, 160),
+	ToggleOffBg = Color3.fromRGB(64, 44, 52),
+	ToggleOffKnob = Color3.fromRGB(224, 212, 218),
 	OnlineGreen = Color3.fromRGB(52, 211, 153),
 	WarnYellow = Color3.fromRGB(251, 191, 36),
 	BadRed = Color3.fromRGB(248, 113, 113),
 	DotRed = Color3.fromRGB(255, 68, 88),
 	DotYellow = Color3.fromRGB(255, 196, 64),
 	DotGreen = Color3.fromRGB(245, 245, 248),
-	LogoAccentHex = "#9B30E8",
+	NullsRedHex = "#FF3B52",
 	HubWhiteHex = "#FFFFFF",
-	FusionAccentHex = "#7C16D0",
-	FusionSecondaryHex = "#341096",
-	FusionMutedHex = "#8B84A8",
 }
---// fusion: the facade palette follows whatever theme the window switches to
-local GlobalThemeListeners = {}
-
-local function OnGlobalThemeUpdate(fn)
-	table.insert(GlobalThemeListeners, fn)
-	return fn
-end
-
-local function FireGlobalThemeUpdate(activeTheme)
-	for _, fn in ipairs(GlobalThemeListeners) do
-		pcall(fn, activeTheme)
-	end
-end
-
 
 local Assets = {
 	Shadow = "rbxassetid://6014261993",
@@ -507,8 +453,16 @@ local function ResolveIconAsset(iconName)
 		return LucideIcons[clean]
 	end
 	if externalLucideCache == nil then
-		--// fusion: the bundled glyph table is enough, nothing is fetched at runtime
 		externalLucideCache = false
+		pcall(function()
+			if type(game.HttpGet) == "function" and type(loadstring) == "function" then
+				local raw = game and game:HttpGet("https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/lucide/dist/Icons.lua")
+				local tbl = loadstring(raw)()
+				if type(tbl) == "table" then
+					externalLucideCache = tbl
+				end
+			end
+		end)
 	end
 	if type(externalLucideCache) == "table" then
 		local entry = externalLucideCache[clean] or (externalLucideCache.Icons and externalLucideCache.Icons[clean])
@@ -534,14 +488,14 @@ local function MakeTricolorSequence(c1, c2)
 end
 
 local Easing = {
-	Snap = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Fast = TweenInfo.new(0.24, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
-	Smooth = TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	Glide = TweenInfo.new(0.44, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	DragFollow = TweenInfo.new(0.16, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
-	Pop = TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-	Spring = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-	Ripple = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Snap = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Fast = TweenInfo.new(0.18, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
+	Smooth = TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+	Glide = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	DragFollow = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Pop = TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	Spring = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	Ripple = TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 }
 
 local UILibrary = {}
@@ -680,15 +634,11 @@ local function FormatDuration(sec)
 end
 
 local function FormatHubRichTitle(title)
-	local head, tail = string.match(tostring(title or ""), "^(.-)//(.+)$")
-	if head and tail then
+	if title == "Nulls Hub" then
 		return string.format(
-			'<font color="%s">%s</font> <font color="%s">//</font> <font color="%s">%s</font>',
-			StaticColors.FusionAccentHex,
-			head:match("^%s*(.-)%s*$"),
-			StaticColors.FusionMutedHex,
-			StaticColors.FusionSecondaryHex,
-			tail:match("^%s*(.-)%s*$")
+			'<font color="%s">Nulls</font> <font color="%s">Hub</font>',
+			StaticColors.NullsRedHex,
+			StaticColors.HubWhiteHex
 		)
 	end
 	return title
@@ -803,18 +753,6 @@ local function CreateVectorIcon(parent, iconName, initialColor)
 	elseif name == "plus" then
 		AddLine(8, 8, 9, 1.6, 0)
 		AddLine(8, 8, 1.6, 9, 0)
-	elseif name == "monterey" then
-		AddLine(3.6, 8, 1.9, 11, 0)
-		AddLine(12.4, 8, 1.9, 11, 0)
-		AddLine(6.1, 5.4, 5.6, 1.9, 42)
-		AddLine(9.9, 5.4, 5.6, 1.9, -42)
-	elseif name == "skull" then
-		AddOutline(3, 2.5, 10, 9.5, UDim.new(1, 0), 1.5)
-		AddLine(6, 7, 1.9, 1.9, 0)
-		AddLine(10, 7, 1.9, 1.9, 0)
-		AddLine(5.6, 13.6, 1.5, 2.6, 0)
-		AddLine(8, 13.6, 1.5, 2.6, 0)
-		AddLine(10.4, 13.6, 1.5, 2.6, 0)
 	elseif name == "smile" or name == "smile-plus" then
 		AddOutline(2, 2, 12, 12, UDim.new(1, 0), 1.4)
 		AddLine(6, 6.5, 1.6, 1.6, 0)
@@ -983,7 +921,7 @@ local function ResolveLogoImage(customLogo)
 	local isfileFn = env.isfile
 	local getCustomAssetFn = env.getcustomasset or env.getsynasset
 	if type(isfileFn) == "function" and type(getCustomAssetFn) == "function" then
-		for _, candidate in ipairs({ "MontereyFusion/logo.png", "MontereyFusion/logo.jpg", "MontereyFusion/logo.jpeg" }) do
+		for _, candidate in ipairs({ "NullsHub/logo.png", "NullsHub/logo.jpg", "NullsHub/logo.jpeg" }) do
 			local okExists, exists = pcall(isfileFn, candidate)
 			if okExists and exists then
 				local okAsset, assetUrl = pcall(getCustomAssetFn, candidate)
@@ -1002,7 +940,7 @@ local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, i
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		RichText = richRed == true,
-		Text = richRed and string.format('<font color="%s">%s</font>', StaticColors.LogoAccentHex, fallbackText or "N") or (fallbackText or "N"),
+		Text = richRed and string.format('<font color="%s">%s</font>', StaticColors.NullsRedHex, fallbackText or "N") or (fallbackText or "N"),
 		Font = Enum.Font.GothamBold,
 		TextSize = fontSize or 16,
 		TextColor3 = StaticColors.TextPrimary,
@@ -1292,11 +1230,11 @@ end
 
 function UILibrary.CreateWindow(config)
 	local cfg = config or {}
-	local windowTitle = cfg.Title or "monterey fusion"
+	local windowTitle = cfg.Title or "Nulls Hub"
 	local windowSubtitle = cfg.Subtitle
-	local logoText = cfg.LogoText or "M"
+	local logoText = cfg.LogoText or "N"
 	local toggleKey = cfg.ToggleKey or Enum.KeyCode.RightShift
-	local initialThemeName = cfg.Theme and ThemePresets[cfg.Theme] and cfg.Theme or "Fusion Nebula"
+	local initialThemeName = cfg.Theme and ThemePresets[cfg.Theme] and cfg.Theme or "Nulls Red & White"
 	local baseGlassAlpha = math.clamp(cfg.Transparency or 0.12, 0.05, 0.78)
 	local baseCornerRadius = math.clamp(cfg.CornerRadius or 12, 4, 22)
 	local userUIScale = math.clamp(cfg.UIScale or 1, 0.7, 1.35)
@@ -1306,8 +1244,8 @@ function UILibrary.CreateWindow(config)
 
 	local ActiveTheme = table.clone(ThemePresets[initialThemeName])
 
-	local RootFolderName = "MontereyFusion"
-	local ConfigFolderPath = "MontereyFusion/Configs"
+	local RootFolderName = "NullsHub"
+	local ConfigFolderPath = "NullsHub/Configs"
 	local env = GetExecEnv()
 	if type(env.isfolder) == "function" and type(env.makefolder) == "function" then
 		pcall(function()
@@ -1321,13 +1259,13 @@ function UILibrary.CreateWindow(config)
 	end
 
 	local stateStore = (type(env.getgenv) == "function" and env.getgenv()) or shared
-	if type(stateStore) == "table" and stateStore.__MF_ACTIVE_GUI then
+	if type(stateStore) == "table" and stateStore.__NH_ACTIVE_GUI then
 		pcall(function()
-			if typeof(stateStore.__MF_ACTIVE_GUI) == "Instance" then
-				stateStore.__MF_ACTIVE_GUI:Destroy()
+			if typeof(stateStore.__NH_ACTIVE_GUI) == "Instance" then
+				stateStore.__NH_ACTIVE_GUI:Destroy()
 			end
 		end)
-		stateStore.__MF_ACTIVE_GUI = nil
+		stateStore.__NH_ACTIVE_GUI = nil
 	end
 
 	local baseHost = PlayerGui
@@ -1341,9 +1279,35 @@ function UILibrary.CreateWindow(config)
 		end
 	end
 
-	--// fusion: the stock build probed CoreGui with a folder write on the main
-	--// thread, which is exactly the yield that costs us instance access later.
-	--// gethui() above already gave us a host, otherwise PlayerGui is fine.
+	if not canNestFolders then
+		local okCore, coreGui = pcall(function()
+			return game:GetService("CoreGui")
+		end)
+		if okCore and coreGui then
+			local okTest = pcall(function()
+				local probe = Instance.new("Folder")
+				probe.Parent = coreGui
+				probe:Destroy()
+			end)
+			if okTest then
+				canNestFolders = true
+				local deepAnchor = coreGui
+				local robloxGui = coreGui:FindFirstChild("RobloxGui")
+				if robloxGui then
+					deepAnchor = robloxGui
+					local modules = robloxGui:FindFirstChild("Modules")
+					if modules then
+						deepAnchor = modules
+						local common = modules:FindFirstChild("Common") or modules:FindFirstChild("Settings")
+						if common then
+							deepAnchor = common
+						end
+					end
+				end
+				baseHost = deepAnchor
+			end
+		end
+	end
 
 	local mountTarget = baseHost
 	local rootMount = nil
@@ -1373,7 +1337,7 @@ function UILibrary.CreateWindow(config)
 		Parent = mountTarget,
 	})
 	if type(stateStore) == "table" then
-		stateStore.__MF_ACTIVE_GUI = rootMount or ScreenGui
+		stateStore.__NH_ACTIVE_GUI = rootMount or ScreenGui
 	end
 
 	local function EnsureGuiAlive()
@@ -1561,7 +1525,7 @@ function UILibrary.CreateWindow(config)
 		if dt > 0 and dt < 0.5 then
 			telemetry.smoothDt = telemetry.smoothDt == 0 and dt or (telemetry.smoothDt * 0.82 + dt * 0.18)
 		end
-		local gAlpha = math.clamp(1 - math.exp(-dt * 17), 0.14, 1)
+		local gAlpha = math.clamp(1 - math.exp(-dt * 24), 0.14, 1)
 		for gKey, gEntry in pairs(smoothGlides) do
 			local obj = gEntry.Obj
 			if obj and obj.Parent then
@@ -1624,7 +1588,7 @@ function UILibrary.CreateWindow(config)
 		if shimmerAccum >= 0.05 then
 			shimmerTime += shimmerAccum
 			shimmerAccum = 0
-			local glideVec = Vector2.new(math.sin(shimmerTime * 0.85) * 0.55, 0)
+			local glideVec = Vector2.new(math.sin(shimmerTime * 1.15) * 0.72, 0)
 			local winActive = isWindowOpen and not isMinimized
 			if telemetry.smoothDt > 0 then
 				currentFPS = math.max(1, math.round(1 / telemetry.smoothDt))
@@ -2765,8 +2729,6 @@ function UILibrary.CreateWindow(config)
 			Parent = DiscordBtn,
 		})
 		telemetry.discordBtn = DiscordBtn
-		--// fusion: our build carries no invite
-		DiscordBtn.Visible = false
 		DiscordBtn.InputBegan:Connect(function(input)
 			if IsPointerDown(input) then
 				ClaimPointer(input)
@@ -2785,7 +2747,7 @@ function UILibrary.CreateWindow(config)
 		DiscordBtn.Activated:Connect(function()
 			DiscordScale.Scale = 0.93
 			Tween(DiscordScale, Easing.Spring, { Scale = 1 })
-			--// fusion: nothing to copy
+			CopyToClipboard("https://discord.gg/XY8B6nyma")
 			DiscordLbl.Text = "Copied!"
 			Tween(DiscordStroke, Easing.Fast, { Color = StaticColors.OnlineGreen, Transparency = 0.1 })
 			task.delay(1.3, function()
@@ -2795,8 +2757,8 @@ function UILibrary.CreateWindow(config)
 				end
 			end)
 			Window:Notify({
-				Title = "monterey",
-				Text = "",
+				Title = "Discord Copied",
+				Text = "https://discord.gg/XY8B6nyma",
 				Duration = 3,
 			})
 		end)
@@ -3529,7 +3491,7 @@ function UILibrary.CreateWindow(config)
 	local SavedConfigs = {}
 
 	local function LoadConfigsFromStorage()
-		local attr = LocalPlayer and LocalPlayer:GetAttribute("MontereyFusion_ConfigsJSON") or nil
+		local attr = LocalPlayer and LocalPlayer:GetAttribute("NullsHub_ConfigsJSON") or nil
 		if type(attr) == "string" and attr ~= "" then
 			local ok, decoded = pcall(function()
 				return HttpService:JSONDecode(attr)
@@ -3566,7 +3528,7 @@ function UILibrary.CreateWindow(config)
 		end)
 		if okJson and type(encoded) == "string" then
 			if LocalPlayer then
-				LocalPlayer:SetAttribute("MontereyFusion_ConfigsJSON", encoded)
+				LocalPlayer:SetAttribute("NullsHub_ConfigsJSON", encoded)
 			end
 		end
 	end
@@ -3663,7 +3625,6 @@ function UILibrary.CreateWindow(config)
 		for _, fn in ipairs(themeCallbacks) do
 			fn()
 		end
-		FireGlobalThemeUpdate(ActiveTheme)
 	end
 
 	function Window:SetAccentColor(color)
@@ -3675,7 +3636,6 @@ function UILibrary.CreateWindow(config)
 		for _, fn in ipairs(themeCallbacks) do
 			fn()
 		end
-		FireGlobalThemeUpdate(ActiveTheme)
 	end
 
 	function Window:SetGlassTransparency(alpha)
@@ -5301,8 +5261,8 @@ function UILibrary.CreateWindow(config)
 					})
 					toggleAnimSeq = toggleAnimSeq + 1
 					local animSeq = toggleAnimSeq
-					local stretch = PlayTween(Knob, TweenInfo.new(0.12, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
-						Size = UDim2.fromOffset(16, 12),
+					local stretch = PlayTween(Knob, TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						Size = UDim2.fromOffset(18, 12),
 					})
 					stretch.Completed:Once(function()
 						if toggleAnimSeq == animSeq and Knob.Parent then
@@ -6555,990 +6515,7 @@ function UILibrary.CreateWindow(config)
 		})
 	end
 
-	--// fusion hooks, the facade drives the window through these
-	function Window:SetVisible(visible)
-		SetWindowVisible(visible)
-	end
-
-	function Window:GetVisible()
-		return isWindowOpen
-	end
-
-	function Window:SelectTabByName(name)
-		SelectTab(name)
-	end
-
-	function Window:GetScreenGui()
-		return ScreenGui
-	end
-
-	function Window:GetMainFrame()
-		return MainFrame
-	end
-
-	function Window:GetTheme()
-		return ActiveTheme
-	end
-
-	function Window:GetThemeNames()
-		local names = {}
-		for name in pairs(ThemePresets) do
-			table.insert(names, name)
-		end
-		table.sort(names)
-		return names
-	end
-
-	--// if the intro splash ever stalls, the window still opens on its own
-	task.spawn(function()
-		task.wait(9)
-		if introPlaying and alive and not manualDestroy then
-			introPlaying = false
-			isWindowOpen = true
-			MainFrame.Visible = true
-			WindowScale.Scale = userUIScale
-			ClipGroup.GroupTransparency = 0
-			for _, queued in ipairs(pendingNotifyQueue) do
-				Window:Notify(queued)
-			end
-			table.clear(pendingNotifyQueue)
-		end
-	end)
-
 	return Window
-end
---// ==========================================================================
---// fusion facade
---//
---// the engine above draws the window; this is the monterey shaped api our
---// scripts are written against, mapped onto it. nothing in here yields the
---// thread that builds the menu, and nothing in here reaches the network.
---// ==========================================================================
-
-local FUSION_DEFAULT_THEME = "Fusion Nebula"
-
---// monterey tabs carry repo icon paths, we draw lucide glyphs instead
-local FUSION_ICONS = {
-	actions = "zap",
-	configs = "save",
-	fusion = "palette",
-	assist = "crosshair",
-	binds = "keyboard",
-	combat = "swords",
-	effects = "sparkles",
-	esp = "eye",
-	farm = "activity",
-	fun = "skull",
-	info = "info",
-	["local"] = "user",
-	misc = "sliders-horizontal",
-	movement = "move",
-	overlay = "layers",
-	player = "user",
-	rage = "swords",
-	saved = "save",
-	session = "clock",
-	settings = "settings",
-	skins = "palette",
-	spectators = "users",
-	utility = "sliders",
-	visuals = "eye",
-	whitelist = "shield-check",
-	world = "globe",
-}
-
-local FUSION_ICON_FALLBACK = {
-	combat = "swords",
-	render = "eye",
-	movement = "move",
-	utility = "sliders",
-}
-
---// glyph names the engine draws with frames, plus anything the bundled table
---// knows; a raw rbxasset id passes straight through
-local FUSION_KNOWN_ICONS = {
-	monterey = true, skull = true, home = true, house = true, crosshair = true,
-	gameplay = true, aim = true, eye = true, visuals = true, chat = true,
-	send = true, pin = true, image = true, plus = true, smile = true,
-	settings = true, sliders = true,
-}
-
-local function fusionIcon(iconPath, name)
-	local path = string.lower(tostring(iconPath or ""))
-	if string.find(path, "rbxasset", 1, true) or string.find(path, "rbxthumb", 1, true) then
-		return path
-	end
-	if FUSION_KNOWN_ICONS[path] or LucideIcons[path] then
-		return path
-	end
-	local key = string.lower(tostring(name or ""))
-	if FUSION_ICONS[key] then
-		return FUSION_ICONS[key]
-	end
-	for token, icon in pairs(FUSION_ICONS) do
-		if string.find(key, token, 1, true) then
-			return icon
-		end
-	end
-	local asset = string.lower(tostring(iconPath or ""))
-	for token, icon in pairs(FUSION_ICON_FALLBACK) do
-		if string.find(asset, token, 1, true) then
-			return icon
-		end
-	end
-	return "dot"
-end
-
-local function fusionTitle(name)
-	local text = tostring(name or "page")
-	return (string.gsub(text, "^%l", string.upper))
-end
-
-function UILibrary.Fusion(opts)
-	opts = opts or {}
-
-	local themeName = (opts.Theme and ThemePresets[opts.Theme]) and opts.Theme or FUSION_DEFAULT_THEME
-	local theme = ThemePresets[themeName]
-
-	local library = {
-		Fusion = true,
-		Name = opts.Title or "monterey fusion",
-		Theme = themeName,
-		Bind = opts.ToggleKey or Enum.KeyCode.RightShift,
-		Loaded = false,
-		Visible = false,
-		Profile = opts.Profile or "default",
-		screenGui = nil,
-		windowapi = nil,
-		connections = {},
-	}
-
-	--// monterey exposed its palette, our hand built widgets read it
-	local baseFont = Font.fromEnum(Enum.Font.Code)
-	local weights = {
-		Light = Enum.FontWeight.Light,
-		Regular = Enum.FontWeight.Regular,
-		Medium = Enum.FontWeight.Medium,
-		SemiBold = Enum.FontWeight.SemiBold,
-		Bold = Enum.FontWeight.Bold,
-	}
-
-	local pallet = {
-		font = baseFont,
-		gradientTop = theme.Accent,
-		gradientBottom = theme.AccentSecondary,
-		accent = theme.Accent,
-		accentSecondary = theme.AccentSecondary,
-		text = StaticColors.TextPrimary,
-		subText = StaticColors.TextSecondary,
-		muted = StaticColors.TextMuted,
-		card = theme.CardBg,
-		element = theme.ElementBg,
-	}
-
-	function pallet.fontFace(weight)
-		return Font.new(baseFont.Family, weights[weight] or Enum.FontWeight.Regular)
-	end
-
-	library.pallet = pallet
-
-	--// the engine keeps the live theme, the palette follows it
-	OnGlobalThemeUpdate(function(nextTheme)
-		pallet.gradientTop = nextTheme.Accent
-		pallet.gradientBottom = nextTheme.AccentSecondary
-		pallet.accent = nextTheme.Accent
-		pallet.accentSecondary = nextTheme.AccentSecondary
-		pallet.card = nextTheme.CardBg
-		pallet.element = nextTheme.ElementBg
-	end)
-
-	local function makeSignal()
-		local signal = {}
-		local connections = {}
-
-		function signal:Connect(fn)
-			local conn = { Connected = true, fn = fn }
-			function conn:Disconnect()
-				conn.Connected = false
-				for index, entry in ipairs(connections) do
-					if entry == conn then
-						table.remove(connections, index)
-						break
-					end
-				end
-			end
-			table.insert(connections, conn)
-			return conn
-		end
-
-		function signal:Once(fn)
-			local conn
-			conn = signal:Connect(function(...)
-				if conn then
-					conn:Disconnect()
-				end
-				fn(...)
-			end)
-			return conn
-		end
-
-		function signal:Fire(...)
-			for _, conn in ipairs(table.clone(connections)) do
-				if conn.Connected then
-					task.spawn(conn.fn, ...)
-				end
-			end
-		end
-
-		return signal
-	end
-
-	library.unload = makeSignal()
-
-	--// toasts: queued until the window exists, then handed to the engine
-	local window = nil
-	local notifyQueue = {}
-	local notifyMuted = false
-
-	function library.Notify(title, description, duration)
-		if notifyMuted then
-			return
-		end
-		local payload = {
-			Title = tostring(title == nil and "monterey" or title),
-			Text = tostring(description == nil and "" or description),
-			Duration = duration or 4,
-		}
-		if window then
-			window:Notify(payload)
-		else
-			table.insert(notifyQueue, payload)
-		end
-	end
-
-	function library.CreateNotification(self, args)
-		if type(self) == "table" and self ~= library then
-			args = self
-		end
-		args = args or {}
-		library.Notify(args.Title, args.Description, args.Time)
-	end
-
-	function library.MuteNotifications(muted)
-		notifyMuted = muted == true
-	end
-
-	function library:Clean(connection)
-		table.insert(library.connections, connection)
-		return connection
-	end
-
-	--// --------------------------------------------------------------- pages
-	local function buildPage(tabApi, name, flagPrefix, description)
-		local page = {
-			Name = name,
-			Tab = tabApi,
-			FlagPrefix = flagPrefix,
-			Toggles = {},
-			Sliders = {},
-			Dropdowns = {},
-			ColorPickers = {},
-			Buttons = {},
-			Pages = {},
-		}
-
-		local section = tabApi:CreateSection(name, "Left")
-		page.Section = section
-
-		if description and description ~= "" then
-			section:AddParagraph({ Title = fusionTitle(name), Content = tostring(description) })
-		end
-
-		--// hand built widgets (session cards, action grids) live in this frame
-		local container = Create("Frame", {
-			Size = UDim2.new(1, 0, 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundTransparency = 1,
-			LayoutOrder = 500,
-			Parent = section.GetHost(),
-		})
-		page.optionsContainer = container
-
-		local function makeHandle(element, kind, title)
-			local handle = {
-				Name = title,
-				Kind = kind,
-				Element = element,
-				Page = page,
-				connections = {},
-			}
-
-			function handle:Get()
-				if element and element.Get then
-					return element.Get()
-				end
-				return nil
-			end
-
-			function handle:Set(value)
-				if element and element.Set then
-					element.Set(value)
-				end
-			end
-
-			function handle:Destroy()
-				handle.Destroyed = true
-				for _, conn in ipairs(handle.connections) do
-					pcall(function()
-						conn:Disconnect()
-					end)
-				end
-				table.clear(handle.connections)
-			end
-
-			--// nested options keep monterey's chaining, they just render under
-			--// their parent in the same card
-			function handle:CreateToggle(args) return page:CreateToggle(args) end
-			function handle:CreateOptionToggle(args) return page:CreateOptionToggle(args) end
-			function handle:CreateSlider(args) return page:CreateSlider(args) end
-			function handle:CreateDropdown(args) return page:CreateDropdown(args) end
-			function handle:CreateColorPicker(args) return page:CreateColorPicker(args) end
-			function handle:CreateButton(args) return page:CreateButton(args) end
-			function handle:CreateTextbox(args) return page:CreateTextbox(args) end
-			function handle:CreateKeybind(args) return page:CreateKeybind(args) end
-			function handle:CreateCustomPage(args) return page:CreateCustomPage(args) end
-			function handle:CreateNotification(args) library.Notify(args and args.Title, args and args.Description, args and args.Time) end
-
-			return handle
-		end
-
-		function page:CreateToggle(args)
-			args = args or {}
-			local title = tostring(args.Name or "toggle")
-			local enabled = args.Enabled == true
-			local handle
-
-			local element = section:AddToggle({
-				Title = title,
-				Flag = flagPrefix .. title,
-				Default = enabled,
-				NoBindManager = args.NoBindManager == true,
-				Callback = function(state)
-					if handle then
-						handle.Enabled = state == true
-					end
-					if args.Callback then
-						task.spawn(args.Callback, state == true)
-					end
-				end,
-			})
-
-			handle = makeHandle(element, "toggle", title)
-			handle.Enabled = enabled
-			handle.ShortDescription = args.ShortDescription
-			handle.Options = {}
-
-			--// monterey fires the callback once when the default is on
-			function handle:Toggle(bool, unload)
-				local target = bool
-				if target == nil then
-					target = not handle.Enabled
-				end
-				target = target == true
-				if target == handle.Enabled then
-					return
-				end
-				handle.Enabled = target
-				if element and element.Set then
-					element.Set(target)
-				end
-				if args.Callback then
-					task.spawn(args.Callback, target, unload)
-				end
-			end
-
-			function handle:Set(bool)
-				handle:Toggle(bool)
-			end
-
-			function handle:Select(bool)
-				handle:Toggle(bool)
-			end
-
-			function handle:Get()
-				return handle.Enabled
-			end
-
-			if enabled and args.Callback then
-				task.spawn(args.Callback, true)
-			end
-
-			table.insert(page.Toggles, handle)
-			return handle
-		end
-
-		--// monterey's compact sub toggle, same element, flagged as an option
-		function page:CreateOptionToggle(args)
-			local handle = page:CreateToggle(args)
-			handle.IsOption = true
-			return handle
-		end
-
-		function page:CreateSlider(args)
-			args = args or {}
-			local title = tostring(args.Name or "slider")
-			local min = tonumber(args.Min) or 0
-			local max = tonumber(args.Max) or 100
-			local default = tonumber(args.Default) or min
-			local handle
-
-			local element = section:AddSlider({
-				Title = title,
-				Flag = flagPrefix .. title,
-				Min = min,
-				Max = max,
-				Default = default,
-				Decimals = tonumber(args.Decimals) or 0,
-				Suffix = args.Suffix or "",
-				Callback = function(value)
-					if handle then
-						handle.Value = value
-					end
-					if args.Callback then
-						task.spawn(args.Callback, value)
-					end
-				end,
-			})
-
-			handle = makeHandle(element, "slider", title)
-			handle.Value = element and element.Get and element.Get() or default
-			handle.Min = min
-			handle.Max = max
-
-			function handle:Set(value)
-				if element and element.Set then
-					element.Set(value)
-				end
-			end
-
-			if args.Callback then
-				task.spawn(args.Callback, handle.Value)
-			end
-
-			table.insert(page.Sliders, handle)
-			return handle
-		end
-
-		function page:CreateDropdown(args)
-			args = args or {}
-			local title = tostring(args.Name or "dropdown")
-			local items = {}
-			for _, item in ipairs(args.List or args.Items or {}) do
-				table.insert(items, tostring(item))
-			end
-			local default = tostring(args.Default or items[1] or "")
-			local handle
-
-			local element = section:AddDropdown({
-				Title = title,
-				Flag = flagPrefix .. title,
-				Items = items,
-				Default = default,
-				Callback = function(value)
-					if handle then
-						handle.Value = value
-					end
-					if args.Callback then
-						task.spawn(args.Callback, value)
-					end
-				end,
-			})
-
-			handle = makeHandle(element, "dropdown", title)
-			handle.Value = element and element.Get and element.Get() or default
-			handle.List = items
-
-			--// monterey grows dropdowns at runtime, the engine rebuilds its list
-			function handle:CreateOption(name)
-				local text = tostring(name)
-				if table.find(items, text) then
-					return text
-				end
-				table.insert(items, text)
-				if element and element.Refresh then
-					element.Refresh(items)
-				end
-				return text
-			end
-
-			handle.Add = handle.CreateOption
-
-			function handle:Refresh(list)
-				table.clear(items)
-				for _, item in ipairs(list or {}) do
-					table.insert(items, tostring(item))
-				end
-				if element and element.Refresh then
-					element.Refresh(items)
-				end
-			end
-
-			function handle:Set(value)
-				if element and element.Set then
-					element.Set(tostring(value))
-				end
-			end
-
-			if args.Callback and default ~= "" then
-				task.spawn(args.Callback, default)
-			end
-
-			table.insert(page.Dropdowns, handle)
-			return handle
-		end
-
-		function page:CreateColorPicker(args)
-			args = args or {}
-			local title = tostring(args.Name or "color")
-			local default = args.Default or theme.Accent
-			local handle
-
-			local element = section:AddColorPicker({
-				Title = title,
-				Flag = flagPrefix .. title,
-				Default = default,
-				Callback = function(color)
-					if handle then
-						handle.Value = color
-					end
-					if args.Callback then
-						task.spawn(args.Callback, color)
-					end
-				end,
-			})
-
-			handle = makeHandle(element, "colorpicker", title)
-			handle.Value = element and element.Get and element.Get() or default
-
-			if args.Callback then
-				task.spawn(args.Callback, handle.Value)
-			end
-
-			table.insert(page.ColorPickers, handle)
-			return handle
-		end
-
-		function page:CreateButton(args)
-			args = args or {}
-			local title = tostring(args.Name or args.Title or "button")
-
-			local element = section:AddButton({
-				Title = title,
-				Icon = args.Icon or fusionIcon(nil, title),
-				Callback = function()
-					if args.Callback then
-						task.spawn(args.Callback)
-					end
-				end,
-			})
-
-			local handle = makeHandle(element, "button", title)
-			table.insert(page.Buttons, handle)
-			return handle
-		end
-
-		function page:CreateTextbox(args)
-			args = args or {}
-			local title = tostring(args.Name or "text")
-
-			local element = section:AddInput({
-				Title = title,
-				Placeholder = args.Placeholder or args.ShortDescription or title,
-				Default = args.Default or "",
-				Callback = function(text)
-					if args.Callback then
-						task.spawn(args.Callback, text)
-					end
-				end,
-			})
-
-			return makeHandle(element, "textbox", title)
-		end
-
-		function page:CreateKeybind(args)
-			args = args or {}
-			local title = tostring(args.Name or "keybind")
-
-			local element = section:AddKeybind({
-				Title = title,
-				Flag = flagPrefix .. title,
-				Default = args.Default or args.Key,
-				Callback = function(key)
-					if args.Callback then
-						task.spawn(args.Callback, key)
-					end
-				end,
-			})
-
-			return makeHandle(element, "keybind", title)
-		end
-
-		function page:CreateNotification(args)
-			args = args or {}
-			library.Notify(args.Title, args.Description, args.Time)
-		end
-
-		--// monterey hides sub pages behind a button, we give them their own card
-		function page:CreateCustomPage(args)
-			args = args or {}
-			local subName = tostring(args.Name or "page")
-			local sub = buildPage(tabApi, subName, flagPrefix .. subName .. "/", args.ShortDescription)
-			table.insert(page.Pages, sub)
-			return sub
-		end
-
-		return page
-	end
-
-	--// -------------------------------------------------------------- window
-	local settingsBuilt = false
-
-	local function buildSettingsPage(windowapi)
-		if settingsBuilt then
-			return
-		end
-		settingsBuilt = true
-
-		local page = windowapi:CreateTab({ Name = "fusion", Icon = "monterey" })
-		local look = page.Section
-
-		local themeNames = {}
-		for name in pairs(ThemePresets) do
-			table.insert(themeNames, name)
-		end
-		table.sort(themeNames)
-
-		look:AddDropdown({
-			Title = "Theme",
-			Flag = "fusion/theme",
-			Items = themeNames,
-			Default = themeName,
-			Callback = function(name)
-				if window and window.SetTheme then
-					window:SetTheme(name)
-					themeName = name
-					library.Theme = name
-				end
-			end,
-		})
-
-		look:AddColorPicker({
-			Title = "Accent Color",
-			Flag = "fusion/accent",
-			Default = theme.Accent,
-			Callback = function(color)
-				if window and window.SetAccentColor then
-					window:SetAccentColor(color)
-				end
-			end,
-		})
-
-		look:AddSlider({
-			Title = "Glass",
-			Flag = "fusion/glass",
-			Min = 5,
-			Max = 78,
-			Default = math.round((opts.Transparency or 0.14) * 100),
-			Suffix = "%",
-			Callback = function(value)
-				if window and window.SetGlassTransparency then
-					window:SetGlassTransparency(value / 100)
-				end
-			end,
-		})
-
-		look:AddSlider({
-			Title = "Corner Radius",
-			Flag = "fusion/corner",
-			Min = 4,
-			Max = 22,
-			Default = opts.CornerRadius or 13,
-			Suffix = "px",
-			Callback = function(value)
-				if window and window.SetCornerRadius then
-					window:SetCornerRadius(value)
-				end
-			end,
-		})
-
-		look:AddSlider({
-			Title = "Interface Scale",
-			Flag = "fusion/scale",
-			Min = 70,
-			Max = 135,
-			Default = math.round((opts.UIScale or 1) * 100),
-			Suffix = "%",
-			Callback = function(value)
-				if window and window.SetUIScale then
-					window:SetUIScale(value / 100)
-				end
-			end,
-		})
-
-		look:AddToggle({
-			Title = "Watermark",
-			Flag = "fusion/watermark",
-			Default = opts.ShowWatermark ~= false,
-			Callback = function(state)
-				if window and window.SetWatermarkVisible then
-					window:SetWatermarkVisible(state)
-				end
-			end,
-		})
-
-		look:AddToggle({
-			Title = "Header Stats",
-			Flag = "fusion/stats",
-			Default = opts.ShowStatsInHeader ~= false,
-			Callback = function(state)
-				if window and window.SetStatsVisible then
-					window:SetStatsVisible(state)
-				end
-			end,
-		})
-
-		look:AddToggle({
-			Title = "Keybind Overlay",
-			Flag = "fusion/keybinds",
-			Default = opts.ShowKeybinds ~= false,
-			Callback = function(state)
-				if window and window.SetKeybindListVisible then
-					window:SetKeybindListVisible(state)
-				end
-			end,
-		})
-
-		look:AddKeybind({
-			Title = "Menu Toggle Key",
-			Flag = "fusion/togglekey",
-			Default = library.Bind,
-			Callback = function(key)
-				if typeof(key) ~= "EnumItem" then
-					return
-				end
-				library.Bind = key
-				if window and window.SetToggleKey then
-					window:SetToggleKey(key)
-				end
-			end,
-		})
-
-		--// saved flag sets live in MontereyFusion/Configs
-		if page.Tab and page.Tab.CreateConfigManager then
-			page.Tab:CreateConfigManager({ Name = "configs", Side = "Left" })
-		end
-
-		look:AddButton({
-			Title = "Unload",
-			Icon = "power",
-			Callback = function()
-				library:Destruct()
-			end,
-		})
-	end
-
-	function library:CreateWindow(title)
-		if window then
-			return library.windowapi
-		end
-
-		window = UILibrary.CreateWindow({
-			Title = title or library.Name,
-			LogoText = opts.LogoText or "M",
-			LogoImage = opts.LogoImage,
-			Subtitle = opts.Subtitle,
-			ToggleKey = library.Bind,
-			Theme = themeName,
-			Transparency = opts.Transparency or 0.14,
-			CornerRadius = opts.CornerRadius or 13,
-			UIScale = opts.UIScale or 1,
-			Size = opts.Size or Vector2.new(840, 545),
-			ShowStatsInHeader = opts.ShowStatsInHeader ~= false,
-			ShowWatermark = opts.ShowWatermark ~= false,
-			ShowWatermarkName = opts.ShowWatermarkName ~= false,
-			ShowKeybinds = opts.ShowKeybinds ~= false,
-			SkipIntro = opts.SkipIntro == true,
-		})
-
-		library.screenGui = window.GetScreenGui and window:GetScreenGui() or nil
-		library.Visible = true
-
-		local windowapi = {
-			Name = tostring(title or library.Name),
-			Tabs = {},
-			Sections = {},
-			Window = window,
-		}
-
-		--// monterey groups tabs into sidebar sections, this sidebar is flat, so
-		--// the group is kept as a record and tab order decides placement
-		function windowapi:CreateSection(args)
-			local record = {
-				Name = tostring((args and args.Name) or "section"),
-				Tabs = {},
-			}
-			table.insert(windowapi.Sections, record)
-			return record
-		end
-
-		function windowapi:CreateTab(args)
-			args = args or {}
-			local name = tostring(args.Name or "tab")
-			local tabApi = window:CreateTab(name, fusionIcon(args.Icon, name), true)
-			local page = buildPage(tabApi, name, name .. "/", args.ShortDescription)
-
-			if args.Section and type(args.Section) == "table" and args.Section.Tabs then
-				table.insert(args.Section.Tabs, page)
-			end
-
-			table.insert(windowapi.Tabs, page)
-
-			if args.Default == true and window.SelectTabByName then
-				window:SelectTabByName(name)
-			end
-
-			return page
-		end
-
-		function windowapi:Save()
-			library:SaveProfile(library.Profile)
-		end
-
-		function windowapi:Hide(bool)
-			library:Hide(bool)
-		end
-
-		function windowapi:CreateNotification(args)
-			args = args or {}
-			library.Notify(args.Title, args.Description, args.Time)
-		end
-
-		library.windowapi = windowapi
-
-		for _, payload in ipairs(notifyQueue) do
-			window:Notify(payload)
-		end
-		table.clear(notifyQueue)
-
-		return windowapi
-	end
-
-	--// monterey's Hide(bool) sets visibility, Hide(true) shows the window
-	function library.Hide(self, bool)
-		if type(self) == "boolean" then
-			bool = self
-		end
-		if not window then
-			return
-		end
-		local visible = bool
-		if visible == nil then
-			visible = not library.Visible
-		end
-		library.Visible = visible == true
-		if window.SetVisible then
-			window:SetVisible(library.Visible)
-		end
-	end
-
-	function library:SaveProfile(profile)
-		local name = tostring(profile or library.Profile or "default")
-		library.Profile = name
-		if not window or not window.SaveConfig then
-			return
-		end
-		local ok, err = pcall(function()
-			window:SaveConfig(name)
-		end)
-		if not ok then
-			library.Notify("monterey", "config save broke: " .. tostring(err))
-		end
-	end
-
-	function library:LoadProfile(profile)
-		local name = tostring(profile or library.Profile or "default")
-		library.Profile = name
-		if not window or not window.LoadConfig then
-			return false
-		end
-		local loaded = false
-		pcall(function()
-			loaded = window:LoadConfig(name) == true
-		end)
-		return loaded
-	end
-
-	function library:StartSaveLoop(profile)
-		--// the menu is complete at this point, so the settings card goes last
-		buildSettingsPage(library.windowapi)
-
-		if library.SaveLoopStarted then
-			return
-		end
-		library.SaveLoopStarted = true
-
-		task.spawn(function()
-			while library.Loaded do
-				task.wait(20)
-				if not library.Loaded then
-					break
-				end
-				pcall(function()
-					library:SaveProfile(profile or library.Profile)
-				end)
-			end
-		end)
-	end
-
-	function library:Destruct(self)
-		local target = self or library
-		if target ~= library and type(target) ~= "table" then
-			target = library
-		end
-
-		target.Loaded = false
-		pcall(function()
-			target.unload:Fire()
-		end)
-		pcall(function()
-			target:SaveProfile(target.Profile)
-		end)
-
-		for _, connection in ipairs(target.connections or {}) do
-			pcall(function()
-				connection:Disconnect()
-			end)
-		end
-		table.clear(target.connections or {})
-
-		if window then
-			local dying = window
-			window = nil
-			task.spawn(function()
-				pcall(function()
-					dying:Destroy()
-				end)
-			end)
-		end
-	end
-
-	library.DestructWindow = library.Destruct
-
-	function library:Toggle(bool)
-		library:Hide(bool)
-	end
-
-	return library
 end
 
 return UILibrary
