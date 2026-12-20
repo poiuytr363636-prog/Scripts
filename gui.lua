@@ -339,11 +339,11 @@ local ThemePresets = {
 	},
 	["Fusion Violet"] = {
 		WindowBg = Color3.fromRGB(9, 6, 17),
-		WindowGradA = Color3.fromRGB(26, 12, 51),
+		WindowGradA = Color3.fromRGB(34, 16, 66),
 		WindowGradB = Color3.fromRGB(6, 4, 12),
 		SidebarBg = Color3.fromRGB(7, 5, 14),
-		CardBg = Color3.fromRGB(17, 10, 32),
-		ElementBg = Color3.fromRGB(27, 16, 50),
+		CardBg = Color3.fromRGB(20, 12, 38),
+		ElementBg = Color3.fromRGB(30, 18, 56),
 		ElementHover = Color3.fromRGB(43, 26, 78),
 		Border = Color3.fromRGB(58, 22, 122),
 		BorderLight = Color3.fromRGB(155, 48, 232),
@@ -2942,8 +2942,8 @@ local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrok
 		Parent = windowBgLayer,
 	})
 	local glowSpecs = {
-		{ x = 0.12, y = 0.08, w = 520, h = 420, alpha = 0.85, speed = 0.7, phase = 0, primary = true },
-		{ x = 0.88, y = 0.92, w = 480, h = 380, alpha = 0.87, speed = 0.55, phase = 2.1, primary = false },
+		{ x = 0.12, y = 0.08, w = 520, h = 420, alpha = 0.62, speed = 0.7, phase = 0, primary = true },
+		{ x = 0.88, y = 0.92, w = 480, h = 380, alpha = 0.68, speed = 0.55, phase = 2.1, primary = false },
 	}
 	for _, gs in ipairs(glowSpecs) do
 		local gl = Create("ImageLabel", {
@@ -5185,6 +5185,47 @@ function UILibrary.CreateWindow(config)
 		ApplyWindowLayout(true)
 	end)
 
+	local function SpawnRipple(obj, worldPos)
+		if not obj or not obj.Parent then
+			return
+		end
+		local rel = worldPos - obj.AbsolutePosition
+		local span = math.max(obj.AbsoluteSize.X, obj.AbsoluteSize.Y) * 2.2 + 40
+		local rip = Create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(rel.X, rel.Y),
+			Size = UDim2.fromOffset(0, 0),
+			BackgroundColor3 = ActiveTheme.Accent,
+			BackgroundTransparency = 0.55,
+			BorderSizePixel = 0,
+			ZIndex = 8,
+			Parent = obj,
+		}, {
+			Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+		Tween(rip, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(span, span),
+			BackgroundTransparency = 1,
+		})
+		task.delay(0.5, function()
+			if rip.Parent then
+				rip:Destroy()
+			end
+		end)
+	end
+
+	local function AttachRipple(obj)
+		if not obj then
+			return
+		end
+		obj.ClipsDescendants = true
+		obj.InputBegan:Connect(function(inp)
+			if IsPointerDown(inp) then
+				SpawnRipple(obj, inp.Position)
+			end
+		end)
+	end
+
 	local function BeginWindowDrag(input)
 		if not IsPointerDown(input) then
 			return
@@ -5890,6 +5931,7 @@ function UILibrary.CreateWindow(config)
 		}
 		table.insert(tabs, tabRecord)
 
+		AttachRipple(TabButton)
 		TabButton.MouseEnter:Connect(function()
 			if activeTabName ~= tabName then
 				Tween(TabButton, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg, BackgroundTransparency = 0.55 })
@@ -6972,6 +7014,7 @@ function UILibrary.CreateWindow(config)
 
 				RebuildItems(itemsList)
 
+				AttachRipple(HeaderBtn)
 				HeaderBtn.MouseEnter:Connect(function()
 					Tween(HeaderBtn, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementHover, BackgroundTransparency = 0.2 })
 				end)
@@ -7255,6 +7298,7 @@ function UILibrary.CreateWindow(config)
 					end
 				end
 
+				AttachRipple(Row)
 				Row.MouseEnter:Connect(function()
 					Tween(Row, Easing.Fast, { BackgroundTransparency = 0.65 })
 					Tween(TitleLabel, Easing.Fast, { TextColor3 = StaticColors.TextPrimary, Position = UDim2.fromOffset(6, 0) })
@@ -7355,6 +7399,7 @@ function UILibrary.CreateWindow(config)
 					BtnStroke.Color = ActiveTheme.Border
 				end)
 
+				AttachRipple(Btn)
 				Btn.MouseEnter:Connect(function()
 					Tween(Btn, Easing.Fast, { BackgroundTransparency = 0.18, BackgroundColor3 = ActiveTheme.ElementHover })
 					Tween(Label, Easing.Fast, { TextColor3 = StaticColors.TextPrimary, Position = UDim2.fromOffset(labelBaseX + 2, 0) })
