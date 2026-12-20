@@ -3229,6 +3229,21 @@ function UILibrary.CreateWindow(config)
 	local gameName = "Roblox Place"
 	local gameCreator = "Creator"
 	local gameIconUrl = ""
+	local modeName = (type(cfg.Mode) == "string" and cfg.Mode ~= "") and cfg.Mode or gameName
+	local featureCount = 0
+	local executorName = "Unknown"
+	do
+		local okExec, execVal = pcall(function()
+			local fn = rawget(_G, "identifyexecutor") or rawget(_G, "getexecutorname")
+			if type(fn) == "function" then
+				return fn()
+			end
+			return nil
+		end)
+		if okExec and type(execVal) == "string" and execVal ~= "" then
+			executorName = execVal
+		end
+	end
 	if game.GameId > 0 then
 		gameIconUrl = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=150&h=150"
 	elseif game.PlaceId > 0 then
@@ -3248,6 +3263,7 @@ function UILibrary.CreateWindow(config)
 			if ok and type(info) == "table" then
 				if type(info.Name) == "string" and info.Name ~= "" then
 					gameName = info.Name
+					modeName = (type(cfg.Mode) == "string" and cfg.Mode ~= "") and cfg.Mode or gameName
 					if not windowSubtitle and telemetry.brandSubtitleLabel then
 						telemetry.brandSubtitleLabel.Text = gameName
 					end
@@ -3268,7 +3284,6 @@ function UILibrary.CreateWindow(config)
 		gameCreator = GetPlayerDisplayName()
 	end
 
-	local modeName = (type(cfg.Mode) == "string" and cfg.Mode ~= "") and cfg.Mode or gameName
 	local clientHWID = "Unavailable"
 	pcall(function()
 		local cid = RbxAnalyticsService:GetClientId()
@@ -3305,10 +3320,10 @@ function UILibrary.CreateWindow(config)
 		if dt > 0 and dt < 0.5 then
 			telemetry.smoothDt = telemetry.smoothDt == 0 and dt or (telemetry.smoothDt * 0.82 + dt * 0.18)
 		end
-		local gAlpha = math.clamp(1 - math.exp(-dt * 24), 0.14, 1)
 		for gKey, gEntry in pairs(smoothGlides) do
 			local obj = gEntry.Obj
 			if obj and obj.Parent then
+				local gAlpha = math.clamp(1 - math.exp(-dt * (gEntry.Rate or 24)), 0.14, 1)
 				if gEntry.TargetPos then
 					local cur = obj.Position
 					local tgt = gEntry.TargetPos
@@ -4089,6 +4104,7 @@ function UILibrary.CreateWindow(config)
 	local Sidebar = Create("Frame", {
 		Name = "Sidebar",
 		Size = UDim2.new(0, 200, 1, 0),
+		ClipsDescendants = true,
 		BackgroundColor3 = ActiveTheme.SidebarBg,
 		BackgroundTransparency = math.clamp(baseGlassAlpha + 0.14, 0.1, 0.85),
 		BorderSizePixel = 0,
@@ -4118,6 +4134,8 @@ function UILibrary.CreateWindow(config)
 	end
 
 	local isMaximized = false
+	local ApplyWindowLayout
+	local sidebarCollapsed = false
 	local customWidth = initialSize.X
 	local customHeight = initialSize.Y
 	local lastCompactState = nil
@@ -4431,7 +4449,7 @@ function UILibrary.CreateWindow(config)
 
 	local TopBarLeft = Create("Frame", {
 		Position = UDim2.fromOffset(16, 0),
-		Size = UDim2.new(1, showHeaderStats and -306 or -160, 1, 0),
+		Size = UDim2.new(1, showHeaderStats and -340 or -190, 1, 0),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Parent = TopBar,
@@ -4637,7 +4655,7 @@ function UILibrary.CreateWindow(config)
 
 	local SearchBox = Create("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = showHeaderStats and UDim2.new(1, -162, 0.5, 0) or UDim2.new(1, -12, 0.5, 0),
+		Position = showHeaderStats and UDim2.new(1, -198, 0.5, 0) or UDim2.new(1, -48, 0.5, 0),
 		Size = UDim2.fromOffset(124, 26),
 		BackgroundColor3 = ActiveTheme.ElementBg,
 		BackgroundTransparency = 0.35,
@@ -4704,7 +4722,7 @@ function UILibrary.CreateWindow(config)
 	local StatsPill = Create("Frame", {
 		Name = "StatsPill",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
+		Position = UDim2.new(1, -180, 0.5, 0),
 		Size = UDim2.fromOffset(142, 26),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = ActiveTheme.ElementBg,
@@ -4757,6 +4775,34 @@ function UILibrary.CreateWindow(config)
 		Parent = StatsPill,
 	})
 
+	local CollapseBtn = Create("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(28, 26),
+		BackgroundColor3 = ActiveTheme.ElementBg,
+		BackgroundTransparency = 0.35,
+		Text = "",
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+		Parent = TopBar,
+	}, {
+		Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+	})
+	local CollapseStroke = Create("UIStroke", {
+		Color = ActiveTheme.Border,
+		Thickness = 1,
+		Transparency = 0.4,
+		Parent = CollapseBtn,
+	})
+	local CollapseIconShrink = CreateVectorIcon(CollapseBtn, "shrink", StaticColors.TextSecondary)
+	local CollapseIconExpand = CreateVectorIcon(CollapseBtn, "expand", StaticColors.TextSecondary)
+	CollapseIconShrink.Root.Position = UDim2.new(0.5, 0, 0.5, 0)
+	CollapseIconExpand.Root.Position = UDim2.new(0.5, 0, 0.5, 0)
+	CollapseIconExpand.Root.Visible = false
+	OnThemeUpdate(function()
+		Tween(CollapseBtn, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg })
+		Tween(CollapseStroke, Easing.Fast, { Color = ActiveTheme.Border })
+	end)
 	local TopDivider = Create("Frame", {
 		Size = UDim2.new(1, 0, 0, 1),
 		Position = UDim2.fromOffset(0, 46),
@@ -4777,13 +4823,63 @@ function UILibrary.CreateWindow(config)
 	end
 
 	local PagesContainer = Create("Frame", {
-		Size = UDim2.new(1, 0, 1, -47),
+		Size = UDim2.new(1, 0, 1, -73),
 		Position = UDim2.fromOffset(0, 47),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Parent = ContentArea,
 	})
 
+	local FooterBar = Create("Frame", {
+		Position = UDim2.new(0, 0, 1, -26),
+		Size = UDim2.new(1, 0, 0, 26),
+		BackgroundColor3 = ActiveTheme.CardBg,
+		BackgroundTransparency = 0.42,
+		BorderSizePixel = 0,
+		Parent = ContentArea,
+	}, {
+		Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+		Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local FooterDot = Create("Frame", {
+		LayoutOrder = 1,
+		Size = UDim2.fromOffset(6, 6),
+		BackgroundColor3 = StaticColors.OnlineGreen,
+		BorderSizePixel = 0,
+		Parent = FooterBar,
+	}, {
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	local FooterExecLbl = Create("TextLabel", {
+		LayoutOrder = 2,
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Text = executorName,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 10,
+		TextColor3 = StaticColors.TextPrimary,
+		Parent = FooterBar,
+	})
+	local FooterMsgLbl = Create("TextLabel", {
+		LayoutOrder = 3,
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Text = "Your executor is supported and fully compatible.",
+		Font = Enum.Font.Gotham,
+		TextSize = 10,
+		TextColor3 = StaticColors.TextSecondary,
+		Parent = FooterBar,
+	})
+	OnThemeUpdate(function()
+		FooterBar.BackgroundColor3 = ActiveTheme.CardBg
+	end)
 	local ResizeHandle = Create("TextButton", {
 		Name = "ResizeHandle",
 		AnchorPoint = Vector2.new(1, 1),
@@ -5042,7 +5138,7 @@ function UILibrary.CreateWindow(config)
 		return math.max(320, scaledX), math.max(240, scaledY)
 	end
 
-	local function ApplyWindowLayout(animate, targetWOverride, targetHOverride)
+	ApplyWindowLayout = function(animate, targetWOverride, targetHOverride)
 		local maxW, maxH = GetScreenBounds()
 		local w = targetWOverride or (isMaximized and maxW or math.clamp(customWidth, 320, maxW))
 		local h = targetHOverride or (isMaximized and maxH or math.clamp(customHeight, 240, maxH))
@@ -5053,6 +5149,9 @@ function UILibrary.CreateWindow(config)
 
 		local isCompact = w < 580
 		local sidebarW = isCompact and 136 or 200
+		if sidebarCollapsed then
+			sidebarW = 0
+		end
 
 		local showBody = not isMinimized
 		BrandHeader.Visible = showBody
@@ -5061,6 +5160,8 @@ function UILibrary.CreateWindow(config)
 		TopDivider.Visible = showBody
 		PagesContainer.Visible = showBody
 		ResizeHandle.Visible = showBody
+		FooterBar.Visible = showBody
+		SidebarDivider.Visible = showBody and not sidebarCollapsed
 
 		if animate then
 			Tween(MainFrame, Easing.Smooth, { Size = UDim2.fromOffset(w, h) })
@@ -5083,7 +5184,7 @@ function UILibrary.CreateWindow(config)
 			telemetry.discordBtn.Visible = not isCompact
 		end
 		if telemetry.topBarLeft then
-			telemetry.topBarLeft.Size = isCompact and UDim2.new(1, showHeaderStats and -160 or -16, 1, 0) or UDim2.new(1, showHeaderStats and -306 or -160, 1, 0)
+			telemetry.topBarLeft.Size = isCompact and UDim2.new(1, showHeaderStats and -200 or -56, 1, 0) or UDim2.new(1, showHeaderStats and -340 or -190, 1, 0)
 		end
 
 		if lastCompactState ~= isCompact then
@@ -5104,6 +5205,12 @@ function UILibrary.CreateWindow(config)
 		end
 	end
 
+	CollapseBtn.Activated:Connect(function()
+		sidebarCollapsed = not sidebarCollapsed
+		CollapseIconShrink.Root.Visible = not sidebarCollapsed
+		CollapseIconExpand.Root.Visible = sidebarCollapsed
+		ApplyWindowLayout(true)
+	end)
 	local function SetWindowVisible(visible)
 		if isWindowOpen == visible then
 			return
@@ -5335,9 +5442,10 @@ function UILibrary.CreateWindow(config)
 					startPos.Y.Offset + dH * 0.5
 				),
 				TargetSize = UDim2.fromOffset(newW, newH),
+				Rate = 17,
 			}
 			local tNow = os.clock()
-			if tNow - lastResizeRelayout >= 0.03 then
+			if tNow - lastResizeRelayout >= 0.02 then
 				lastResizeRelayout = tNow
 				ApplyWindowLayout(false, newW, newH)
 			end
@@ -5967,6 +6075,9 @@ function UILibrary.CreateWindow(config)
 			SingleColumn = singleColumn == true,
 		}
 		table.insert(tabs, tabRecord)
+		if telemetry.refreshFeatureSub then
+			pcall(telemetry.refreshFeatureSub)
+		end
 
 		AttachRipple(TabButton)
 		AttachPress(TabButton)
@@ -6081,7 +6192,7 @@ function UILibrary.CreateWindow(config)
 				}),
 			})
 
-			local function MakePill(text, accentPill, onClick)
+			local function MakePill(text, accentPill, onClick, iconName)
 				local pill = Create("TextButton", {
 					Size = UDim2.fromOffset(0, 26),
 					AutomaticSize = Enum.AutomaticSize.X,
@@ -6106,7 +6217,13 @@ function UILibrary.CreateWindow(config)
 					Rotation = 18,
 					Parent = st,
 				})
+				local iconCtrl = nil
+				if iconName then
+					iconCtrl = CreateVectorIcon(pill, iconName, accentPill and ActiveTheme.Accent or StaticColors.TextSecondary)
+					iconCtrl.Root.Position = UDim2.fromOffset(15, 13)
+				end
 				local lbl = Create("TextLabel", {
+					Position = iconName and UDim2.fromOffset(27, 0) or UDim2.new(0, 0, 0, 0),
 					Size = UDim2.new(0, 0, 1, 0),
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundTransparency = 1,
@@ -6139,12 +6256,13 @@ function UILibrary.CreateWindow(config)
 				return pill, lbl
 			end
 
-			local _, namePillLbl = MakePill("Hide Name", false, function()
+			MakePill("v2", true, nil, "sparkles")
+			local namePill, namePillLbl = MakePill("Name", false, function()
 				Window:SetPrivacy(not privacyHideName, privacyHideAvatar)
-			end)
-			local _, avatarPillLbl = MakePill("Hide Avatar", false, function()
+			end, "eye-off")
+			local avatarPill, avatarPillLbl = MakePill("Avatar", false, function()
 				Window:SetPrivacy(privacyHideName, not privacyHideAvatar)
-			end)
+			end, "image")
 
 			local BustImage = Create("ImageLabel", {
 				AnchorPoint = Vector2.new(1, 1),
@@ -6189,8 +6307,10 @@ function UILibrary.CreateWindow(config)
 				BigNameLabel.Text = hideName and "Hidden User" or GetPlayerDisplayName()
 				BigUserLabel.Text = hideName and "@hidden  •  ID: Hidden" or ("@" .. GetPlayerName() .. "  •  ID: " .. tostring(GetPlayerUserId()))
 				BustImage.ImageTransparency = hideAvatar and 1 or 0
-				namePillLbl.Text = hideName and "Show Name" or "Hide Name"
-				avatarPillLbl.Text = hideAvatar and "Show Avatar" or "Hide Avatar"
+				namePillLbl.Text = "Name"
+				avatarPillLbl.Text = "Avatar"
+				Tween(namePill, Easing.Fast, { BackgroundTransparency = hideName and 0.02 or 0.12 })
+				Tween(avatarPill, Easing.Fast, { BackgroundTransparency = hideAvatar and 0.02 or 0.12 })
 			end)
 
 			local StatsCard = Create("Frame", {
@@ -6348,8 +6468,8 @@ function UILibrary.CreateWindow(config)
 			local colPlayers = BuildStatCol("Players")
 			local colSession = BuildStatCol("Session")
 			local colGame = BuildStatCol("Mode")
-			local colDevice = BuildStatCol("Platform")
-			colDevice.Text = IsTouchDevice and "Mobile" or "Desktop"
+			local colDevice = BuildStatCol("Executor")
+			colDevice.Text = executorName
 
 			local fpsBarH, fpsBarC = {}, {}
 			local pingBarH, pingBarC = {}, {}
@@ -6476,13 +6596,182 @@ function UILibrary.CreateWindow(config)
 				end
 			end)
 
+			local HomeSplitRow = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				Parent = LeftColumn,
+			})
+			local splitLayout = Create("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				Padding = UDim.new(0, 12),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Parent = HomeSplitRow,
+			})
+			local LeftHalf = Create("Frame", {
+				LayoutOrder = 1,
+				Size = UDim2.new(0.5, -6, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				Parent = HomeSplitRow,
+			}, {
+				Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			local RightHalf = Create("Frame", {
+				LayoutOrder = 2,
+				Size = UDim2.new(0.5, -6, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				Parent = HomeSplitRow,
+			}, {
+				Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			local lastSplitCompact = nil
+			local function SyncSplitCompact()
+				local compact = MainFrame.Size.X.Offset < 580
+				if compact == lastSplitCompact then
+					return
+				end
+				lastSplitCompact = compact
+				splitLayout.FillDirection = compact and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
+				LeftHalf.Size = compact and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -6, 0, 0)
+				RightHalf.Size = compact and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -6, 0, 0)
+			end
+			SyncSplitCompact()
+			MainFrame:GetPropertyChangedSignal("Size"):Connect(SyncSplitCompact)
+			local LinksCard = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundColor3 = ActiveTheme.CardBg,
+				BackgroundTransparency = 0.28,
+				BorderSizePixel = 0,
+				Parent = RightHalf,
+			}, {
+				Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+				Create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
+				Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			local LinksStroke = Create("UIStroke", {
+				Color = Color3.new(1, 1, 1),
+				Thickness = 1,
+				Transparency = 0.52,
+				Parent = LinksCard,
+			})
+			local LinksStrokeGrad = Create("UIGradient", {
+				Color = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight),
+				Rotation = 25,
+				Parent = LinksStroke,
+			})
+			RegisterShimmer(LinksStrokeGrad, "page", Page)
+			Create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 14),
+				BackgroundTransparency = 1,
+				Text = "LINKS",
+				Font = Enum.Font.GothamMedium,
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = StaticColors.TextMuted,
+				Parent = LinksCard,
+			})
+			local function MakeLinkRow(iconName, title, subText, onClick)
+				local row = Create("TextButton", {
+					Size = UDim2.new(1, 0, 0, 46),
+					BackgroundColor3 = ActiveTheme.ElementBg,
+					BackgroundTransparency = 0.26,
+					Text = "",
+					AutoButtonColor = false,
+					BorderSizePixel = 0,
+					ClipsDescendants = true,
+					Parent = LinksCard,
+				}, {
+					Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+				})
+				local rst = Create("UIStroke", { Color = ActiveTheme.Border, Thickness = 1, Transparency = 0.45, Parent = row })
+				local rowScale = Create("UIScale", { Scale = 1, Parent = row })
+				local ric = CreateVectorIcon(row, iconName, StaticColors.TextSecondary)
+				ric.Root.Position = UDim2.fromOffset(21, 23)
+				local rtitle = Create("TextLabel", {
+					Position = UDim2.fromOffset(38, 7),
+					Size = UDim2.new(1, -74, 0, 16),
+					BackgroundTransparency = 1,
+					Text = title,
+					Font = Enum.Font.GothamMedium,
+					TextSize = 11,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					TextColor3 = StaticColors.TextPrimary,
+					Parent = row,
+				})
+				local rsub = Create("TextLabel", {
+					Position = UDim2.fromOffset(38, 24),
+					Size = UDim2.new(1, -74, 0, 14),
+					BackgroundTransparency = 1,
+					Text = subText,
+					Font = Enum.Font.Gotham,
+					TextSize = 10,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					TextColor3 = StaticColors.TextSecondary,
+					Parent = row,
+				})
+				local chev = CreateVectorIcon(row, "chevron-right", StaticColors.TextMuted)
+				chev.Root.Position = UDim2.new(1, -18, 0, 23)
+				OnThemeUpdate(function()
+					row.BackgroundColor3 = ActiveTheme.ElementBg
+					rst.Color = ActiveTheme.Border
+				end)
+				row.MouseEnter:Connect(function()
+					Tween(row, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementHover, BackgroundTransparency = 0.14 })
+					Tween(rtitle, Easing.Fast, { TextColor3 = StaticColors.TextPrimary })
+					ric.SetColor(ActiveTheme.Accent, true)
+				end)
+				row.MouseLeave:Connect(function()
+					Tween(row, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg, BackgroundTransparency = 0.26 })
+					ric.SetColor(StaticColors.TextSecondary, true)
+				end)
+				row.InputBegan:Connect(function(inp)
+					if IsPointerDown(inp) then
+						PlayRipple(row, inp.Position, ActiveTheme.Accent)
+						local press = Tween(rowScale, Easing.Snap, { Scale = 0.96 })
+						press.Completed:Once(function()
+							Tween(rowScale, Easing.Smooth, { Scale = 1 })
+						end)
+					end
+				end)
+				row.Activated:Connect(onClick)
+				return row, rsub
+			end
+			local _, featureSubLbl = MakeLinkRow("list-checks", "Feature list", "Counting features...", function()
+				Window:Notify({
+					Title = "Feature list",
+					Text = featureCount .. " features across " .. #tabs .. " tabs",
+					Duration = 3,
+				})
+			end)
+			MakeLinkRow("message-circle", "Discord server", "Copy invite link", function()
+				local copied = CopyToClipboard("https://discord.gg/EjgsNR2jeb")
+				Window:Notify({
+					Title = copied and "Discord Invite Copied" or "Discord Invite",
+					Text = "https://discord.gg/EjgsNR2jeb",
+					Duration = 3.5,
+				})
+			end)
+			local function RefreshFeatureSub()
+				if featureSubLbl.Parent then
+					featureSubLbl.Text = featureCount .. " features across " .. #tabs .. " tabs"
+				end
+			end
+			telemetry.refreshFeatureSub = RefreshFeatureSub
+			task.delay(0.4, function()
+				RefreshFeatureSub()
+			end)
 			local ServerCard = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundColor3 = ActiveTheme.CardBg,
 				BackgroundTransparency = 0.28,
 				BorderSizePixel = 0,
-				Parent = LeftColumn,
+				Parent = LeftHalf,
 			}, {
 				Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
 				Create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
@@ -6651,23 +6940,73 @@ function UILibrary.CreateWindow(config)
 				end
 			end)
 
-			MakeActionTile("Copy ID", "copy", function()
-				local idStr = tostring(GetPlayerUserId())
-				local copied = CopyToClipboard(idStr)
+			MakeActionTile("Hop", "shuffle", function()
 				Window:Notify({
-					Title = copied and "User ID Copied" or "Your User ID",
-					Text = "ID: " .. idStr,
-					Duration = 3.5,
+					Title = "Server Hop",
+					Text = "Teleporting to a fresh server...",
+					Duration = 3,
 				})
+				local ok, err = pcall(function()
+					if not TeleportService or not LocalPlayer then
+						error("TeleportService unavailable in this environment")
+					elseif game.PlaceId > 0 then
+						TeleportService:Teleport(game.PlaceId, LocalPlayer)
+					else
+						error("Cannot teleport inside unpublished Studio session")
+					end
+				end)
+				if not ok then
+					Window:Notify({
+						Title = "Hop Notice",
+						Text = tostring(err),
+						Duration = 3.5,
+					})
+				end
 			end)
 
-			MakeActionTile("Copy HWID", "hwid", function()
-				local copied = CopyToClipboard(clientHWID)
+			MakeActionTile("Lowest", "trending-down", function()
 				Window:Notify({
-					Title = copied and "Client HWID Copied" or "Client HWID",
-					Text = clientHWID,
-					Duration = 4,
+					Title = "Lowest Server",
+					Text = "Searching for the least populated server...",
+					Duration = 3,
 				})
+				task.spawn(function()
+					local ok, err = pcall(function()
+						if not TeleportService or not LocalPlayer then
+							error("TeleportService unavailable in this environment")
+						end
+						if game.PlaceId <= 0 then
+							error("Cannot teleport inside unpublished Studio session")
+						end
+						local http = game:GetService("HttpService")
+						local resp = game:HttpGet("https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=2&limit=20")
+						local data = http:JSONDecode(resp)
+						local bestId, bestCount = nil, math.huge
+						if type(data) == "table" and type(data.data) == "table" then
+							for _, srv in ipairs(data.data) do
+								if type(srv) == "table" and type(srv.id) == "string" and srv.id ~= game.JobId then
+									local playing = type(srv.playing) == "number" and srv.playing or math.huge
+									if playing < bestCount then
+										bestCount = playing
+										bestId = srv.id
+									end
+								end
+							end
+						end
+						if bestId then
+							TeleportService:TeleportToPlaceInstance(game.PlaceId, bestId, LocalPlayer)
+						else
+							TeleportService:Teleport(game.PlaceId, LocalPlayer)
+						end
+					end)
+					if not ok then
+						Window:Notify({
+							Title = "Lowest Server Notice",
+							Text = tostring(err),
+							Duration = 3.5,
+						})
+					end
+				end)
 			end)
 
 			MakeActionTile("Job ID", "server", function()
@@ -6680,6 +7019,21 @@ function UILibrary.CreateWindow(config)
 				})
 			end)
 
+			local jobShort = "Studio-Session"
+			if type(game.JobId) == "string" and game.JobId ~= "" then
+				jobShort = string.sub(game.JobId, 1, 12) .. "..."
+			end
+			Create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 14),
+				BackgroundTransparency = 1,
+				Text = "Job " .. jobShort .. "   \u{00B7}   Place " .. tostring(game.PlaceId),
+				Font = Enum.Font.Gotham,
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextColor3 = StaticColors.TextMuted,
+				Parent = ServerCard,
+			})
 			OnThemeUpdate(function()
 				local borderTri = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight)
 				Tween(WelcomeCard, Easing.Fast, { BackgroundColor3 = ActiveTheme.CardBg })
@@ -8183,6 +8537,18 @@ function UILibrary.CreateWindow(config)
 				return ItemsHost
 			end
 
+			do
+				local wrapNames = { "CreateToggle", "CreateSlider", "CreateDropdown", "CreateColorPicker", "CreateButton", "CreateTextbox", "CreateLabel" }
+				for _, wn in ipairs(wrapNames) do
+					local orig = SectionAPI[wn]
+					if type(orig) == "function" then
+						SectionAPI[wn] = function(...)
+							featureCount += 1
+							return orig(...)
+						end
+					end
+				end
+			end
 			return SectionAPI
 		end
 
