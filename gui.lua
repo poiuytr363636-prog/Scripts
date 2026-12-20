@@ -2988,7 +2988,7 @@ function UILibrary.CreateWindow(config)
 	local windowSubtitle = cfg.Subtitle
 	local logoText = cfg.LogoText or "N"
 	local toggleKey = cfg.ToggleKey or Enum.KeyCode.RightShift
-	local initialThemeName = cfg.Theme and ThemePresets[cfg.Theme] and cfg.Theme or "Nulls Red & White"
+	local initialThemeName = cfg.Theme and ThemePresets[cfg.Theme] and cfg.Theme or "Fusion Violet"
 	local baseGlassAlpha = math.clamp(cfg.Transparency or 0.12, 0.05, 0.78)
 	local baseCornerRadius = math.clamp(cfg.CornerRadius or 12, 4, 22)
 	local userUIScale = math.clamp(cfg.UIScale or 1, 0.7, 1.35)
@@ -4815,7 +4815,7 @@ function UILibrary.CreateWindow(config)
 		local lastWmPing = -1
 
 		while alive do
-			task.wait(0.10)
+			task.wait(0.5) --// cadence: FPS/ping text and dashboard redraw twice per second
 			if not alive then
 				break
 			end
