@@ -41,7 +41,7 @@ local function setGlobalScale(newScale)
 end
 
 local function getGlobalScale()
-	return globalEnv.NeverloseCurrentScale or 1.25
+	return globalEnv.NeverloseCurrentScale or 1
 end
 
 for _, child in ipairs(Lighting:GetChildren()) do
@@ -1664,7 +1664,7 @@ local function createWatermark(options)
 
 	local Background = Instance.new("Frame")
 	Background.Name = "Background"
-	Background.Size = UDim2.new(0, 415, 0, 36)
+	Background.Size = UDim2.new(0, 415, 0, 26)
 	Background.AnchorPoint = Vector2.new(1, 0)
 	Background.Position = UDim2.new(1, 65, 0, 10)
 	Background.BackgroundTransparency = 1
@@ -1675,7 +1675,7 @@ local function createWatermark(options)
 	local Shadow = Instance.new("ImageLabel")
 	Shadow.Name = "Shadow"
 	Shadow.BackgroundTransparency = 1
-	Shadow.Size = UDim2.new(1, 15, 0, 36)
+	Shadow.Size = UDim2.new(1, 15, 0, 26)
 	Shadow.Position = UDim2.new(0, -100, 0, 0)
 	Shadow.Image = shadowImageWM
 	Shadow.ImageTransparency = 1
@@ -1698,7 +1698,7 @@ local function createWatermark(options)
 	MonetFill.Parent = Shadow
 
 	local MonetFillCorner = Instance.new("UICorner")
-	MonetFillCorner.CornerRadius = UDim.new(0, 8)
+	MonetFillCorner.CornerRadius = UDim.new(0, 7)
 	MonetFillCorner.Parent = MonetFill
 
 	local MonetStroke = Instance.new("UIStroke")
@@ -1713,7 +1713,7 @@ local function createWatermark(options)
 
 	local AvatarBackground = Instance.new("Frame")
 	AvatarBackground.Name = "AvatarBackground"
-	AvatarBackground.Size = UDim2.new(0, 26, 0, 26)
+	AvatarBackground.Size = UDim2.new(0, 20, 0, 20)
 	AvatarBackground.AnchorPoint = Vector2.new(1, 0.5)
 	AvatarBackground.Position = UDim2.new(1, -13, 0.5, 0)
 	AvatarBackground.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
@@ -1748,7 +1748,7 @@ local function createWatermark(options)
 
 	local LogoImage = Instance.new("ImageLabel")
 	LogoImage.Name = "LogoImage"
-	LogoImage.Size = UDim2.new(0, 18, 0, 18)
+	LogoImage.Size = UDim2.new(0, 15, 0, 15)
 	LogoImage.AnchorPoint = Vector2.new(0, 0.5)
 	LogoImage.Position = UDim2.new(0, 19, 0.5, 0)
 	LogoImage.BackgroundTransparency = 1
@@ -1759,7 +1759,7 @@ local function createWatermark(options)
 
 	local StatsIcon = Instance.new("ImageLabel")
 	StatsIcon.Name = "StatsIcon"
-	StatsIcon.Size = UDim2.new(0, 16, 0, 16)
+	StatsIcon.Size = UDim2.new(0, 13, 0, 13)
 	StatsIcon.AnchorPoint = Vector2.new(0, 0.5)
 	StatsIcon.Position = UDim2.new(0, 44, 0.5, 0)
 	StatsIcon.BackgroundTransparency = 1
@@ -1771,13 +1771,13 @@ local function createWatermark(options)
 
 	local StatsText = Instance.new("TextLabel")
 	StatsText.Name = "StatsText"
-	StatsText.Size = UDim2.new(0, 200, 0, 20)
+	StatsText.Size = UDim2.new(0, 200, 0, 16)
 	StatsText.AnchorPoint = Vector2.new(0, 0.5)
 	StatsText.Position = UDim2.new(0, 66, 0.5, 0)
 	StatsText.BackgroundTransparency = 1
 	StatsText.Text = "244 FPS 127 (1%L)"
 	StatsText.TextColor3 = THEME.TextPrimary
-	StatsText.TextSize = 13
+	StatsText.TextSize = 12
 	StatsText.FontFace = FONT_MUSEO_500
 	StatsText.TextXAlignment = Enum.TextXAlignment.Left
 	StatsText.ZIndex = 4
@@ -1785,7 +1785,7 @@ local function createWatermark(options)
 
 	local UserIcon = Instance.new("ImageLabel")
 	UserIcon.Name = "UserIcon"
-	UserIcon.Size = UDim2.new(0, 14, 0, 14)
+	UserIcon.Size = UDim2.new(0, 12, 0, 12)
 	UserIcon.AnchorPoint = Vector2.new(0, 0.5)
 	UserIcon.Position = UDim2.new(0, 180, 0.5, 0)
 	UserIcon.BackgroundTransparency = 1
@@ -1797,13 +1797,13 @@ local function createWatermark(options)
 
 	local UserText = Instance.new("TextLabel")
 	UserText.Name = "UserText"
-	UserText.Size = UDim2.new(0, 200, 0, 20)
+	UserText.Size = UDim2.new(0, 200, 0, 16)
 	UserText.AnchorPoint = Vector2.new(0, 0.5)
 	UserText.Position = UDim2.new(0, 200, 0.5, 0)
 	UserText.BackgroundTransparency = 1
 	UserText.Text = options.CustomText or (Players.LocalPlayer and Players.LocalPlayer.Name or "Player")
 	UserText.TextColor3 = THEME.TextPrimary
-	UserText.TextSize = 13
+	UserText.TextSize = 12
 	UserText.FontFace = FONT_MUSEO_500
 	UserText.TextXAlignment = Enum.TextXAlignment.Left
 	UserText.ZIndex = 4
@@ -1811,7 +1811,7 @@ local function createWatermark(options)
 
 	local TimeIcon = Instance.new("ImageLabel")
 	TimeIcon.Name = "TimeIcon"
-	TimeIcon.Size = UDim2.new(0, 14, 0, 14)
+	TimeIcon.Size = UDim2.new(0, 12, 0, 12)
 	TimeIcon.AnchorPoint = Vector2.new(0, 0.5)
 	TimeIcon.Position = UDim2.new(0, 295, 0.5, 0)
 	TimeIcon.BackgroundTransparency = 1
@@ -1823,13 +1823,13 @@ local function createWatermark(options)
 
 	local TimeText = Instance.new("TextLabel")
 	TimeText.Name = "TimeText"
-	TimeText.Size = UDim2.new(0, 100, 0, 20)
+	TimeText.Size = UDim2.new(0, 100, 0, 16)
 	TimeText.AnchorPoint = Vector2.new(0, 0.5)
 	TimeText.Position = UDim2.new(0, 315, 0.5, 0)
 	TimeText.BackgroundTransparency = 1
 	TimeText.Text = os.date("%H:%M")
 	TimeText.TextColor3 = THEME.TextPrimary
-	TimeText.TextSize = 13
+	TimeText.TextSize = 12
 	TimeText.FontFace = FONT_MUSEO_500
 	TimeText.TextXAlignment = Enum.TextXAlignment.Left
 	TimeText.ZIndex = 4
@@ -1877,7 +1877,7 @@ local function createWatermark(options)
 			TimeText.Position = UDim2.new(0, currentX, 0.5, 0)
 			currentX = currentX + TimeText.TextBounds.X
 
-			local targetSize = UDim2.new(0, currentX + 45, 0, 36)
+			local targetSize = UDim2.new(0, currentX + 45, 0, 26)
 			if Background.Size ~= targetSize then
 				local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 				TweenService:Create(Background, tweenInfo, { Size = targetSize }):Play()
@@ -4460,7 +4460,7 @@ local function openDropdown(sourceButton, sourceLabel, optionsList, isMulti, onS
 		optBtn.Parent = innerContainer
 		optBtn.LayoutOrder = i
 		optBtn.Size = UDim2.new(1, 0, 0, ITEM_H)
-		optBtn.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+		optBtn.BackgroundColor3 = THEME.RowHover
 		optBtn.BackgroundTransparency = 1
 		optBtn.BorderSizePixel = 0
 		optBtn.Text = ""
@@ -5918,6 +5918,20 @@ function Neverlose:CreateWindow(config)
 		elseif syn and syn.protect_gui then parentTarget = CoreGui end
 	end)
 
+	pcall(function()
+		if globalEnv.NeverloseWindowGui and globalEnv.NeverloseWindowGui.Parent then
+			globalEnv.NeverloseWindowGui:Destroy()
+		end
+	end)
+	globalEnv.NeverloseWindowGui = nil
+	for _, guiContainer in ipairs({ parentTarget, CoreGui }) do
+		for _, guiChild in ipairs(guiContainer:GetChildren()) do
+			if guiChild:IsA("ScreenGui") and guiChild:FindFirstChild("NeverloseModalUnlocker") then
+			pcall(function() guiChild:Destroy() end)
+		end
+	end
+	end
+
 	local ScreenGui = Instance.new("ScreenGui")
 	ScreenGui.Name = GUI_NAME
 	ScreenGui.ResetOnSpawn = false
@@ -5929,6 +5943,11 @@ function Neverlose:CreateWindow(config)
 	ModalUnlocker.Visible = true
 	ModalUnlocker.Modal = true
 	ModalUnlocker.Parent = ScreenGui
+
+	globalEnv.NeverloseWindowGui = ScreenGui
+	addCleanup(function()
+		pcall(function() ScreenGui:Destroy() end)
+	end)
 
 	ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	ScreenGui.DisplayOrder = 2147483647
@@ -5980,7 +5999,7 @@ function Neverlose:CreateWindow(config)
 	MainShadow.Parent = MainFrame
 
 	local isMobileDevice = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
-	local GLOBAL_DEFAULT_SCALE = isMobileDevice and "Auto" or "125%"
+	local GLOBAL_DEFAULT_SCALE = isMobileDevice and "Auto" or "100%"
 
 	local MainScale = Instance.new("UIScale")
 	MainScale.Name = "MainScale"
@@ -6125,13 +6144,25 @@ function Neverlose:CreateWindow(config)
 		SubtitleLabel.BackgroundTransparency = 1
 		SubtitleLabel.FontFace = FONT_MUSEO_600
 		SubtitleLabel.Text = windowSubtitle
-		SubtitleLabel.TextColor3 = Color3.fromRGB(67, 73, 81)
+		SubtitleLabel.TextColor3 = THEME.TextMuted
 		SubtitleLabel.TextSize = 12.5
 		SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 		SubtitleLabel.TextYAlignment = Enum.TextYAlignment.Center
 		SubtitleLabel.ClipsDescendants = true
 		SubtitleLabel.ZIndex = 4
 		SubtitleLabel.Parent = TextHolder
+
+		local function fitHeaderText(label, baseSize, weight)
+			label.TextSize = baseSize
+			label.TextTruncate = Enum.TextTruncate.AtEnd
+			local bounds = TextService:GetTextSize(label.Text, baseSize, weight, Vector2.new(10000, baseSize + 6))
+			local maxW = SIDEBAR_WIDTH - 80
+			if bounds.X > maxW then
+				label.TextSize = math.max(10, math.floor(baseSize * maxW / bounds.X))
+			end
+		end
+		fitHeaderText(TitleLabel, 16, Enum.Font.GothamBold)
+		fitHeaderText(SubtitleLabel, 12.5, Enum.Font.GothamMedium)
 	end
 
 	local TopLine = Instance.new("Frame")
@@ -7959,7 +7990,7 @@ function Neverlose:CreateWindow(config)
 	MenuHeaderAvatarFrame.Parent = MenuHeader
 	MenuHeaderAvatarFrame.Size = UDim2.new(0, 40, 0, 40)
 	MenuHeaderAvatarFrame.Position = UDim2.new(0, 0, 0.5, -20)
-	MenuHeaderAvatarFrame.BackgroundColor3 = Color3.fromRGB(15, 23, 36)
+	MenuHeaderAvatarFrame.BackgroundColor3 = THEME.PresetCardBg
 	MenuHeaderAvatarFrame.BorderSizePixel = 0
 	MenuHeaderAvatarFrame.ClipsDescendants = true
 	MenuHeaderAvatarFrame.ZIndex = 22
@@ -8105,18 +8136,15 @@ function Neverlose:CreateWindow(config)
 		if rowType == "style" then
 			title.Size = UDim2.new(1, -80, 1, 0)
 
-			local gear = Instance.new("TextLabel")
+			local gear = Instance.new("ImageLabel")
 			gear.Parent = row
 			gear.BackgroundTransparency = 1
 			gear.AnchorPoint = Vector2.new(1, 0.5)
 			gear.Size = UDim2.new(0, 14, 0, 14)
 			gear.Position = UDim2.new(1, -30, 0.5, 0)
-			gear.FontFace = FONT_MUSEO_700
-			gear.Text = "⚙"
-			gear.TextColor3 = THEME.TextSecondary
-			gear.TextSize = 13
-			gear.TextXAlignment = Enum.TextXAlignment.Center
-			gear.TextYAlignment = Enum.TextYAlignment.Center
+			gear.Image = "rbxassetid://80758916183665"
+			gear.ImageColor3 = THEME.TextSecondary
+			gear.ScaleType = Enum.ScaleType.Fit
 			gear.ZIndex = 23
 
 			local swatch = Instance.new("Frame")
@@ -8130,7 +8158,7 @@ function Neverlose:CreateWindow(config)
 			swatch.ZIndex = 23
 
 			local swatchCorner = Instance.new("UICorner")
-			swatchCorner.CornerRadius = UDim.new(0, 4)
+			swatchCorner.CornerRadius = UDim.new(1, 0)
 			swatchCorner.Parent = swatch
 
 			registerAccentRefresher(function()
@@ -8253,7 +8281,7 @@ function Neverlose:CreateWindow(config)
 		optBtn.Parent = scaleContent
 		optBtn.LayoutOrder = i
 		optBtn.Size = UDim2.new(1, 0, 0, SCALE_ITEM_H)
-		optBtn.BackgroundColor3 = Color3.fromRGB(24, 25, 36)
+		optBtn.BackgroundColor3 = THEME.RowHover
 		optBtn.BackgroundTransparency = 1
 		optBtn.BorderSizePixel = 0
 		optBtn.Text = ""
