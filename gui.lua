@@ -4892,7 +4892,10 @@ function UILibrary.CreateWindow(config)
 		telemetryPayload.gameName = gameName
 		telemetryPayload.gameIconUrl = gameIconUrl
 		for _, fn in ipairs(telemetryListeners) do
-			fn(telemetryPayload)
+			local okFn, fnErr = pcall(fn, telemetryPayload)
+			if not okFn then
+				warn("[Project Monterey] telemetry listener error: " .. tostring(fnErr))
+			end
 		end
 	end
 
@@ -4914,90 +4917,95 @@ function UILibrary.CreateWindow(config)
 				break
 			end
 
-			local now = os.clock()
-			local dt = math.max(0.03, now - telemetry.lastSampleTime)
-			local instFps = math.max(1, math.round(telemetry.frameCount / dt))
-			currentFPS = instFps
-			telemetry.frameCount = 0
-			telemetry.lastSampleTime = now
+			local okTick, tickErr = pcall(function()
+				local now = os.clock()
+				local dt = math.max(0.03, now - telemetry.lastSampleTime)
+				local instFps = math.max(1, math.round(telemetry.frameCount / dt))
+				currentFPS = instFps
+				telemetry.frameCount = 0
+				telemetry.lastSampleTime = now
 
-			if not pingStatItem then
-				pcall(function()
-					local net = Stats:FindFirstChild("Network")
-					local items = net and net:FindFirstChild("ServerStatsItem")
-					pingStatItem = items and items:FindFirstChild("Data Ping")
-				end)
-			end
-			local rawPing = nil
-			if pingStatItem then
-				local ok, val = pcall(pingStatItem.GetValue, pingStatItem)
-				if ok and type(val) == "number" then
-					rawPing = val
+				if not pingStatItem then
+					pcall(function()
+						local net = Stats:FindFirstChild("Network")
+						local items = net and net:FindFirstChild("ServerStatsItem")
+						pingStatItem = items and items:FindFirstChild("Data Ping")
+					end)
 				end
-			end
-			if rawPing ~= nil then
-				currentPing = math.max(0, math.round(rawPing))
-			else
-				currentPing = LocalPlayer and math.max(0, math.round(LocalPlayer:GetNetworkPing() * 1000)) or 0
-			end
-
-			if currentFPS < telemetry.minFPS then
-				telemetry.minFPS = currentFPS
-			end
-			if currentFPS > telemetry.maxFPS then
-				telemetry.maxFPS = currentFPS
-			end
-			telemetry.fpsSum += currentFPS
-			telemetry.fpsSamples += 1
-
-			if currentPing < telemetry.minPing then
-				telemetry.minPing = currentPing
-			end
-			if currentPing > telemetry.maxPing then
-				telemetry.maxPing = currentPing
-			end
-			telemetry.pingSum += currentPing
-			telemetry.pingSamples += 1
-
-			local fHist = telemetry.fpsHistory
-			if #fHist == 0 then
-				for s = 1, 12 do
-					fHist[s] = currentFPS
+				local rawPing = nil
+				if pingStatItem then
+					local ok, val = pcall(pingStatItem.GetValue, pingStatItem)
+					if ok and type(val) == "number" then
+						rawPing = val
+					end
 				end
-			else
-				table.move(fHist, 2, 12, 1)
-				fHist[12] = currentFPS
-			end
-			local pHist = telemetry.pingHistory
-			if #pHist == 0 then
-				for s = 1, 12 do
-					pHist[s] = currentPing
+				if rawPing ~= nil then
+					currentPing = math.max(0, math.round(rawPing))
+				else
+					currentPing = LocalPlayer and math.max(0, math.round(LocalPlayer:GetNetworkPing() * 1000)) or 0
 				end
-			else
-				table.move(pHist, 2, 12, 1)
-				pHist[12] = currentPing
-			end
 
-			if isWindowOpen and not isMinimized and StatsPill.Visible and (currentFPS ~= lastDrawnFPS or currentPing ~= lastDrawnPing) then
-				lastDrawnFPS = currentFPS
-				lastDrawnPing = currentPing
-				local statusColor = StaticColors.OnlineGreen
-				if currentFPS < 25 or currentPing > 180 then
-					statusColor = StaticColors.BadRed
-				elseif currentFPS < 45 or currentPing > 95 then
-					statusColor = StaticColors.WarnYellow
+				if currentFPS < telemetry.minFPS then
+					telemetry.minFPS = currentFPS
 				end
-				StatsDot.BackgroundColor3 = statusColor
-				StatsText.Text = string.format("%d FPS  |  %d ms", currentFPS, currentPing)
-			end
-			if WatermarkFrame.Visible and (currentFPS ~= lastWmFPS or currentPing ~= lastWmPing) then
-				lastWmFPS = currentFPS
-				lastWmPing = currentPing
-				UpdateWatermarkText()
-			end
+				if currentFPS > telemetry.maxFPS then
+					telemetry.maxFPS = currentFPS
+				end
+				telemetry.fpsSum += currentFPS
+				telemetry.fpsSamples += 1
 
-			if isWindowOpen and not isMinimized and activeTabName == "Home" then
-				FlushTelemetry(now)
+				if currentPing < telemetry.minPing then
+					telemetry.minPing = currentPing
+				end
+				if currentPing > telemetry.maxPing then
+					telemetry.maxPing = currentPing
+				end
+				telemetry.pingSum += currentPing
+				telemetry.pingSamples += 1
+
+				local fHist = telemetry.fpsHistory
+				if #fHist == 0 then
+					for s = 1, 12 do
+						fHist[s] = currentFPS
+					end
+				else
+					table.move(fHist, 2, 12, 1)
+					fHist[12] = currentFPS
+				end
+				local pHist = telemetry.pingHistory
+				if #pHist == 0 then
+					for s = 1, 12 do
+						pHist[s] = currentPing
+					end
+				else
+					table.move(pHist, 2, 12, 1)
+					pHist[12] = currentPing
+				end
+
+				if isWindowOpen and not isMinimized and StatsPill.Visible and (currentFPS ~= lastDrawnFPS or currentPing ~= lastDrawnPing) then
+					lastDrawnFPS = currentFPS
+					lastDrawnPing = currentPing
+					local statusColor = StaticColors.OnlineGreen
+					if currentFPS < 25 or currentPing > 180 then
+						statusColor = StaticColors.BadRed
+					elseif currentFPS < 45 or currentPing > 95 then
+						statusColor = StaticColors.WarnYellow
+					end
+					StatsDot.BackgroundColor3 = statusColor
+					StatsText.Text = string.format("%d FPS  |  %d ms", currentFPS, currentPing)
+				end
+				if WatermarkFrame.Visible and (currentFPS ~= lastWmFPS or currentPing ~= lastWmPing) then
+					lastWmFPS = currentFPS
+					lastWmPing = currentPing
+					UpdateWatermarkText()
+				end
+
+				if isWindowOpen and not isMinimized and activeTabName == "Home" then
+					FlushTelemetry(now)
+				end
+			end)
+			if not okTick then
+				warn("[Project Monterey] telemetry tick error: " .. tostring(tickErr))
 			end
 		end
 	end)
@@ -6361,7 +6369,7 @@ function UILibrary.CreateWindow(config)
 					end
 					if fpsBarH[i] ~= h then
 						fpsBarH[i] = h
-						bar.Size = UDim2.fromOffset(4, h)
+						Tween(bar, Easing.Fast, { Size = UDim2.fromOffset(4, h) })
 					end
 					if fpsBarC[i] ~= c then
 						fpsBarC[i] = c
@@ -6391,7 +6399,7 @@ function UILibrary.CreateWindow(config)
 					end
 					if pingBarH[i] ~= h then
 						pingBarH[i] = h
-						bar.Size = UDim2.fromOffset(4, h)
+						Tween(bar, Easing.Fast, { Size = UDim2.fromOffset(4, h) })
 					end
 					if pingBarC[i] ~= c then
 						pingBarC[i] = c
