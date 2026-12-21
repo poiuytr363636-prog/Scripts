@@ -2098,6 +2098,8 @@ local function CreateWindowInternal(config)
 
 	local RootFolderName = "Monterey"
 	local Window = {}
+	local activeTabName = ""
+	local homeTabName = "Home"
 	local ConfigFolderPath = "Monterey/Configs"
 	local env = GetExecEnv()
 	if type(env.isfolder) == "function" and type(env.makefolder) == "function" then
@@ -2422,7 +2424,7 @@ local function CreateWindowInternal(config)
 
 		chartAccum += dt
 		local chartInterval = lowPerfMode and 0.125 or 0.05
-		if winActive and activeTabName == "Home" and chartAccum >= chartInterval then
+		if winActive and activeTabName == homeTabName and chartAccum >= chartInterval then
 			local stepDt = chartAccum
 			chartAccum = 0
 			for _, liveHook in ipairs(telemetry.liveHooks) do
@@ -4636,7 +4638,6 @@ local function CreateWindowInternal(config)
 	local tabs = {}
 	local sidebarSectionOrder = 0
 	local sidebarTabOrder = 0
-	local activeTabName = ""
 
 	task.spawn(function()
 		local pingStatItem = nil
@@ -4733,7 +4734,7 @@ local function CreateWindowInternal(config)
 				UpdateWatermarkText()
 			end
 
-			if isWindowOpen and not isMinimized and activeTabName == "Home" then
+			if isWindowOpen and not isMinimized and activeTabName == homeTabName then
 				if telemetry.onLiveFps then
 					telemetry.onLiveFps(currentFPS)
 				end
@@ -4850,7 +4851,7 @@ local function CreateWindowInternal(config)
 		ApplyBlurGlow("normal", true)
 		Tween(WindowScale, Easing.WindowIn, { Scale = userUIScale })
 		Tween(ClipGroup, Easing.WindowIn, { GroupTransparency = 0 })
-		if activeTabName == "Home" then
+		if activeTabName == homeTabName then
 			FlushTelemetry()
 		end
 		if not IsTouchDevice then
@@ -5540,7 +5541,7 @@ local function CreateWindowInternal(config)
 			end
 		end
 
-		if targetName == "Home" then
+		if targetName == homeTabName then
 			FlushTelemetry()
 		end
 	end
@@ -6017,6 +6018,12 @@ local function CreateWindowInternal(config)
 		local TabAPI = {}
 
 		function TabAPI:BuildHomeDashboard()
+			homeTabName = tabName
+			task.defer(function()
+				if alive and not manualDestroy and isWindowOpen and not isMinimized and activeTabName == homeTabName then
+					FlushTelemetry()
+				end
+			end)
 			local WelcomeCard = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 134),
 				BackgroundColor3 = ActiveTheme.CardBg,
@@ -6398,7 +6405,7 @@ local function CreateWindowInternal(config)
 				end
 
 				table.insert(telemetry.liveHooks, function(dt)
-					if not chartSeeded or not plot.Parent or activeTabName ~= "Home" then
+					if not chartSeeded or not plot.Parent or activeTabName ~= homeTabName then
 						return
 					end
 					local blend = math.clamp(1 - math.exp(-dt * 18), 0, 1)
@@ -9068,7 +9075,7 @@ local function CreateWindowInternal(config)
 				ApplyBlurGlow("normal", true)
 				Tween(WindowScale, TweenInfo.new(0.54, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = userUIScale })
 				Tween(ClipGroup, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 0 })
-				if activeTabName == "Home" then
+				if activeTabName == homeTabName then
 					FlushTelemetry()
 				end
 				if showWatermark then
@@ -9263,8 +9270,8 @@ local function BuildDefaultApp(UILibrary, cfg)
 		UILibrary.WeaoStatus.cacheAge = math.max(1, cfg.Weao.CacheMinutes) * 60
 	end
 
-	local mainSection = window:CreateSection({ Name = "Main", Expanded = true })
-	local interfaceSection = window:CreateSection({ Name = "Interface", Expanded = true })
+	local mainSection = window:CreateSection({ Name = "Main", Expanded = true, LayoutOrder = 1 })
+	local interfaceSection = window:CreateSection({ Name = "Interface", Expanded = true, LayoutOrder = 9000 })
 
 	if tabConfig.Home ~= false then
 		local homeTab = window:CreateTab({
@@ -9272,6 +9279,7 @@ local function BuildDefaultApp(UILibrary, cfg)
 			Section = mainSection,
 			Icon = "house",
 			IconSize = UDim2.fromOffset(15, 15),
+			LayoutOrder = 1,
 			Scrollable = true,
 			Default = true,
 		})
@@ -9281,9 +9289,10 @@ local function BuildDefaultApp(UILibrary, cfg)
 	if tabConfig.Executors ~= false then
 		local executorsTab = window:CreateTab({
 			Name = "Executors",
-			Section = mainSection,
+			Section = interfaceSection,
 			Icon = "terminal",
 			IconSize = UDim2.fromOffset(15, 15),
+			LayoutOrder = 8999,
 			Scrollable = true,
 		})
 		executorsTab:BuildExecutorPanel()
