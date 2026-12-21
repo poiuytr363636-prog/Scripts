@@ -1498,6 +1498,7 @@ local function PlayIntroSplash(ctx)
 	local accent = theme.Accent
 	local accentSecondary = theme.AccentSecondary
 	local pureWhite = Color3.new(1, 1, 1)
+	local ink = Color3.fromRGB(6, 5, 8)
 
 	local Root = Create("CanvasGroup", {
 		Name = RandomNodeName(),
@@ -1511,7 +1512,7 @@ local function PlayIntroSplash(ctx)
 
 	local Backdrop = Create("Frame", {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundColor3 = ink,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ZIndex = 90,
@@ -1705,7 +1706,7 @@ local function PlayIntroSplash(ctx)
 		Create("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 12 }),
 	})
 
-	local GlassStrokeHairline = Create("Frame", {
+	local Hairline = Create("Frame", {
 		Position = UDim2.fromOffset(96, 96),
 		Size = UDim2.new(1, -140, 0, 2),
 		BackgroundColor3 = pureWhite,
@@ -1718,7 +1719,7 @@ local function PlayIntroSplash(ctx)
 	})
 	Create("UIGradient", {
 		Color = MakeTricolorSequence(accent, pureWhite),
-		Parent = GlassStrokeHairline,
+		Parent = Hairline,
 	})
 
 	local CrackLayer = Create("Frame", {
@@ -1727,6 +1728,14 @@ local function PlayIntroSplash(ctx)
 		BorderSizePixel = 0,
 		ZIndex = 97,
 		Parent = Glass,
+	})
+
+	local ShatterLayer = Create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 99,
+		Parent = Root,
 	})
 
 	local Flash = Create("Frame", {
@@ -1749,6 +1758,10 @@ local function PlayIntroSplash(ctx)
 		end
 
 		local function MakeCrack(angle, length, thickness, transparency)
+			local radians = math.rad(angle)
+			local mainLength = length * 0.72
+			local tipLength = length * 0.4
+
 			local crack = Create("Frame", {
 				AnchorPoint = Vector2.new(0, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
@@ -1762,41 +1775,179 @@ local function PlayIntroSplash(ctx)
 			})
 			Create("UIGradient", {
 				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0.05),
-					NumberSequenceKeypoint.new(1, 0.85),
+					NumberSequenceKeypoint.new(0, 0.02),
+					NumberSequenceKeypoint.new(0.7, 0.45),
+					NumberSequenceKeypoint.new(1, 0.9),
 				}),
 				Parent = crack,
 			})
-			Tween(crack, TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Size = UDim2.fromOffset(length, thickness),
+			Tween(crack, TweenInfo.new(0.13, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				Size = UDim2.fromOffset(mainLength, thickness),
 			})
-			return crack
+
+			local tipAngle = angle + (((length + thickness * 10) % 7) - 3) * 2.4
+			local tip = Create("Frame", {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0.5, math.cos(radians) * mainLength, 0.5, math.sin(radians) * mainLength),
+				Size = UDim2.fromOffset(0, math.max(0.6, thickness * 0.62)),
+				Rotation = tipAngle,
+				BackgroundColor3 = pureWhite,
+				BackgroundTransparency = math.min(0.62, (transparency or 0.18) + 0.22),
+				BorderSizePixel = 0,
+				ZIndex = 97,
+				Parent = CrackLayer,
+			})
+			Create("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.1),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Parent = tip,
+			})
+			task.delay(0.05, function()
+				if tip.Parent then
+					Tween(tip, TweenInfo.new(0.13, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+						Size = UDim2.fromOffset(tipLength, math.max(0.6, thickness * 0.62)),
+					})
+				end
+			end)
 		end
 
-		local function Shards()
-			for index = 1, 8 do
-				local angle = math.rad(index * 45 + 8)
-				local distance = 70 + (index % 4) * 26
-				local chip = Create("Frame", {
+		local PlateWidth = 352
+		local PlateHeight = 154
+		local shardCols = { 92, 84, 96, 80 }
+		local shardRows = { 56, 48, 50 }
+
+		local function ShatterGlass()
+			local shardIndex = 0
+			local rowOffset = -PlateHeight / 2
+			for rowIndex = 1, #shardRows do
+				local colOffset = -PlateWidth / 2
+				local rowHeight = shardRows[rowIndex]
+				for colIndex = 1, #shardCols do
+					local colWidth = shardCols[colIndex]
+					shardIndex += 1
+					local index = shardIndex
+					local startX = colOffset
+					local startY = rowOffset
+
+					task.delay((index - 1) * 0.011, function()
+						if ShatterLayer.Parent == nil then
+							return
+						end
+						local spinStart = ((index * 37) % 11) - 5
+						local tint = (index % 3 == 0) and accent or pureWhite
+						local shard = Create("Frame", {
+							Position = UDim2.new(0.5, startX, 0.5, startY),
+							Size = UDim2.fromOffset(colWidth, rowHeight),
+							BackgroundColor3 = tint,
+							BackgroundTransparency = (index % 3 == 0) and 0.88 or 0.84,
+							BorderSizePixel = 0,
+							Rotation = spinStart,
+							ZIndex = 99,
+							Parent = ShatterLayer,
+						}, {
+							Create("UICorner", { CornerRadius = UDim.new(0, 2) }),
+						})
+						local shardStroke = Create("UIStroke", {
+							Color = pureWhite,
+							Thickness = 1,
+							Transparency = 0.4,
+							Parent = shard,
+						})
+						local sheen = Create("Frame", {
+							Position = UDim2.fromOffset(2, 2),
+							Size = UDim2.new(1, -4, 0, 1.4),
+							BackgroundColor3 = pureWhite,
+							BackgroundTransparency = (index % 2 == 0) and 0.35 or 0.55,
+							BorderSizePixel = 0,
+							ZIndex = 100,
+							Parent = shard,
+						}, {
+							Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+						})
+						Create("UIGradient", {
+							Transparency = NumberSequence.new({
+								NumberSequenceKeypoint.new(0, 0.15),
+								NumberSequenceKeypoint.new(1, 1),
+							}),
+							Parent = sheen,
+						})
+
+						local driftX = (startX + colWidth / 2) * 0.62 + ((index % 3) - 1) * 30
+						local fallY = 260 + (index % 5) * 62
+						local fallInfo = TweenInfo.new(0.46 + (index % 4) * 0.06, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+						Tween(shard, fallInfo, {
+							Position = UDim2.new(0.5, startX + driftX, 0.5, startY + fallY),
+							Rotation = spinStart + (((index % 2 == 0) and 1 or -1) * (34 + (index * 17) % 62)),
+							BackgroundTransparency = 1,
+						})
+						Tween(shardStroke, fallInfo, { Transparency = 1 })
+						Tween(sheen, fallInfo, { BackgroundTransparency = 1 })
+					end)
+
+					colOffset += colWidth
+				end
+				rowOffset += rowHeight
+			end
+		end
+
+		local function GlassDust()
+			for index = 1, 9 do
+				local startX = ((index * 53) % 210) - 105
+				local startY = ((index * 31) % 100) - 50
+				local dust = Create("Frame", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromScale(0.5, 0.5),
-					Size = UDim2.fromOffset(5, 2),
-					Rotation = index * 40,
-					BackgroundColor3 = pureWhite,
-					BackgroundTransparency = 0.25,
+					Position = UDim2.new(0.5, startX, 0.5, startY),
+					Size = UDim2.fromOffset((index % 2 == 0) and 3 or 2, (index % 2 == 0) and 3 or 2),
+					Rotation = index * 27,
+					BackgroundColor3 = (index % 4 == 0) and accent or pureWhite,
+					BackgroundTransparency = 0.15,
 					BorderSizePixel = 0,
-					ZIndex = 97,
-					Parent = CrackLayer,
+					ZIndex = 99,
+					Parent = ShatterLayer,
 				}, {
 					Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 				})
-				Tween(chip, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-					Position = UDim2.new(0.5, math.cos(angle) * distance, 0.5, math.sin(angle) * distance * 0.62),
-					Rotation = index * 40 + 120,
+				Tween(dust, TweenInfo.new(0.48 + (index % 3) * 0.09, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
+					Position = UDim2.new(0.5, startX + ((index % 3) - 1) * 34, 0.5, startY + 280 + (index % 4) * 44),
+					Rotation = index * 27 + 220,
+					Size = UDim2.fromOffset(1, 1),
 					BackgroundTransparency = 1,
-					Size = UDim2.fromOffset(2, 1),
 				})
 			end
+		end
+
+		local function ImpactRing()
+			local ring = Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(70, 70),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ZIndex = 99,
+				Parent = ShatterLayer,
+			}, {
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			})
+			local ringStroke = Create("UIStroke", {
+				Color = pureWhite,
+				Thickness = 2,
+				Transparency = 0.15,
+				Parent = ring,
+			})
+			Create("UIGradient", {
+				Color = MakeTricolorSequence(accent, pureWhite),
+				Parent = ringStroke,
+			})
+			local ringInfo = TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+			Tween(ring, ringInfo, { Size = UDim2.fromOffset(430, 430) })
+			Tween(ringStroke, ringInfo, { Transparency = 1, Thickness = 0.5 })
+			task.delay(0.44, function()
+				if ring.Parent then
+					ring:Destroy()
+				end
+			end)
 		end
 
 		task.wait(0.36)
@@ -1830,8 +1981,7 @@ local function PlayIntroSplash(ctx)
 			}),
 			Parent = Trail,
 		})
-		local trailInfo = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		Tween(Trail, trailInfo, {
+		Tween(Trail, TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 			Position = UDim2.new(0.5, 0, 0.5, 0),
 			Size = UDim2.fromOffset(90, 2),
 		})
@@ -1855,7 +2005,7 @@ local function PlayIntroSplash(ctx)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(9, 9),
-			BackgroundColor3 = Color3.new(0.05, 0.04, 0.07),
+			BackgroundColor3 = ink,
 			BackgroundTransparency = 0.15,
 			BorderSizePixel = 0,
 			ZIndex = 99,
@@ -1869,7 +2019,6 @@ local function PlayIntroSplash(ctx)
 			Transparency = 0.25,
 			Parent = Hole,
 		})
-		Tween(Hole, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(14, 14) })
 
 		MakeCrack(12, 148, 1.6, 0.12)
 		MakeCrack(58, 120, 1.3, 0.2)
@@ -1883,9 +2032,40 @@ local function PlayIntroSplash(ctx)
 		MakeCrack(132, 68, 0.9, 0.36)
 		MakeCrack(214, 72, 0.9, 0.34)
 		MakeCrack(300, 64, 0.9, 0.38)
-		Shards()
 
-		task.wait(0.16)
+		ImpactRing()
+		for index = 1, 4 do
+			local spark = Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(6, 1.6),
+				Rotation = -35 + ((index * 23) % 40) - 20,
+				BackgroundColor3 = pureWhite,
+				BackgroundTransparency = 0.1,
+				BorderSizePixel = 0,
+				ZIndex = 99,
+				Parent = ShatterLayer,
+			}, {
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			})
+			Create("UIGradient", {
+				Color = MakeTricolorSequence(pureWhite, accent),
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Parent = spark,
+			})
+			local sparkAngle = math.rad(-35 + ((index * 23) % 40) - 20)
+			local sparkDistance = 70 + index * 26
+			Tween(spark, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.new(0.5, math.cos(sparkAngle) * sparkDistance * -1, 0.5, math.sin(sparkAngle) * sparkDistance * -1),
+				Size = UDim2.fromOffset(10, 1),
+				BackgroundTransparency = 1,
+			})
+		end
+
+		task.wait(0.12)
 
 		if not isAlive() then
 			if Root.Parent then
@@ -1894,20 +2074,27 @@ local function PlayIntroSplash(ctx)
 			return
 		end
 
+		ShatterGlass()
+		GlassDust()
+		Tween(GlassHost, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 })
+
 		if ctx.IsAlive() and ctx.OnFinished then
 			ctx.OnFinished()
 		end
 
-		Tween(Root, TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) })
-		Tween(Backdrop, TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
-		Tween(GlassScale, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1.06 })
-		local outTween = Tween(GlassHost, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 })
-		outTween.Completed:Wait()
-		local rootOut = Tween(Root, Easing.Fast, { GroupTransparency = 1 })
-		rootOut.Completed:Wait()
-		if Root.Parent then
-			Root:Destroy()
-		end
+		Tween(Root, TweenInfo.new(0.2, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) })
+		Tween(Backdrop, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+
+		task.delay(0.62, function()
+			if Root.Parent then
+				local rootOut = Tween(Root, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 })
+				rootOut.Completed:Once(function()
+					if Root.Parent then
+						Root:Destroy()
+					end
+				end)
+			end
+		end)
 	end)
 end
 
