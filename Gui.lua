@@ -1042,9 +1042,8 @@ local function AcquireRipple()
 		_ui1.AnchorPoint = Vector2.new(0.5, 0.5)
 		_ui1.BorderSizePixel = 0
 		do
-			local _ui2 = Instance.new("UICorner")
+			local _ui2 = Instance.new("UICorner", _ui1)
 			_ui2.CornerRadius = UDim.new(1, 0)
-			_ui2.Parent = _ui1
 		end
 		return _ui1
 	end)()
@@ -1220,34 +1219,30 @@ end
 
 local function CreateVectorIcon(parent, iconName, initialColor)
 	local name = string.lower(iconName or "dot")
-	local root = Instance.new("Frame")
+	local root = Instance.new("Frame", parent)
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Size = UDim2.fromOffset(16, 16)
 	root.Position = UDim2.new(0, 20, 0.5, 0)
 	root.BackgroundTransparency = 1
-	root.Parent = parent
-	local scale = Instance.new("UIScale")
+	local scale = Instance.new("UIScale", root)
 	scale.Scale = 1
-	scale.Parent = root
 
 	local fills = {}
 	local strokes = {}
 	local imageIcon = nil
 
 	local function AddLine(x, y, w, h, rot, rounded)
-		local f = Instance.new("Frame")
+		local f = Instance.new("Frame", root)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
 		f.Position = UDim2.fromOffset(x, y)
 		f.Size = UDim2.fromOffset(w, h)
 		f.Rotation = rot or 0
 		f.BackgroundColor3 = initialColor
 		f.BorderSizePixel = 0
-		f.Parent = root
 		if rounded ~= false then
 			do
-				local _ui6 = Instance.new("UICorner")
+				local _ui6 = Instance.new("UICorner", f)
 				_ui6.CornerRadius = UDim.new(1, 0)
-				_ui6.Parent = f
 			end
 		end
 		table.insert(fills, f)
@@ -1255,36 +1250,32 @@ local function CreateVectorIcon(parent, iconName, initialColor)
 	end
 
 	local function AddOutline(x, y, w, h, corner, thickness)
-		local f = Instance.new("Frame")
+		local f = Instance.new("Frame", root)
 		f.Position = UDim2.fromOffset(x, y)
 		f.Size = UDim2.fromOffset(w, h)
 		f.BackgroundTransparency = 1
 		f.BorderSizePixel = 0
-		f.Parent = root
 		do
-			local _ui8 = Instance.new("UICorner")
+			local _ui8 = Instance.new("UICorner", f)
 			_ui8.CornerRadius = corner
-			_ui8.Parent = f
 		end
-		local s = Instance.new("UIStroke")
+		local s = Instance.new("UIStroke", f)
 		s.Color = initialColor
 		s.Thickness = thickness or 1.5
-		s.Parent = f
 		table.insert(strokes, s)
 		return f
 	end
 
 	local resolvedAsset = ResolveIconAsset(iconName)
 	if resolvedAsset then
-		imageIcon = Instance.new("ImageLabel")
+		imageIcon = Instance.new("ImageLabel", root)
 		imageIcon.Size = UDim2.fromScale(1, 1)
 		imageIcon.BackgroundTransparency = 1
 		imageIcon.ScaleType = Enum.ScaleType.Fit
 		imageIcon.Image = resolvedAsset
 		imageIcon.ImageColor3 = initialColor
-		imageIcon.Parent = root
 	elseif name == "discord" then
-		imageIcon = Instance.new("ImageLabel")
+		imageIcon = Instance.new("ImageLabel", root)
 		imageIcon.Size = UDim2.fromScale(1, 1)
 		imageIcon.BackgroundTransparency = 1
 		imageIcon.ScaleType = Enum.ScaleType.Fit
@@ -1292,7 +1283,6 @@ local function CreateVectorIcon(parent, iconName, initialColor)
 		imageIcon.ImageRectOffset = Vector2.new(256, 0)
 		imageIcon.ImageRectSize = Vector2.new(128, 128)
 		imageIcon.ImageColor3 = initialColor
-		imageIcon.Parent = root
 	elseif name == "home" or name == "house" then
 		AddLine(5.2, 5, 8, 1.6, -40)
 		AddLine(10.8, 5, 8, 1.6, 40)
@@ -1390,7 +1380,7 @@ local function CreateVectorIcon(parent, iconName, initialColor)
 end
 
 local function CreateChevronIcon(parent, color)
-	local holder = Instance.new("ImageLabel")
+	local holder = Instance.new("ImageLabel", parent)
 	holder.AnchorPoint = Vector2.new(1, 0.5)
 	holder.Size = UDim2.fromOffset(14, 14)
 	holder.Position = UDim2.new(1, -10, 0.5, 0)
@@ -1398,26 +1388,23 @@ local function CreateChevronIcon(parent, color)
 	holder.ScaleType = Enum.ScaleType.Fit
 	holder.Image = LucideIcons["chevron-right"]
 	holder.ImageColor3 = color
-	holder.Parent = parent
 	return holder, holder, holder
 end
 
 local function CreateListIcon(parent)
-	local box = Instance.new("Frame")
+	local box = Instance.new("Frame", parent)
 	box.Size = UDim2.fromOffset(20, 20)
 	box.BackgroundColor3 = Color3.fromRGB(70, 34, 46)
 	box.BackgroundTransparency = 0.35
 	box.BorderSizePixel = 0
 	box.AnchorPoint = Vector2.new(1, 0.5)
 	box.Position = UDim2.new(1, -7, 0.5, 0)
-	box.Parent = parent
 	do
-		local _ui14 = Instance.new("UICorner")
+		local _ui14 = Instance.new("UICorner", box)
 		_ui14.CornerRadius = UDim.new(0, 5)
-		_ui14.Parent = box
 	end
 	do
-		local _ui15 = Instance.new("ImageLabel")
+		local _ui15 = Instance.new("ImageLabel", box)
 		_ui15.AnchorPoint = Vector2.new(0.5, 0.5)
 		_ui15.Position = UDim2.fromScale(0.5, 0.5)
 		_ui15.Size = UDim2.fromOffset(13, 13)
@@ -1425,7 +1412,6 @@ local function CreateListIcon(parent)
 		_ui15.ScaleType = Enum.ScaleType.Fit
 		_ui15.Image = LucideIcons["chevron-right"]
 		_ui15.ImageColor3 = StaticColors.TextSecondary
-		_ui15.Parent = box
 	end
 	return box
 end
@@ -1515,7 +1501,7 @@ end
 
 local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, insetPx, fontSize, zIndex, richRed)
 	local z = zIndex or 2
-	local fallback = Instance.new("TextLabel")
+	local fallback = Instance.new("TextLabel", parent)
 	fallback.Size = UDim2.fromScale(1, 1)
 	fallback.BackgroundTransparency = 1
 	fallback.RichText = richRed == true
@@ -1524,12 +1510,11 @@ local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, i
 	fallback.TextSize = fontSize or 16
 	fallback.TextColor3 = StaticColors.TextPrimary
 	fallback.ZIndex = z
-	fallback.Parent = parent
 	if type(logoImage) ~= "string" or logoImage == "" then
 		return
 	end
 	local pad = insetPx or 0
-	local img = Instance.new("ImageLabel")
+	local img = Instance.new("ImageLabel", parent)
 	img.AnchorPoint = Vector2.new(0.5, 0.5)
 	img.Position = UDim2.fromScale(0.5, 0.5)
 	img.Size = pad > 0 and UDim2.new(1, -pad, 1, -pad) or UDim2.fromScale(1, 1)
@@ -1538,11 +1523,9 @@ local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, i
 	img.ScaleType = Enum.ScaleType.Crop
 	img.ImageTransparency = 0
 	img.ZIndex = z + 1
-	img.Parent = parent
 	do
-		local _ui18 = Instance.new("UICorner")
+		local _ui18 = Instance.new("UICorner", img)
 		_ui18.CornerRadius = cornerRadius or UDim.new(0, 8)
-		_ui18.Parent = img
 	end
 	local function SyncLoaded()
 		if img.Parent and img.IsLoaded then
@@ -1579,30 +1562,27 @@ local function PlayIntroSplash(ctx)
 	local badgeCorner = math.max(10, math.floor(badgeSize * 0.26))
 	local logoSize = math.max(12, math.floor(badgeSize * 0.44))
 
-	local Root = Instance.new("CanvasGroup")
+	local Root = Instance.new("CanvasGroup", ctx.ScreenGui)
 	Root.Name = RandomNodeName()
 	Root.Size = UDim2.fromScale(1, 1)
 	Root.BackgroundTransparency = 1
 	Root.GroupTransparency = 1
 	Root.BorderSizePixel = 0
 	Root.ZIndex = 90
-	Root.Parent = ctx.ScreenGui
 
-	local Backdrop = Instance.new("Frame")
+	local Backdrop = Instance.new("Frame", Root)
 	Backdrop.Size = UDim2.fromScale(1, 1)
 	Backdrop.BackgroundColor3 = ink
 	Backdrop.BackgroundTransparency = 1
 	Backdrop.BorderSizePixel = 0
 	Backdrop.ZIndex = 90
-	Backdrop.Parent = Root
 
-	local Vignette = Instance.new("Frame")
+	local Vignette = Instance.new("Frame", Root)
 	Vignette.Size = UDim2.fromScale(1, 1)
 	Vignette.BackgroundColor3 = ink
 	Vignette.BackgroundTransparency = 1
 	Vignette.BorderSizePixel = 0
 	Vignette.ZIndex = 91
-	Vignette.Parent = Root
 	do
 		local _ui22 = Instance.new("UIGradient")
 		_ui22.Transparency = NumberSequence.new({
@@ -1614,19 +1594,17 @@ local function PlayIntroSplash(ctx)
 		_ui22.Parent = Vignette
 	end
 
-	local GlassHost = Instance.new("CanvasGroup")
+	local GlassHost = Instance.new("CanvasGroup", Root)
 	GlassHost.AnchorPoint = Vector2.new(0.5, 0.5)
 	GlassHost.Position = UDim2.new(0.5, 0, 0.5, 16)
 	GlassHost.Size = UDim2.fromOffset(plateWidth + 26, plateHeight + 26)
 	GlassHost.BackgroundTransparency = 1
 	GlassHost.BorderSizePixel = 0
 	GlassHost.ZIndex = 92
-	GlassHost.Parent = Root
-	local GlassScale = Instance.new("UIScale")
+	local GlassScale = Instance.new("UIScale", GlassHost)
 	GlassScale.Scale = 1.02
-	GlassScale.Parent = GlassHost
 
-	local Glass = Instance.new("Frame")
+	local Glass = Instance.new("Frame", GlassHost)
 	Glass.AnchorPoint = Vector2.new(0.5, 0.5)
 	Glass.Position = UDim2.fromScale(0.5, 0.5)
 	Glass.Size = UDim2.fromOffset(plateWidth, plateHeight)
@@ -1635,11 +1613,9 @@ local function PlayIntroSplash(ctx)
 	Glass.BorderSizePixel = 0
 	Glass.ClipsDescendants = true
 	Glass.ZIndex = 93
-	Glass.Parent = GlassHost
 	do
-		local _ui26 = Instance.new("UICorner")
+		local _ui26 = Instance.new("UICorner", Glass)
 		_ui26.CornerRadius = UDim.new(0, plateRadius)
-		_ui26.Parent = Glass
 	end
 	do
 		local _ui27 = Instance.new("UIGradient")
@@ -1653,17 +1629,15 @@ local function PlayIntroSplash(ctx)
 		_ui27.Parent = Glass
 	end
 
-	local BandOverlay = Instance.new("Frame")
+	local BandOverlay = Instance.new("Frame", Glass)
 	BandOverlay.Size = UDim2.fromScale(1, 1)
 	BandOverlay.BackgroundColor3 = pureWhite
 	BandOverlay.BackgroundTransparency = 0.94
 	BandOverlay.BorderSizePixel = 0
 	BandOverlay.ZIndex = 94
-	BandOverlay.Parent = Glass
 	do
-		local _ui29 = Instance.new("UICorner")
+		local _ui29 = Instance.new("UICorner", BandOverlay)
 		_ui29.CornerRadius = UDim.new(0, plateRadius)
-		_ui29.Parent = BandOverlay
 	end
 	do
 		local _ui30 = Instance.new("UIGradient")
@@ -1684,17 +1658,15 @@ local function PlayIntroSplash(ctx)
 		_ui30.Parent = BandOverlay
 	end
 
-	local BottomReflection = Instance.new("Frame")
+	local BottomReflection = Instance.new("Frame", Glass)
 	BottomReflection.Size = UDim2.fromScale(1, 1)
 	BottomReflection.BackgroundColor3 = pureWhite
 	BottomReflection.BackgroundTransparency = 0.9
 	BottomReflection.BorderSizePixel = 0
 	BottomReflection.ZIndex = 94
-	BottomReflection.Parent = Glass
 	do
-		local _ui32 = Instance.new("UICorner")
+		local _ui32 = Instance.new("UICorner", BottomReflection)
 		_ui32.CornerRadius = UDim.new(0, plateRadius)
-		_ui32.Parent = BottomReflection
 	end
 	do
 		local _ui33 = Instance.new("UIGradient")
@@ -1707,17 +1679,15 @@ local function PlayIntroSplash(ctx)
 		_ui33.Parent = BottomReflection
 	end
 
-	local InnerShadow = Instance.new("Frame")
+	local InnerShadow = Instance.new("Frame", Glass)
 	InnerShadow.Size = UDim2.fromScale(1, 1)
 	InnerShadow.BackgroundColor3 = ink
 	InnerShadow.BackgroundTransparency = 0.88
 	InnerShadow.BorderSizePixel = 0
 	InnerShadow.ZIndex = 93
-	InnerShadow.Parent = Glass
 	do
-		local _ui35 = Instance.new("UICorner")
+		local _ui35 = Instance.new("UICorner", InnerShadow)
 		_ui35.CornerRadius = UDim.new(0, plateRadius)
-		_ui35.Parent = InnerShadow
 	end
 	do
 		local _ui36 = Instance.new("UIGradient")
@@ -1731,28 +1701,26 @@ local function PlayIntroSplash(ctx)
 	end
 
 	do
-		local _ui37 = Instance.new("Frame")
+		local _ui37 = Instance.new("Frame", Glass)
 		_ui37.Position = UDim2.fromOffset(plateRadius, 0)
 		_ui37.Size = UDim2.new(1, -plateRadius * 2, 0, 1)
 		_ui37.BackgroundColor3 = pureWhite
 		_ui37.BackgroundTransparency = 0.42
 		_ui37.BorderSizePixel = 0
 		_ui37.ZIndex = 95
-		_ui37.Parent = Glass
 	end
 
 	do
-		local _ui38 = Instance.new("Frame")
+		local _ui38 = Instance.new("Frame", Glass)
 		_ui38.Position = UDim2.fromOffset(0, plateRadius)
 		_ui38.Size = UDim2.new(0, 2, 1, -plateRadius * 2)
 		_ui38.BackgroundColor3 = accent
 		_ui38.BackgroundTransparency = 0.5
 		_ui38.BorderSizePixel = 0
 		_ui38.ZIndex = 95
-		_ui38.Parent = Glass
 	end
 	do
-		local _ui39 = Instance.new("Frame")
+		local _ui39 = Instance.new("Frame", Glass)
 		_ui39.AnchorPoint = Vector2.new(1, 0)
 		_ui39.Position = UDim2.new(1, 0, 0, plateRadius)
 		_ui39.Size = UDim2.new(0, 2, 1, -plateRadius * 2)
@@ -1760,49 +1728,42 @@ local function PlayIntroSplash(ctx)
 		_ui39.BackgroundTransparency = 0.62
 		_ui39.BorderSizePixel = 0
 		_ui39.ZIndex = 95
-		_ui39.Parent = Glass
 	end
 
-	local Bevel = Instance.new("Frame")
+	local Bevel = Instance.new("Frame", Glass)
 	Bevel.Position = UDim2.fromOffset(1, 1)
 	Bevel.Size = UDim2.new(1, -2, 1, -2)
 	Bevel.BackgroundTransparency = 1
 	Bevel.BorderSizePixel = 0
 	Bevel.ZIndex = 95
-	Bevel.Parent = Glass
 	do
-		local _ui41 = Instance.new("UICorner")
+		local _ui41 = Instance.new("UICorner", Bevel)
 		_ui41.CornerRadius = UDim.new(0, math.max(0, plateRadius - 1))
-		_ui41.Parent = Bevel
 	end
 	do
-		local _ui42 = Instance.new("UIStroke")
+		local _ui42 = Instance.new("UIStroke", Bevel)
 		_ui42.Color = pureWhite
 		_ui42.Thickness = 1
 		_ui42.Transparency = 0.52
-		_ui42.Parent = Bevel
 	end
 	do
-		local _ui43 = Instance.new("UIStroke")
+		local _ui43 = Instance.new("UIStroke", Glass)
 		_ui43.Color = accentSecondary
 		_ui43.Thickness = 1.4
 		_ui43.Transparency = 0.68
-		_ui43.Parent = Glass
 	end
 
-	local Specular = Instance.new("Frame")
+	local Specular = Instance.new("Frame", Glass)
 	Specular.Size = UDim2.fromScale(1, 1)
 	Specular.BackgroundColor3 = pureWhite
 	Specular.BackgroundTransparency = 0.72
 	Specular.BorderSizePixel = 0
 	Specular.ZIndex = 96
-	Specular.Parent = Glass
 	do
-		local _ui45 = Instance.new("UICorner")
+		local _ui45 = Instance.new("UICorner", Specular)
 		_ui45.CornerRadius = UDim.new(0, plateRadius)
-		_ui45.Parent = Specular
 	end
-	local SpecularGradient = Instance.new("UIGradient")
+	local SpecularGradient = Instance.new("UIGradient", Specular)
 	SpecularGradient.Color = ColorSequence.new(pureWhite, accent)
 	SpecularGradient.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
@@ -1813,37 +1774,32 @@ local function PlayIntroSplash(ctx)
 		})
 	SpecularGradient.Rotation = 17
 	SpecularGradient.Offset = Vector2.new(-0.95, 0)
-	SpecularGradient.Parent = Specular
 
-	local Content = Instance.new("Frame")
+	local Content = Instance.new("Frame", Glass)
 	Content.AnchorPoint = Vector2.new(0.5, 0.5)
 	Content.Position = UDim2.fromScale(0.5, 0.5)
 	Content.Size = UDim2.fromOffset(0, 0)
 	Content.AutomaticSize = Enum.AutomaticSize.XY
 	Content.BackgroundTransparency = 1
 	Content.ZIndex = 95
-	Content.Parent = Glass
 	do
-		local _ui48 = Instance.new("UIListLayout")
+		local _ui48 = Instance.new("UIListLayout", Content)
 		_ui48.FillDirection = Enum.FillDirection.Horizontal
 		_ui48.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		_ui48.VerticalAlignment = Enum.VerticalAlignment.Center
 		_ui48.SortOrder = Enum.SortOrder.LayoutOrder
 		_ui48.Padding = UDim.new(0, contentGap)
-		_ui48.Parent = Content
 	end
 
-	local Badge = Instance.new("Frame")
+	local Badge = Instance.new("Frame", Content)
 	Badge.Size = UDim2.fromOffset(badgeSize, badgeSize)
 	Badge.LayoutOrder = 1
 	Badge.BackgroundColor3 = theme.ElementBg
 	Badge.BorderSizePixel = 0
 	Badge.ZIndex = 95
-	Badge.Parent = Content
 	do
-		local _ui50 = Instance.new("UICorner")
+		local _ui50 = Instance.new("UICorner", Badge)
 		_ui50.CornerRadius = UDim.new(0, badgeCorner)
-		_ui50.Parent = Badge
 	end
 	do
 		local _ui51 = Instance.new("UIGradient")
@@ -1855,11 +1811,10 @@ local function PlayIntroSplash(ctx)
 		_ui51.Rotation = 135
 		_ui51.Parent = Badge
 	end
-	local BadgeStroke = Instance.new("UIStroke")
+	local BadgeStroke = Instance.new("UIStroke", Badge)
 	BadgeStroke.Color = pureWhite
 	BadgeStroke.Thickness = 1.2
 	BadgeStroke.Transparency = 0.35
-	BadgeStroke.Parent = Badge
 	do
 		local _ui53 = Instance.new("UIGradient")
 		_ui53.Color = ColorSequence.new({
@@ -1871,7 +1826,7 @@ local function PlayIntroSplash(ctx)
 	end
 	AttachLogoVisual(Badge, ResolveLogoImage(ctx.LogoImage), ctx.LogoText, UDim.new(0, badgeCorner), 4, logoSize, 96, false)
 
-	local TitleLabel = Instance.new("TextLabel")
+	local TitleLabel = Instance.new("TextLabel", Content)
 	TitleLabel.Size = UDim2.fromOffset(0, 0)
 	TitleLabel.LayoutOrder = 2
 	TitleLabel.AutomaticSize = Enum.AutomaticSize.XY
@@ -1884,13 +1839,11 @@ local function PlayIntroSplash(ctx)
 	TitleLabel.TextYAlignment = Enum.TextYAlignment.Center
 	TitleLabel.TextColor3 = StaticColors.TextPrimary
 	TitleLabel.ZIndex = 95
-	TitleLabel.Parent = Content
 	do
-		local _ui55 = Instance.new("UIStroke")
+		local _ui55 = Instance.new("UIStroke", TitleLabel)
 		_ui55.Color = ink
 		_ui55.Thickness = 1
 		_ui55.Transparency = 0.72
-		_ui55.Parent = TitleLabel
 	end
 
 	Tween(Root, Easing.Smooth, { GroupTransparency = 0 })
@@ -1943,24 +1896,22 @@ local function PlayIntroSplash(ctx)
 	end)
 end
 local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrokeGrad, onThemeUpdate)
-	local windowBgGradient = Instance.new("UIGradient")
+	local windowBgGradient = Instance.new("UIGradient", windowBgLayer)
 	windowBgGradient.Color = MakeTricolorSequence(activeTheme.WindowGradA, activeTheme.WindowGradB)
 	windowBgGradient.Rotation = 135
-	windowBgGradient.Parent = windowBgLayer
-	local windowRaysLayer = Instance.new("Frame")
+	local windowRaysLayer = Instance.new("Frame", windowBgLayer)
 	windowRaysLayer.Name = "WindowRaysLayer"
 	windowRaysLayer.Size = UDim2.fromScale(1, 1)
 	windowRaysLayer.BackgroundTransparency = 1
 	windowRaysLayer.ClipsDescendants = true
 	windowRaysLayer.BorderSizePixel = 0
 	windowRaysLayer.ZIndex = 0
-	windowRaysLayer.Parent = windowBgLayer
 	local glowSpecs = {
 		{ x = 0.12, y = 0.08, w = 520, h = 420, alpha = 0.85, speed = 0.7, phase = 0, primary = true },
 		{ x = 0.88, y = 0.92, w = 480, h = 380, alpha = 0.87, speed = 0.55, phase = 2.1, primary = false },
 	}
 	for _, gs in ipairs(glowSpecs) do
-		local gl = Instance.new("ImageLabel")
+		local gl = Instance.new("ImageLabel", windowRaysLayer)
 		gl.AnchorPoint = Vector2.new(0.5, 0.5)
 		gl.Position = UDim2.fromScale(gs.x, gs.y)
 		gl.Size = UDim2.fromOffset(gs.w, gs.h)
@@ -1969,7 +1920,6 @@ local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrok
 		gl.ImageColor3 = gs.primary and activeTheme.Accent or activeTheme.AccentSecondary
 		gl.ImageTransparency = gs.alpha
 		gl.ZIndex = 0
-		gl.Parent = windowRaysLayer
 		table.insert(rayEntries, {
 			Obj = gl,
 			IsGlow = true,
@@ -1995,7 +1945,7 @@ local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrok
 		})
 	end
 	for _, rs in ipairs(raySpecs) do
-		local beam = Instance.new("Frame")
+		local beam = Instance.new("Frame", windowRaysLayer)
 		beam.AnchorPoint = Vector2.new(0.5, 0.5)
 		beam.Position = UDim2.fromScale(rs.x, 0.5)
 		beam.Size = UDim2.new(0, rs.w, 2.4, 0)
@@ -2004,8 +1954,7 @@ local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrok
 		beam.BackgroundTransparency = rs.alpha
 		beam.BorderSizePixel = 0
 		beam.ZIndex = 0
-		beam.Parent = windowRaysLayer
-		local grad = Instance.new("UIGradient")
+		local grad = Instance.new("UIGradient", beam)
 		grad.Color = makeRayColorSeq(rs.primary)
 		grad.Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 1),
@@ -2015,7 +1964,6 @@ local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrok
 				NumberSequenceKeypoint.new(1, 1),
 			})
 		grad.Rotation = 0
-		grad.Parent = beam
 		table.insert(rayEntries, {
 			Obj = beam,
 			Grad = grad,
@@ -2114,6 +2062,16 @@ local function CreateWindowInternal(config)
 	local lockState = { Locked = false, Main = nil, Interface = nil, Stub = nil }
 	local currentThemeName = cfg.Theme or "Violet"
 	local currentCornerRadius = math.clamp(math.round(cfg.CornerRadius or 12), 4, 22)
+	local elementCornerRegistry = setmetatable({}, { __mode = "k" })
+	local function CornerForBase(base)
+		local factor = 0.6 + 0.4 * (currentCornerRadius / 12)
+		return math.clamp(math.round(base * factor), 3, 12)
+	end
+	local function RegisterElementCorner(corner, base)
+		elementCornerRegistry[corner] = base
+		corner.CornerRadius = UDim.new(0, CornerForBase(base))
+		return corner
+	end
 	local profileAutoSave = cfg.RememberProfile ~= false
 	local profileLastSnapshot = ""
 	local ProfileFolderPath = "Monterey/Profile"
@@ -2158,8 +2116,7 @@ local function CreateWindowInternal(config)
 		end)
 		if okCore and coreGui then
 			local okTest = pcall(function()
-				local probe = Instance.new("Folder")
-				probe.Parent = coreGui
+				local probe = Instance.new("Folder", coreGui)
 				probe:Destroy()
 			end)
 			if okTest then
@@ -2188,9 +2145,8 @@ local function CreateWindowInternal(config)
 	if canNestFolders then
 		local current = baseHost
 		for depth = 1, 5 do
-			local sub = Instance.new("Folder")
+			local sub = Instance.new("Folder", current)
 			sub.Name = RandomNodeName()
-			sub.Parent = current
 			if depth == 1 then
 				rootMount = sub
 			end
@@ -2200,13 +2156,12 @@ local function CreateWindowInternal(config)
 	end
 
 	local manualDestroy = false
-	local ScreenGui = Instance.new("ScreenGui")
+	local ScreenGui = Instance.new("ScreenGui", mountTarget)
 	ScreenGui.Name = RandomNodeName()
 	ScreenGui.ResetOnSpawn = false
 	ScreenGui.IgnoreGuiInset = true
 	ScreenGui.DisplayOrder = 100
 	ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	ScreenGui.Parent = mountTarget
 	if type(stateStore) == "table" then
 		stateStore.__MONTEREY_ACTIVE_GUI = rootMount or ScreenGui
 	end
@@ -2532,28 +2487,26 @@ local function CreateWindowInternal(config)
 		table.clear(RipplePool)
 	end)
 
-	local NotifyContainer = Instance.new("Frame")
+	local NotifyContainer = Instance.new("Frame", ScreenGui)
 	NotifyContainer.Name = RandomNodeName()
 	NotifyContainer.AnchorPoint = Vector2.new(1, 1)
 	NotifyContainer.Position = UDim2.new(1, -14, 1, -14)
 	NotifyContainer.Size = UDim2.fromOffset(270, 360)
 	NotifyContainer.BackgroundTransparency = 1
 	NotifyContainer.ZIndex = 50
-	NotifyContainer.Parent = ScreenGui
 	do
-		local _ui64 = Instance.new("UIListLayout")
+		local _ui64 = Instance.new("UIListLayout", NotifyContainer)
 		_ui64.VerticalAlignment = Enum.VerticalAlignment.Bottom
 		_ui64.HorizontalAlignment = Enum.HorizontalAlignment.Right
 		_ui64.Padding = UDim.new(0, 8)
 		_ui64.SortOrder = Enum.SortOrder.LayoutOrder
-		_ui64.Parent = NotifyContainer
 	end
 
-	local WatermarkFrame = Instance.new("TextButton")
+	local WatermarkFrame = Instance.new("TextButton", ScreenGui)
 	WatermarkFrame.Name = RandomNodeName()
 	WatermarkFrame.AnchorPoint = Vector2.new(1, 0)
 	WatermarkFrame.Position = UDim2.new(1, -14, 0, 10)
-	WatermarkFrame.Size = UDim2.fromOffset(230, 30)
+	WatermarkFrame.Size = UDim2.new(0, 0, 0, 30)
 	WatermarkFrame.AutomaticSize = Enum.AutomaticSize.X
 	WatermarkFrame.BackgroundColor3 = Color3.new(1, 1, 1)
 	WatermarkFrame.BackgroundTransparency = 0.16
@@ -2562,17 +2515,14 @@ local function CreateWindowInternal(config)
 	WatermarkFrame.BorderSizePixel = 0
 	WatermarkFrame.Visible = showWatermark and skipIntro
 	WatermarkFrame.ZIndex = 45
-	WatermarkFrame.Parent = ScreenGui
 	do
-		local _ui66 = Instance.new("UICorner")
-		_ui66.CornerRadius = UDim.new(0, 8)
-		_ui66.Parent = WatermarkFrame
+		local _ui66 = Instance.new("UICorner", WatermarkFrame)
+		RegisterElementCorner(_ui66, 8)
 	end
 	do
-		local _ui67 = Instance.new("UIPadding")
+		local _ui67 = Instance.new("UIPadding", WatermarkFrame)
 		_ui67.PaddingLeft = UDim.new(0, 12)
 		_ui67.PaddingRight = UDim.new(0, 12)
-		_ui67.Parent = WatermarkFrame
 	end
 	watermarkRef = WatermarkFrame
 	local showWatermarkName = cfg.ShowWatermarkName ~= false
@@ -2580,22 +2530,19 @@ local function CreateWindowInternal(config)
 	local UpdateWatermarkText
 
 	do
-		local WatermarkGradient = Instance.new("UIGradient")
+		local WatermarkGradient = Instance.new("UIGradient", WatermarkFrame)
 		WatermarkGradient.Color = ColorSequence.new(ActiveTheme.WindowGradA, ActiveTheme.WindowGradB)
 		WatermarkGradient.Rotation = 25
-		WatermarkGradient.Parent = WatermarkFrame
-		local WatermarkStroke = Instance.new("UIStroke")
+		local WatermarkStroke = Instance.new("UIStroke", WatermarkFrame)
 		WatermarkStroke.Color = Color3.new(1, 1, 1)
 		WatermarkStroke.Thickness = 1.2
 		WatermarkStroke.Transparency = 0.16
-		WatermarkStroke.Parent = WatermarkFrame
-		local WatermarkStrokeGrad = Instance.new("UIGradient")
+		local WatermarkStrokeGrad = Instance.new("UIGradient", WatermarkStroke)
 		WatermarkStrokeGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 		WatermarkStrokeGrad.Rotation = 20
-		WatermarkStrokeGrad.Parent = WatermarkStroke
 		RegisterShimmer(WatermarkStrokeGrad, "wm", WatermarkFrame)
 
-		local WatermarkLabel = Instance.new("TextLabel")
+		local WatermarkLabel = Instance.new("TextLabel", WatermarkFrame)
 		WatermarkLabel.Size = UDim2.new(0, 0, 1, 0)
 		WatermarkLabel.AutomaticSize = Enum.AutomaticSize.X
 		WatermarkLabel.BackgroundTransparency = 1
@@ -2604,9 +2551,10 @@ local function CreateWindowInternal(config)
 		WatermarkLabel.FontFace = UiFontMedium
 		WatermarkLabel.TextSize = 11
 		WatermarkLabel.TextColor3 = StaticColors.TextPrimary
-		WatermarkLabel.Parent = WatermarkFrame
 
 		UpdateWatermarkText = function()
+			WatermarkLabel.Size = UDim2.new(0, 0, 1, 0)
+			WatermarkFrame.Size = UDim2.new(0, 0, 0, 30)
 			if showWatermarkName then
 				local displayNick = wmPrivacyHide and "Hidden User" or GetPlayerDisplayName()
 				WatermarkLabel.Text = string.format("%s  |  %s  |  %d FPS  |  %d ms", formattedRichTitle, displayNick, currentFPS, currentPing)
@@ -2653,7 +2601,7 @@ local function CreateWindowInternal(config)
 	local RefreshKeybindList
 	local RegisterKeybindEntry
 
-	local KeybindListFrame = Instance.new("TextButton")
+	local KeybindListFrame = Instance.new("TextButton", ScreenGui)
 	KeybindListFrame.Name = RandomNodeName()
 	KeybindListFrame.AnchorPoint = Vector2.new(0, 0)
 	KeybindListFrame.Position = UDim2.new(0, 14, 0.5, -90)
@@ -2666,16 +2614,14 @@ local function CreateWindowInternal(config)
 	KeybindListFrame.ClipsDescendants = false
 	KeybindListFrame.Visible = showKeybindList and skipIntro
 	KeybindListFrame.ZIndex = 44
-	KeybindListFrame.Parent = ScreenGui
 	do
-		local _ui73 = Instance.new("UICorner")
-		_ui73.CornerRadius = UDim.new(0, 10)
-		_ui73.Parent = KeybindListFrame
+		local _ui73 = Instance.new("UICorner", KeybindListFrame)
+		RegisterElementCorner(_ui73, 10)
 	end
 	keybindRef = KeybindListFrame
 
 	do
-		local KeybindShadow = Instance.new("ImageLabel")
+		local KeybindShadow = Instance.new("ImageLabel", KeybindListFrame)
 		KeybindShadow.Name = "Shadow"
 		KeybindShadow.AnchorPoint = Vector2.new(0.5, 0.5)
 		KeybindShadow.Position = UDim2.fromScale(0.5, 0.5)
@@ -2687,35 +2633,30 @@ local function CreateWindowInternal(config)
 		KeybindShadow.ScaleType = Enum.ScaleType.Slice
 		KeybindShadow.SliceCenter = Rect.new(49, 49, 450, 450)
 		KeybindShadow.ZIndex = 43
-		KeybindShadow.Parent = KeybindListFrame
 
-	local KeybindGradient = Instance.new("UIGradient")
+	local KeybindGradient = Instance.new("UIGradient", KeybindListFrame)
 	KeybindGradient.Color = ColorSequence.new(ActiveTheme.WindowGradA, ActiveTheme.WindowGradB)
 	KeybindGradient.Rotation = 28
-	KeybindGradient.Parent = KeybindListFrame
-	local KeybindStroke = Instance.new("UIStroke")
+	local KeybindStroke = Instance.new("UIStroke", KeybindListFrame)
 	KeybindStroke.Color = Color3.new(1, 1, 1)
 	KeybindStroke.Thickness = 1.2
 	KeybindStroke.Transparency = 0.16
-	KeybindStroke.Parent = KeybindListFrame
-	local KeybindStrokeGrad = Instance.new("UIGradient")
+	local KeybindStrokeGrad = Instance.new("UIGradient", KeybindStroke)
 	KeybindStrokeGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 	KeybindStrokeGrad.Rotation = 22
-	KeybindStrokeGrad.Parent = KeybindStroke
 	RegisterShimmer(KeybindStrokeGrad, "kb", KeybindListFrame)
 
-	local KBHeader = Instance.new("Frame")
+	local KBHeader = Instance.new("Frame", KeybindListFrame)
 	KBHeader.Size = UDim2.new(1, 0, 0, 32)
 	KBHeader.BackgroundTransparency = 1
 	KBHeader.ZIndex = 45
-	KBHeader.Parent = KeybindListFrame
 
 	local KBIconCtrl = CreateVectorIcon(KBHeader, "keyboard", ActiveTheme.Accent)
 	KBIconCtrl.Root.Position = UDim2.new(0, 18, 0.5, 0)
 	KBIconCtrl.Root.Size = UDim2.fromOffset(14, 14)
 	KBIconCtrl.SetZIndex(46)
 
-	local KBTitleLabel = Instance.new("TextLabel")
+	local KBTitleLabel = Instance.new("TextLabel", KBHeader)
 	KBTitleLabel.Position = UDim2.fromOffset(32, 0)
 	KBTitleLabel.Size = UDim2.new(1, -102, 1, 0)
 	KBTitleLabel.BackgroundTransparency = 1
@@ -2725,9 +2666,8 @@ local function CreateWindowInternal(config)
 	KBTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	KBTitleLabel.TextColor3 = StaticColors.TextPrimary
 	KBTitleLabel.ZIndex = 46
-	KBTitleLabel.Parent = KBHeader
 
-	local KBCountPill = Instance.new("Frame")
+	local KBCountPill = Instance.new("Frame", KBHeader)
 	KBCountPill.AnchorPoint = Vector2.new(1, 0.5)
 	KBCountPill.Position = UDim2.new(1, -10, 0.5, 0)
 	KBCountPill.Size = UDim2.fromOffset(58, 18)
@@ -2735,18 +2675,15 @@ local function CreateWindowInternal(config)
 	KBCountPill.BackgroundTransparency = 0.2
 	KBCountPill.BorderSizePixel = 0
 	KBCountPill.ZIndex = 46
-	KBCountPill.Parent = KBHeader
 	do
-		local _ui81 = Instance.new("UICorner")
+		local _ui81 = Instance.new("UICorner", KBCountPill)
 		_ui81.CornerRadius = UDim.new(1, 0)
-		_ui81.Parent = KBCountPill
 	end
-	local KBCountStroke = Instance.new("UIStroke")
+	local KBCountStroke = Instance.new("UIStroke", KBCountPill)
 	KBCountStroke.Color = ActiveTheme.Accent
 	KBCountStroke.Thickness = 1
 	KBCountStroke.Transparency = 0.45
-	KBCountStroke.Parent = KBCountPill
-	local KBCountLabel = Instance.new("TextLabel")
+	local KBCountLabel = Instance.new("TextLabel", KBCountPill)
 	KBCountLabel.Size = UDim2.fromScale(1, 1)
 	KBCountLabel.BackgroundTransparency = 1
 	KBCountLabel.Text = "0 active"
@@ -2754,33 +2691,28 @@ local function CreateWindowInternal(config)
 	KBCountLabel.TextSize = 10
 	KBCountLabel.TextColor3 = StaticColors.TextPrimary
 	KBCountLabel.ZIndex = 47
-	KBCountLabel.Parent = KBCountPill
 
-	local KBDivider = Instance.new("Frame")
+	local KBDivider = Instance.new("Frame", KeybindListFrame)
 	KBDivider.Position = UDim2.fromOffset(10, 32)
 	KBDivider.Size = UDim2.new(1, -20, 0, 1)
 	KBDivider.BackgroundColor3 = Color3.new(1, 1, 1)
 	KBDivider.BackgroundTransparency = 0.35
 	KBDivider.BorderSizePixel = 0
 	KBDivider.ZIndex = 45
-	KBDivider.Parent = KeybindListFrame
-	local KBDividerGrad = Instance.new("UIGradient")
+	local KBDividerGrad = Instance.new("UIGradient", KBDivider)
 	KBDividerGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
-	KBDividerGrad.Parent = KBDivider
 
-	local KBContainer = Instance.new("Frame")
+	local KBContainer = Instance.new("Frame", KeybindListFrame)
 	KBContainer.Position = UDim2.fromOffset(8, 38)
 	KBContainer.Size = UDim2.new(1, -16, 0, 24)
 	KBContainer.BackgroundTransparency = 1
 	KBContainer.ClipsDescendants = false
 	KBContainer.ZIndex = 45
-	KBContainer.Parent = KeybindListFrame
-	local KBListLayout = Instance.new("UIListLayout")
+	local KBListLayout = Instance.new("UIListLayout", KBContainer)
 	KBListLayout.Padding = UDim.new(0, 4)
 	KBListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	KBListLayout.Parent = KBContainer
 
-	local KBEmptyLabel = Instance.new("TextLabel")
+	local KBEmptyLabel = Instance.new("TextLabel", KBContainer)
 	KBEmptyLabel.Size = UDim2.new(1, 0, 0, 22)
 	KBEmptyLabel.BackgroundTransparency = 1
 	KBEmptyLabel.Text = "No active keybinds"
@@ -2789,7 +2721,6 @@ local function CreateWindowInternal(config)
 	KBEmptyLabel.TextColor3 = StaticColors.TextMuted
 	KBEmptyLabel.Visible = false
 	KBEmptyLabel.ZIndex = 46
-	KBEmptyLabel.Parent = KBContainer
 
 	RefreshKeybindList = function()
 		local visibleCount = 0
@@ -2816,37 +2747,32 @@ local function CreateWindowInternal(config)
 	end
 
 	RegisterKeybindEntry = function(opts)
-		local Row = Instance.new("Frame")
+		local Row = Instance.new("Frame", KBContainer)
 		Row.Size = UDim2.new(1, 0, 0, 24)
 		Row.BackgroundColor3 = ActiveTheme.ElementBg
 		Row.BackgroundTransparency = opts.Active and 0.42 or 0.78
 		Row.BorderSizePixel = 0
 		Row.ZIndex = 46
-		Row.Parent = KBContainer
 		do
-			local _ui90 = Instance.new("UICorner")
-			_ui90.CornerRadius = UDim.new(0, 6)
-			_ui90.Parent = Row
+			local _ui90 = Instance.new("UICorner", Row)
+			RegisterElementCorner(_ui90, 6)
 		end
-		local RowStroke = Instance.new("UIStroke")
+		local RowStroke = Instance.new("UIStroke", Row)
 		RowStroke.Color = opts.Active and ActiveTheme.Accent or ActiveTheme.Border
 		RowStroke.Thickness = 1
 		RowStroke.Transparency = opts.Active and 0.45 or 0.85
-		RowStroke.Parent = Row
-		local Dot = Instance.new("Frame")
+		local Dot = Instance.new("Frame", Row)
 		Dot.AnchorPoint = Vector2.new(0, 0.5)
 		Dot.Position = UDim2.new(0, 8, 0.5, 0)
 		Dot.Size = UDim2.fromOffset(6, 6)
 		Dot.BackgroundColor3 = opts.Active and ActiveTheme.Accent or StaticColors.TextMuted
 		Dot.BorderSizePixel = 0
 		Dot.ZIndex = 47
-		Dot.Parent = Row
 		do
-			local _ui93 = Instance.new("UICorner")
+			local _ui93 = Instance.new("UICorner", Dot)
 			_ui93.CornerRadius = UDim.new(1, 0)
-			_ui93.Parent = Dot
 		end
-		local NameLbl = Instance.new("TextLabel")
+		local NameLbl = Instance.new("TextLabel", Row)
 		NameLbl.Position = UDim2.fromOffset(20, 0)
 		NameLbl.Size = UDim2.new(1, -90, 1, 0)
 		NameLbl.BackgroundTransparency = 1
@@ -2857,8 +2783,7 @@ local function CreateWindowInternal(config)
 		NameLbl.TextTruncate = Enum.TextTruncate.AtEnd
 		NameLbl.TextColor3 = opts.Active and StaticColors.TextPrimary or StaticColors.TextSecondary
 		NameLbl.ZIndex = 47
-		NameLbl.Parent = Row
-		local KeyPill = Instance.new("Frame")
+		local KeyPill = Instance.new("Frame", Row)
 		KeyPill.AnchorPoint = Vector2.new(1, 0.5)
 		KeyPill.Position = UDim2.new(1, -5, 0.5, 0)
 		KeyPill.Size = UDim2.fromOffset(62, 18)
@@ -2866,18 +2791,15 @@ local function CreateWindowInternal(config)
 		KeyPill.BackgroundTransparency = opts.Active and 0.18 or 0.25
 		KeyPill.BorderSizePixel = 0
 		KeyPill.ZIndex = 47
-		KeyPill.Parent = Row
 		do
-			local _ui96 = Instance.new("UICorner")
-			_ui96.CornerRadius = UDim.new(0, 5)
-			_ui96.Parent = KeyPill
+			local _ui96 = Instance.new("UICorner", KeyPill)
+			RegisterElementCorner(_ui96, 5)
 		end
-		local PillStroke = Instance.new("UIStroke")
+		local PillStroke = Instance.new("UIStroke", KeyPill)
 		PillStroke.Color = opts.Active and ActiveTheme.Accent or ActiveTheme.Border
 		PillStroke.Thickness = 1
 		PillStroke.Transparency = opts.Active and 0.22 or 0.55
-		PillStroke.Parent = KeyPill
-		local KeyText = Instance.new("TextLabel")
+		local KeyText = Instance.new("TextLabel", KeyPill)
 		KeyText.Size = UDim2.fromScale(1, 1)
 		KeyText.BackgroundTransparency = 1
 		KeyText.Text = ""
@@ -2885,7 +2807,6 @@ local function CreateWindowInternal(config)
 		KeyText.TextSize = 10
 		KeyText.TextColor3 = opts.Active and ActiveTheme.AccentText or StaticColors.TextSecondary
 		KeyText.ZIndex = 48
-		KeyText.Parent = KeyPill
 
 		local entry = {
 			Title = opts.Title,
@@ -3018,7 +2939,7 @@ local function CreateWindowInternal(config)
 	end)
 	end
 
-	local CircleToggleBtn = Instance.new("TextButton")
+	local CircleToggleBtn = Instance.new("TextButton", ScreenGui)
 	CircleToggleBtn.Name = RandomNodeName()
 	CircleToggleBtn.AnchorPoint = Vector2.new(0.5, 0)
 	CircleToggleBtn.Position = UDim2.new(0.5, 0, 0, 10)
@@ -3029,33 +2950,27 @@ local function CreateWindowInternal(config)
 	CircleToggleBtn.AutoButtonColor = false
 	CircleToggleBtn.Visible = IsTouchDevice and skipIntro
 	CircleToggleBtn.ZIndex = 45
-	CircleToggleBtn.Parent = ScreenGui
 	do
-		local _ui100 = Instance.new("UICorner")
+		local _ui100 = Instance.new("UICorner", CircleToggleBtn)
 		_ui100.CornerRadius = UDim.new(1, 0)
-		_ui100.Parent = CircleToggleBtn
 	end
-	local CircleScale = Instance.new("UIScale")
+	local CircleScale = Instance.new("UIScale", CircleToggleBtn)
 	CircleScale.Scale = 1
-	CircleScale.Parent = CircleToggleBtn
 	circleBtnRef = CircleToggleBtn
 	do
-		local CircleGradient = Instance.new("UIGradient")
+		local CircleGradient = Instance.new("UIGradient", CircleToggleBtn)
 		CircleGradient.Color = ColorSequence.new(ActiveTheme.WindowGradA, ActiveTheme.WindowGradB)
 		CircleGradient.Rotation = 45
-		CircleGradient.Parent = CircleToggleBtn
-		local CircleStroke = Instance.new("UIStroke")
+		local CircleStroke = Instance.new("UIStroke", CircleToggleBtn)
 		CircleStroke.Color = Color3.new(1, 1, 1)
 		CircleStroke.Thickness = 1.3
 		CircleStroke.Transparency = 0.14
-		CircleStroke.Parent = CircleToggleBtn
-		local CircleStrokeGrad = Instance.new("UIGradient")
+		local CircleStrokeGrad = Instance.new("UIGradient", CircleStroke)
 		CircleStrokeGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 		CircleStrokeGrad.Rotation = 0
-		CircleStrokeGrad.Parent = CircleStroke
 		RegisterShimmer(CircleStrokeGrad, "circle", CircleToggleBtn)
 
-		local PulseGlow = Instance.new("ImageLabel")
+		local PulseGlow = Instance.new("ImageLabel", CircleToggleBtn)
 		PulseGlow.AnchorPoint = Vector2.new(0.5, 0.5)
 		PulseGlow.Position = UDim2.fromScale(0.5, 0.5)
 		PulseGlow.Size = UDim2.fromScale(1.62, 1.62)
@@ -3064,27 +2979,23 @@ local function CreateWindowInternal(config)
 		PulseGlow.ImageColor3 = ActiveTheme.Accent
 		PulseGlow.ImageTransparency = 0.54
 		PulseGlow.ZIndex = 0
-		PulseGlow.Parent = CircleToggleBtn
 		local pulseRings = {}
 		for _, ph in ipairs({ 0, 0.5 }) do
-			local rFrame = Instance.new("Frame")
+			local rFrame = Instance.new("Frame", CircleToggleBtn)
 			rFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 			rFrame.Position = UDim2.fromScale(0.5, 0.5)
 			rFrame.Size = UDim2.fromScale(1, 1)
 			rFrame.BackgroundTransparency = 1
 			rFrame.BorderSizePixel = 0
 			rFrame.ZIndex = 0
-			rFrame.Parent = CircleToggleBtn
 			do
-				local _ui107 = Instance.new("UICorner")
+				local _ui107 = Instance.new("UICorner", rFrame)
 				_ui107.CornerRadius = UDim.new(1, 0)
-				_ui107.Parent = rFrame
 			end
-			local rStroke = Instance.new("UIStroke")
+			local rStroke = Instance.new("UIStroke", rFrame)
 			rStroke.Color = ActiveTheme.Accent
 			rStroke.Thickness = 1.6
 			rStroke.Transparency = 0.35
-			rStroke.Parent = rFrame
 			table.insert(pulseRings, { Frame = rFrame, Stroke = rStroke, Phase = ph })
 		end
 		telemetry.circlePulse = { Glow = PulseGlow, Rings = pulseRings }
@@ -3108,7 +3019,7 @@ local function CreateWindowInternal(config)
 		end)
 	end
 
-	local MainFrame = Instance.new("Frame")
+	local MainFrame = Instance.new("Frame", ScreenGui)
 	MainFrame.Name = RandomNodeName()
 	MainFrame.Size = UDim2.fromOffset(initialSize.X, initialSize.Y)
 	MainFrame.Position = UDim2.fromScale(0.5, 0.5)
@@ -3116,11 +3027,10 @@ local function CreateWindowInternal(config)
 	MainFrame.BackgroundTransparency = 1
 	MainFrame.BorderSizePixel = 0
 	MainFrame.Visible = skipIntro
-	MainFrame.Parent = ScreenGui
 	local blurGlowLayers = {}
 	local ApplyBlurGlow
 	do
-		local BlurGlowHost = Instance.new("Frame")
+		local BlurGlowHost = Instance.new("Frame", MainFrame)
 		BlurGlowHost.Name = "WindowBlurGlow"
 		BlurGlowHost.AnchorPoint = Vector2.new(0.5, 0.5)
 		BlurGlowHost.Position = UDim2.fromScale(0.5, 0.5)
@@ -3129,7 +3039,6 @@ local function CreateWindowInternal(config)
 		BlurGlowHost.BorderSizePixel = 0
 		BlurGlowHost.Active = false
 		BlurGlowHost.ZIndex = 0
-		BlurGlowHost.Parent = MainFrame
 		local glowSpecs = {
 			{ Thickness = 3, BaseAlpha = 0.87, Lite = true },
 			{ Thickness = 6, BaseAlpha = 0.90, Lite = false },
@@ -3138,7 +3047,7 @@ local function CreateWindowInternal(config)
 			{ Thickness = 22, BaseAlpha = 0.972, Lite = true },
 		}
 		for idx, spec in ipairs(glowSpecs) do
-			local layer = Instance.new("Frame")
+			local layer = Instance.new("Frame", BlurGlowHost)
 			layer.Name = "BlurLayer" .. idx
 			layer.AnchorPoint = Vector2.new(0.5, 0.5)
 			layer.Position = UDim2.fromScale(0.5, 0.5)
@@ -3148,21 +3057,17 @@ local function CreateWindowInternal(config)
 			layer.Active = false
 			layer.Visible = (not lowPerfMode) or spec.Lite
 			layer.ZIndex = 0
-			layer.Parent = BlurGlowHost
-			local corner = Instance.new("UICorner")
+			local corner = Instance.new("UICorner", layer)
 			corner.CornerRadius = UDim.new(0, baseCornerRadius)
-			corner.Parent = layer
-			local stroke = Instance.new("UIStroke")
+			local stroke = Instance.new("UIStroke", layer)
 			stroke.Color = Color3.new(1, 1, 1)
 			stroke.Thickness = spec.Thickness
 			stroke.Transparency = skipIntro and spec.BaseAlpha or 1
 			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			stroke.LineJoinMode = Enum.LineJoinMode.Round
-			stroke.Parent = layer
-			local grad = Instance.new("UIGradient")
+			local grad = Instance.new("UIGradient", stroke)
 			grad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 			grad.Rotation = 35
-			grad.Parent = stroke
 			table.insert(blurGlowLayers, {
 				Frame = layer,
 				Corner = corner,
@@ -3194,44 +3099,37 @@ local function CreateWindowInternal(config)
 			end
 		end
 	end
-	local MainCorner = Instance.new("UICorner")
+	local MainCorner = Instance.new("UICorner", MainFrame)
 	MainCorner.CornerRadius = UDim.new(0, baseCornerRadius)
-	MainCorner.Parent = MainFrame
-	local MainStroke = Instance.new("UIStroke")
+	local MainStroke = Instance.new("UIStroke", MainFrame)
 	MainStroke.Color = Color3.new(1, 1, 1)
 	MainStroke.Thickness = 1.4
 	MainStroke.Transparency = 0.18
-	MainStroke.Parent = MainFrame
-	local MainStrokeGradient = Instance.new("UIGradient")
+	local MainStrokeGradient = Instance.new("UIGradient", MainStroke)
 	MainStrokeGradient.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 	MainStrokeGradient.Rotation = 35
-	MainStrokeGradient.Parent = MainStroke
 	RegisterShimmer(MainStrokeGradient, "win", MainFrame)
 
-	local WindowScale = Instance.new("UIScale")
+	local WindowScale = Instance.new("UIScale", MainFrame)
 	WindowScale.Scale = 0.90 * userUIScale
-	WindowScale.Parent = MainFrame
 
-	local ClipGroup = Instance.new("CanvasGroup")
+	local ClipGroup = Instance.new("CanvasGroup", MainFrame)
 	ClipGroup.Name = "ClipGroup"
 	ClipGroup.Size = UDim2.fromScale(1, 1)
 	ClipGroup.BackgroundTransparency = 1
 	ClipGroup.GroupTransparency = 1
 	ClipGroup.BorderSizePixel = 0
 	ClipGroup.ZIndex = 1
-	ClipGroup.Parent = MainFrame
-	local ClipCorner = Instance.new("UICorner")
+	local ClipCorner = Instance.new("UICorner", ClipGroup)
 	ClipCorner.CornerRadius = UDim.new(0, baseCornerRadius)
-	ClipCorner.Parent = ClipGroup
 
-	local WindowBgLayer = Instance.new("Frame")
+	local WindowBgLayer = Instance.new("Frame", ClipGroup)
 	WindowBgLayer.Name = "WindowBgLayer"
 	WindowBgLayer.Size = UDim2.fromScale(1, 1)
 	WindowBgLayer.BackgroundColor3 = Color3.new(1, 1, 1)
 	WindowBgLayer.BackgroundTransparency = baseGlassAlpha
 	WindowBgLayer.BorderSizePixel = 0
 	WindowBgLayer.ZIndex = 0
-	WindowBgLayer.Parent = ClipGroup
 	BuildWindowRays(WindowBgLayer, ActiveTheme, rayEntries, MainStrokeGradient, OnThemeUpdate)
 
 	if skipIntro then
@@ -3239,28 +3137,25 @@ local function CreateWindowInternal(config)
 		Tween(ClipGroup, Easing.Smooth, { GroupTransparency = 0 })
 	end
 
-	local Sidebar = Instance.new("Frame")
+	local Sidebar = Instance.new("Frame", ClipGroup)
 	Sidebar.Name = "Sidebar"
 	Sidebar.Size = UDim2.new(0, 200, 1, 0)
 	Sidebar.BackgroundColor3 = ActiveTheme.SidebarBg
 	Sidebar.BackgroundTransparency = math.clamp(baseGlassAlpha * 0.42 + 0.06, 0.08, 0.38)
 	Sidebar.BorderSizePixel = 0
 	Sidebar.ZIndex = 2
-	Sidebar.Parent = ClipGroup
 
-	local SidebarDivider = Instance.new("Frame")
+	local SidebarDivider = Instance.new("Frame", ClipGroup)
 	SidebarDivider.Size = UDim2.new(0, 1, 1, 0)
 	SidebarDivider.Position = UDim2.fromOffset(200, 0)
 	SidebarDivider.BackgroundColor3 = Color3.new(1, 1, 1)
 	SidebarDivider.BackgroundTransparency = 0.42
 	SidebarDivider.BorderSizePixel = 0
 	SidebarDivider.ZIndex = 2
-	SidebarDivider.Parent = ClipGroup
 	do
-		local SidebarDividerGrad = Instance.new("UIGradient")
+		local SidebarDividerGrad = Instance.new("UIGradient", SidebarDivider)
 		SidebarDividerGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 		SidebarDividerGrad.Rotation = 90
-		SidebarDividerGrad.Parent = SidebarDivider
 		RegisterCustomizableGradient(SidebarDividerGrad)
 		OnThemeUpdate(function()
 			SidebarDividerGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
@@ -3276,14 +3171,13 @@ local function CreateWindowInternal(config)
 	local privacyHideName = false
 	local privacyHideAvatar = false
 
-	local TrafficHolder = Instance.new("Frame")
+	local TrafficHolder = Instance.new("Frame", Sidebar)
 	TrafficHolder.Size = UDim2.new(1, 0, 0, 46)
 	TrafficHolder.BackgroundTransparency = 1
-	TrafficHolder.Parent = Sidebar
 
 	local function MakeDot(kind, xOffset, onClick)
 		local isClose = kind == "close"
-		local btn = Instance.new("TextButton")
+		local btn = Instance.new("TextButton", TrafficHolder)
 		btn.AnchorPoint = Vector2.new(0, 0.5)
 		btn.Size = UDim2.fromOffset(24, 22)
 		btn.Position = UDim2.fromOffset(xOffset, 23)
@@ -3292,67 +3186,56 @@ local function CreateWindowInternal(config)
 		btn.Text = ""
 		btn.AutoButtonColor = false
 		btn.BorderSizePixel = 0
-		btn.Parent = TrafficHolder
 		do
-			local _ui127 = Instance.new("UICorner")
-			_ui127.CornerRadius = UDim.new(0, 6)
-			_ui127.Parent = btn
+			local _ui127 = Instance.new("UICorner", btn)
+			RegisterElementCorner(_ui127, 6)
 		end
-		local btnScale = Instance.new("UIScale")
+		local btnScale = Instance.new("UIScale", btn)
 		btnScale.Scale = 1
-		btnScale.Parent = btn
-		local btnStroke = Instance.new("UIStroke")
+		local btnStroke = Instance.new("UIStroke", btn)
 		btnStroke.Color = ActiveTheme.Border
 		btnStroke.Thickness = 1
 		btnStroke.Transparency = 0.45
-		btnStroke.Parent = btn
 		local glyphParts = {}
 		if kind == "min" then
-			local bar = Instance.new("Frame")
+			local bar = Instance.new("Frame", btn)
 			bar.AnchorPoint = Vector2.new(0.5, 0.5)
 			bar.Position = UDim2.fromScale(0.5, 0.5)
 			bar.Size = UDim2.fromOffset(9, 2)
 			bar.BackgroundColor3 = StaticColors.TextSecondary
 			bar.BorderSizePixel = 0
-			bar.Parent = btn
 			do
-				local _ui131 = Instance.new("UICorner")
+				local _ui131 = Instance.new("UICorner", bar)
 				_ui131.CornerRadius = UDim.new(1, 0)
-				_ui131.Parent = bar
 			end
 			table.insert(glyphParts, bar)
 		elseif kind == "max" then
-			local sq = Instance.new("Frame")
+			local sq = Instance.new("Frame", btn)
 			sq.AnchorPoint = Vector2.new(0.5, 0.5)
 			sq.Position = UDim2.fromScale(0.5, 0.5)
 			sq.Size = UDim2.fromOffset(9, 9)
 			sq.BackgroundTransparency = 1
 			sq.BorderSizePixel = 0
-			sq.Parent = btn
 			do
-				local _ui133 = Instance.new("UICorner")
+				local _ui133 = Instance.new("UICorner", sq)
 				_ui133.CornerRadius = UDim.new(0, 2)
-				_ui133.Parent = sq
 			end
-			local sqStroke = Instance.new("UIStroke")
+			local sqStroke = Instance.new("UIStroke", sq)
 			sqStroke.Color = StaticColors.TextSecondary
 			sqStroke.Thickness = 1.4
-			sqStroke.Parent = sq
 			table.insert(glyphParts, sqStroke)
 		else
 			for _, rot in ipairs({ 45, -45 }) do
-				local arm = Instance.new("Frame")
+				local arm = Instance.new("Frame", btn)
 				arm.AnchorPoint = Vector2.new(0.5, 0.5)
 				arm.Position = UDim2.fromScale(0.5, 0.5)
 				arm.Size = UDim2.fromOffset(11, 2)
 				arm.Rotation = rot
 				arm.BackgroundColor3 = StaticColors.TextSecondary
 				arm.BorderSizePixel = 0
-				arm.Parent = btn
 				do
-					local _ui136 = Instance.new("UICorner")
+					local _ui136 = Instance.new("UICorner", arm)
 					_ui136.CornerRadius = UDim.new(1, 0)
-					_ui136.Parent = arm
 				end
 				table.insert(glyphParts, arm)
 			end
@@ -3401,35 +3284,30 @@ local function CreateWindowInternal(config)
 		end)
 	end
 
-	local BrandHeader = Instance.new("Frame")
+	local BrandHeader = Instance.new("Frame", Sidebar)
 	BrandHeader.Size = UDim2.new(1, -20, 0, 42)
 	BrandHeader.Position = UDim2.fromOffset(10, 48)
 	BrandHeader.BackgroundTransparency = 1
-	BrandHeader.Parent = Sidebar
 
 	do
-		local LogoBadge = Instance.new("Frame")
+		local LogoBadge = Instance.new("Frame", BrandHeader)
 		LogoBadge.Size = UDim2.fromOffset(30, 30)
 		LogoBadge.Position = UDim2.fromOffset(2, 6)
 		LogoBadge.BackgroundColor3 = Color3.new(1, 1, 1)
 		LogoBadge.BackgroundTransparency = 0.35
 		LogoBadge.BorderSizePixel = 0
-		LogoBadge.Parent = BrandHeader
 		do
-			local _ui139 = Instance.new("UICorner")
-			_ui139.CornerRadius = UDim.new(0, 8)
-			_ui139.Parent = LogoBadge
+			local _ui139 = Instance.new("UICorner", LogoBadge)
+			RegisterElementCorner(_ui139, 8)
 		end
-		local LogoGrad = Instance.new("UIGradient")
+		local LogoGrad = Instance.new("UIGradient", LogoBadge)
 		LogoGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, Color3.fromRGB(255, 170, 182))
 		LogoGrad.Rotation = 45
-		LogoGrad.Parent = LogoBadge
 		RegisterShimmer(LogoGrad, "win", MainFrame)
-		local LogoStroke = Instance.new("UIStroke")
+		local LogoStroke = Instance.new("UIStroke", LogoBadge)
 		LogoStroke.Color = ActiveTheme.AccentSecondary
 		LogoStroke.Thickness = 1
 		LogoStroke.Transparency = 0.4
-		LogoStroke.Parent = LogoBadge
 		AttachLogoVisual(LogoBadge, ResolveLogoImage(cfg.LogoImage), logoText, UDim.new(0, 8), 2, 16, 2, false)
 		OnThemeUpdate(function()
 			LogoGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary:Lerp(ActiveTheme.Accent, 0.35))
@@ -3437,7 +3315,7 @@ local function CreateWindowInternal(config)
 		end)
 	end
 
-	local BrandTitleLabel = Instance.new("TextLabel")
+	local BrandTitleLabel = Instance.new("TextLabel", BrandHeader)
 	BrandTitleLabel.Size = UDim2.new(1, -44, 0, 17)
 	BrandTitleLabel.Position = UDim2.fromOffset(40, 5)
 	BrandTitleLabel.BackgroundTransparency = 1
@@ -3449,18 +3327,16 @@ local function CreateWindowInternal(config)
 	BrandTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	BrandTitleLabel.TextTruncate = Enum.TextTruncate.None
 	BrandTitleLabel.TextColor3 = StaticColors.TextPrimary
-	BrandTitleLabel.Parent = BrandHeader
 	do
-		local _ui143 = Instance.new("UITextSizeConstraint")
+		local _ui143 = Instance.new("UITextSizeConstraint", BrandTitleLabel)
 		_ui143.MaxTextSize = 14
 		_ui143.MinTextSize = 9
-		_ui143.Parent = BrandTitleLabel
 	end
 	OnThemeUpdate(function()
 		BrandTitleLabel.Text = FormatBrandTitle(windowTitle, ActiveTheme.Accent)
 	end)
 
-	telemetry.brandSubtitleLabel = Instance.new("TextLabel")
+	telemetry.brandSubtitleLabel = Instance.new("TextLabel", BrandHeader)
 	telemetry.brandSubtitleLabel.Size = UDim2.new(1, -44, 0, 14)
 	telemetry.brandSubtitleLabel.Position = UDim2.fromOffset(40, 23)
 	telemetry.brandSubtitleLabel.BackgroundTransparency = 1
@@ -3470,9 +3346,8 @@ local function CreateWindowInternal(config)
 	telemetry.brandSubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	telemetry.brandSubtitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	telemetry.brandSubtitleLabel.TextColor3 = StaticColors.TextSecondary
-	telemetry.brandSubtitleLabel.Parent = BrandHeader
 
-	local TabList = Instance.new("ScrollingFrame")
+	local TabList = Instance.new("ScrollingFrame", Sidebar)
 	TabList.Size = UDim2.new(1, -14, 1, -158)
 	TabList.Position = UDim2.fromOffset(7, 98)
 	TabList.BackgroundTransparency = 1
@@ -3480,39 +3355,34 @@ local function CreateWindowInternal(config)
 	TabList.ScrollBarThickness = 0
 	TabList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	TabList.CanvasSize = UDim2.new(0, 0, 0, 0)
-	TabList.Parent = Sidebar
 	do
-		local _ui146 = Instance.new("UIListLayout")
+		local _ui146 = Instance.new("UIListLayout", TabList)
 		_ui146.Padding = UDim.new(0, 4)
 		_ui146.SortOrder = Enum.SortOrder.LayoutOrder
-		_ui146.Parent = TabList
 	end
 
-	local UserFooter = Instance.new("Frame")
+	local UserFooter = Instance.new("Frame", Sidebar)
 	UserFooter.Size = UDim2.new(1, -16, 0, 44)
 	UserFooter.Position = UDim2.new(0, 8, 1, -52)
 	UserFooter.BackgroundColor3 = ActiveTheme.CardBg
 	UserFooter.BackgroundTransparency = 0.35
 	UserFooter.BorderSizePixel = 0
-	UserFooter.Parent = Sidebar
 	do
-		local _ui148 = Instance.new("UICorner")
-		_ui148.CornerRadius = UDim.new(0, 8)
-		_ui148.Parent = UserFooter
+		local _ui148 = Instance.new("UICorner", UserFooter)
+		RegisterElementCorner(_ui148, 8)
 	end
 	do
-		local UserFooterStroke = Instance.new("UIStroke")
+		local UserFooterStroke = Instance.new("UIStroke", UserFooter)
 		UserFooterStroke.Color = ActiveTheme.Border
 		UserFooterStroke.Thickness = 1
 		UserFooterStroke.Transparency = 0.4
-		UserFooterStroke.Parent = UserFooter
 		OnThemeUpdate(function()
 			Tween(UserFooter, Easing.Fast, { BackgroundColor3 = ActiveTheme.CardBg })
 			Tween(UserFooterStroke, Easing.Fast, { Color = ActiveTheme.Border })
 		end)
 	end
 
-	local Avatar = Instance.new("ImageLabel")
+	local Avatar = Instance.new("ImageLabel", UserFooter)
 	Avatar.Size = UDim2.fromOffset(28, 28)
 	Avatar.Position = UDim2.fromOffset(8, 8)
 	Avatar.BackgroundColor3 = ActiveTheme.ElementBg
@@ -3520,18 +3390,15 @@ local function CreateWindowInternal(config)
 	Avatar.BorderSizePixel = 0
 	Avatar.Image = Assets.Avatar
 	Avatar.ScaleType = Enum.ScaleType.Crop
-	Avatar.Parent = UserFooter
 	do
-		local _ui151 = Instance.new("UICorner")
+		local _ui151 = Instance.new("UICorner", Avatar)
 		_ui151.CornerRadius = UDim.new(1, 0)
-		_ui151.Parent = Avatar
 	end
 	do
-		local _ui152 = Instance.new("UIStroke")
+		local _ui152 = Instance.new("UIStroke", Avatar)
 		_ui152.Color = ActiveTheme.BorderLight
 		_ui152.Thickness = 1
 		_ui152.Transparency = 0.4
-		_ui152.Parent = Avatar
 	end
 
 	task.spawn(function()
@@ -3547,26 +3414,23 @@ local function CreateWindowInternal(config)
 	end)
 
 	do
-		local _ui153 = Instance.new("Frame")
+		local _ui153 = Instance.new("Frame", UserFooter)
 		_ui153.Size = UDim2.fromOffset(8, 8)
 		_ui153.Position = UDim2.fromOffset(29, 29)
 		_ui153.BackgroundColor3 = StaticColors.OnlineGreen
 		_ui153.BorderSizePixel = 0
-		_ui153.Parent = UserFooter
 		do
-			local _ui154 = Instance.new("UICorner")
+			local _ui154 = Instance.new("UICorner", _ui153)
 			_ui154.CornerRadius = UDim.new(1, 0)
-			_ui154.Parent = _ui153
 		end
 		do
-			local _ui155 = Instance.new("UIStroke")
+			local _ui155 = Instance.new("UIStroke", _ui153)
 			_ui155.Color = ActiveTheme.CardBg
 			_ui155.Thickness = 2
-			_ui155.Parent = _ui153
 		end
 	end
 
-	local FooterNameLabel = Instance.new("TextLabel")
+	local FooterNameLabel = Instance.new("TextLabel", UserFooter)
 	FooterNameLabel.Size = UDim2.new(1, -44, 0, 15)
 	FooterNameLabel.Position = UDim2.fromOffset(42, 8)
 	FooterNameLabel.BackgroundTransparency = 1
@@ -3576,9 +3440,8 @@ local function CreateWindowInternal(config)
 	FooterNameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	FooterNameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	FooterNameLabel.TextColor3 = StaticColors.TextPrimary
-	FooterNameLabel.Parent = UserFooter
 
-	local FooterGameLabel = Instance.new("TextLabel")
+	local FooterGameLabel = Instance.new("TextLabel", UserFooter)
 	FooterGameLabel.Size = UDim2.new(1, -44, 0, 12)
 	FooterGameLabel.Position = UDim2.fromOffset(42, 24)
 	FooterGameLabel.BackgroundTransparency = 1
@@ -3588,39 +3451,34 @@ local function CreateWindowInternal(config)
 	FooterGameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	FooterGameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	FooterGameLabel.TextColor3 = StaticColors.TextSecondary
-	FooterGameLabel.Parent = UserFooter
 	telemetry.footerGameLabel = FooterGameLabel
 
-	local ContentArea = Instance.new("Frame")
+	local ContentArea = Instance.new("Frame", ClipGroup)
 	ContentArea.Name = "ContentArea"
 	ContentArea.Size = UDim2.new(1, -201, 1, 0)
 	ContentArea.Position = UDim2.fromOffset(201, 0)
 	ContentArea.BackgroundTransparency = 1
 	ContentArea.ZIndex = 2
-	ContentArea.Parent = ClipGroup
 
-	local TopBar = Instance.new("Frame")
+	local TopBar = Instance.new("Frame", ContentArea)
 	TopBar.Size = UDim2.new(1, 0, 0, 46)
 	TopBar.BackgroundTransparency = 1
-	TopBar.Parent = ContentArea
 
-	local TopBarLeft = Instance.new("Frame")
+	local TopBarLeft = Instance.new("Frame", TopBar)
 	TopBarLeft.Position = UDim2.fromOffset(16, 0)
 	TopBarLeft.Size = UDim2.new(1, -306, 1, 0)
 	TopBarLeft.BackgroundTransparency = 1
 	TopBarLeft.ClipsDescendants = true
-	TopBarLeft.Parent = TopBar
 	do
-		local _ui161 = Instance.new("UIListLayout")
+		local _ui161 = Instance.new("UIListLayout", TopBarLeft)
 		_ui161.FillDirection = Enum.FillDirection.Horizontal
 		_ui161.VerticalAlignment = Enum.VerticalAlignment.Center
 		_ui161.Padding = UDim.new(0, 10)
 		_ui161.SortOrder = Enum.SortOrder.LayoutOrder
-		_ui161.Parent = TopBarLeft
 	end
 	telemetry.topBarLeft = TopBarLeft
 
-	local TopBarTitle = Instance.new("TextLabel")
+	local TopBarTitle = Instance.new("TextLabel", TopBarLeft)
 	TopBarTitle.LayoutOrder = 1
 	TopBarTitle.Size = UDim2.new(0, 0, 1, 0)
 	TopBarTitle.AutomaticSize = Enum.AutomaticSize.X
@@ -3631,11 +3489,10 @@ local function CreateWindowInternal(config)
 	TopBarTitle.TextXAlignment = Enum.TextXAlignment.Left
 	TopBarTitle.TextTruncate = Enum.TextTruncate.AtEnd
 	TopBarTitle.TextColor3 = StaticColors.TextPrimary
-	TopBarTitle.Parent = TopBarLeft
 
 	do
 		local discordColor = Color3.fromRGB(88, 101, 242)
-		local DiscordBtn = Instance.new("TextButton")
+		local DiscordBtn = Instance.new("TextButton", TopBarLeft)
 		DiscordBtn.LayoutOrder = 2
 		DiscordBtn.Size = UDim2.fromOffset(0, 27)
 		DiscordBtn.AutomaticSize = Enum.AutomaticSize.X
@@ -3645,44 +3502,37 @@ local function CreateWindowInternal(config)
 		DiscordBtn.AutoButtonColor = false
 		DiscordBtn.BorderSizePixel = 0
 		DiscordBtn.ClipsDescendants = true
-		DiscordBtn.Parent = TopBarLeft
 		do
-			local _ui164 = Instance.new("UICorner")
-			_ui164.CornerRadius = UDim.new(0, 7)
-			_ui164.Parent = DiscordBtn
+			local _ui164 = Instance.new("UICorner", DiscordBtn)
+			RegisterElementCorner(_ui164, 7)
 		end
 		do
-			local _ui165 = Instance.new("UIPadding")
+			local _ui165 = Instance.new("UIPadding", DiscordBtn)
 			_ui165.PaddingLeft = UDim.new(0, 10)
 			_ui165.PaddingRight = UDim.new(0, 11)
-			_ui165.Parent = DiscordBtn
 		end
 		do
-			local _ui166 = Instance.new("UIListLayout")
+			local _ui166 = Instance.new("UIListLayout", DiscordBtn)
 			_ui166.FillDirection = Enum.FillDirection.Horizontal
 			_ui166.VerticalAlignment = Enum.VerticalAlignment.Center
 			_ui166.Padding = UDim.new(0, 6)
 			_ui166.SortOrder = Enum.SortOrder.LayoutOrder
-			_ui166.Parent = DiscordBtn
 		end
-		local DiscordScale = Instance.new("UIScale")
+		local DiscordScale = Instance.new("UIScale", DiscordBtn)
 		DiscordScale.Scale = 1
-		DiscordScale.Parent = DiscordBtn
-		local DiscordStroke = Instance.new("UIStroke")
+		local DiscordStroke = Instance.new("UIStroke", DiscordBtn)
 		DiscordStroke.Color = Color3.fromRGB(132, 144, 255)
 		DiscordStroke.Thickness = 1
 		DiscordStroke.Transparency = 0.42
 		DiscordStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		DiscordStroke.Parent = DiscordBtn
-		local DiscordIconHolder = Instance.new("Frame")
+		local DiscordIconHolder = Instance.new("Frame", DiscordBtn)
 		DiscordIconHolder.LayoutOrder = 1
 		DiscordIconHolder.Size = UDim2.fromOffset(16, 16)
 		DiscordIconHolder.BackgroundTransparency = 1
-		DiscordIconHolder.Parent = DiscordBtn
 		local DiscordIconCtrl = CreateVectorIcon(DiscordIconHolder, "discord", Color3.fromRGB(224, 230, 255))
 		DiscordIconCtrl.Root.Position = UDim2.fromScale(0.5, 0.5)
 		DiscordIconCtrl.Root.Size = UDim2.fromOffset(16, 16)
-		local DiscordLbl = Instance.new("TextLabel")
+		local DiscordLbl = Instance.new("TextLabel", DiscordBtn)
 		DiscordLbl.LayoutOrder = 2
 		DiscordLbl.Size = UDim2.new(0, 0, 1, 0)
 		DiscordLbl.AutomaticSize = Enum.AutomaticSize.X
@@ -3691,7 +3541,6 @@ local function CreateWindowInternal(config)
 		DiscordLbl.FontFace = UiFontBold
 		DiscordLbl.TextSize = 12
 		DiscordLbl.TextColor3 = Color3.fromRGB(238, 241, 255)
-		DiscordLbl.Parent = DiscordBtn
 		telemetry.discordBtn = DiscordBtn
 		DiscordBtn.InputBegan:Connect(function(input)
 			if IsPointerDown(input) then
@@ -3754,7 +3603,7 @@ local function CreateWindowInternal(config)
 	end
 
 	local searchExpanded = false
-	local SearchToggleBtn = Instance.new("TextButton")
+	local SearchToggleBtn = Instance.new("TextButton", TopBar)
 	SearchToggleBtn.Name = "SearchToggleBtn"
 	SearchToggleBtn.AnchorPoint = Vector2.new(1, 0.5)
 	SearchToggleBtn.Position = UDim2.new(1, -162, 0.5, 0)
@@ -3764,13 +3613,11 @@ local function CreateWindowInternal(config)
 	SearchToggleBtn.Text = ""
 	SearchToggleBtn.AutoButtonColor = false
 	SearchToggleBtn.BorderSizePixel = 0
-	SearchToggleBtn.Parent = TopBar
 	do
-		local _ui172 = Instance.new("UICorner")
-		_ui172.CornerRadius = UDim.new(0, 7)
-		_ui172.Parent = SearchToggleBtn
+		local _ui172 = Instance.new("UICorner", SearchToggleBtn)
+		RegisterElementCorner(_ui172, 7)
 	end
-	local SearchBox = Instance.new("Frame")
+	local SearchBox = Instance.new("Frame", TopBar)
 	SearchBox.Name = "SearchBox"
 	SearchBox.AnchorPoint = Vector2.new(1, 0.5)
 	SearchBox.Position = UDim2.new(1, -162, 0.5, 0)
@@ -3779,34 +3626,30 @@ local function CreateWindowInternal(config)
 	SearchBox.BackgroundTransparency = 0.2
 	SearchBox.BorderSizePixel = 0
 	SearchBox.Visible = false
-	SearchBox.Parent = TopBar
 	do
-		local _ui174 = Instance.new("UICorner")
-		_ui174.CornerRadius = UDim.new(0, 8)
-		_ui174.Parent = SearchBox
+		local _ui174 = Instance.new("UICorner", SearchBox)
+		RegisterElementCorner(_ui174, 8)
 	end
 	local SearchInput
 	local SetSearchExpanded
 	local UpdateTopBarLayout
 	do
-		local ToggleStroke = Instance.new("UIStroke")
+		local ToggleStroke = Instance.new("UIStroke", SearchToggleBtn)
 		ToggleStroke.Color = ActiveTheme.Border
 		ToggleStroke.Thickness = 1
 		ToggleStroke.Transparency = 0.42
-		ToggleStroke.Parent = SearchToggleBtn
 		local ToggleIcon = CreateVectorIcon(SearchToggleBtn, "search", ActiveTheme.Accent)
 		ToggleIcon.Root.Position = UDim2.fromScale(0.5, 0.5)
 		ToggleIcon.Root.Size = UDim2.fromOffset(13, 13)
 
-		local SearchStroke = Instance.new("UIStroke")
+		local SearchStroke = Instance.new("UIStroke", SearchBox)
 		SearchStroke.Color = ActiveTheme.Accent
 		SearchStroke.Thickness = 1.2
 		SearchStroke.Transparency = 0.2
-		SearchStroke.Parent = SearchBox
 		local SearchIcon = CreateVectorIcon(SearchBox, "search", ActiveTheme.Accent)
 		SearchIcon.Root.Position = UDim2.new(0, 13, 0.5, 0)
 		SearchIcon.Root.Size = UDim2.fromOffset(13, 13)
-		SearchInput = Instance.new("TextBox")
+		SearchInput = Instance.new("TextBox", SearchBox)
 		SearchInput.Size = UDim2.new(1, -50, 1, 0)
 		SearchInput.Position = UDim2.fromOffset(27, 0)
 		SearchInput.BackgroundTransparency = 1
@@ -3819,8 +3662,7 @@ local function CreateWindowInternal(config)
 		SearchInput.ClearTextOnFocus = false
 		SearchInput.ClipsDescendants = true
 		SearchInput.TextColor3 = StaticColors.TextPrimary
-		SearchInput.Parent = SearchBox
-		local ClearSearchBtn = Instance.new("TextButton")
+		local ClearSearchBtn = Instance.new("TextButton", SearchBox)
 		ClearSearchBtn.AnchorPoint = Vector2.new(1, 0.5)
 		ClearSearchBtn.Position = UDim2.new(1, -4, 0.5, 0)
 		ClearSearchBtn.Size = UDim2.fromOffset(18, 18)
@@ -3829,11 +3671,9 @@ local function CreateWindowInternal(config)
 		ClearSearchBtn.AutoButtonColor = false
 		ClearSearchBtn.Visible = true
 		ClearSearchBtn.ZIndex = 3
-		ClearSearchBtn.Parent = SearchBox
 		do
-			local _ui179 = Instance.new("UICorner")
+			local _ui179 = Instance.new("UICorner", ClearSearchBtn)
 			_ui179.CornerRadius = UDim.new(1, 0)
-			_ui179.Parent = ClearSearchBtn
 		end
 		local ClearIcon = CreateVectorIcon(ClearSearchBtn, "x", StaticColors.TextMuted)
 		ClearIcon.Root.Position = UDim2.fromScale(0.5, 0.5)
@@ -3932,61 +3772,54 @@ local function CreateWindowInternal(config)
 		end)
 	end
 
-	local StatsPill = Instance.new("Frame")
+	local StatsPill = Instance.new("Frame", TopBar)
 	StatsPill.Name = "StatsPill"
 	StatsPill.AnchorPoint = Vector2.new(1, 0.5)
 	StatsPill.Position = UDim2.new(1, -12, 0.5, 0)
-	StatsPill.Size = UDim2.fromOffset(142, 26)
+	StatsPill.Size = UDim2.fromOffset(0, 26)
 	StatsPill.AutomaticSize = Enum.AutomaticSize.X
 	StatsPill.BackgroundColor3 = ActiveTheme.ElementBg
 	StatsPill.BackgroundTransparency = 0.35
 	StatsPill.BorderSizePixel = 0
 	StatsPill.Visible = showHeaderStats
-	StatsPill.Parent = TopBar
 	do
-		local _ui181 = Instance.new("UICorner")
-		_ui181.CornerRadius = UDim.new(0, 7)
-		_ui181.Parent = StatsPill
+		local _ui181 = Instance.new("UICorner", StatsPill)
+		RegisterElementCorner(_ui181, 7)
 	end
 	do
-		local _ui182 = Instance.new("UIPadding")
+		local _ui182 = Instance.new("UIPadding", StatsPill)
 		_ui182.PaddingLeft = UDim.new(0, 8)
 		_ui182.PaddingRight = UDim.new(0, 8)
-		_ui182.Parent = StatsPill
 	end
 	do
-		local _ui183 = Instance.new("UIListLayout")
+		local _ui183 = Instance.new("UIListLayout", StatsPill)
 		_ui183.FillDirection = Enum.FillDirection.Horizontal
 		_ui183.VerticalAlignment = Enum.VerticalAlignment.Center
 		_ui183.Padding = UDim.new(0, 6)
 		_ui183.SortOrder = Enum.SortOrder.LayoutOrder
-		_ui183.Parent = StatsPill
 	end
 	do
-		local StatsPillStroke = Instance.new("UIStroke")
+		local StatsPillStroke = Instance.new("UIStroke", StatsPill)
 		StatsPillStroke.Color = ActiveTheme.Border
 		StatsPillStroke.Thickness = 1
 		StatsPillStroke.Transparency = 0.4
-		StatsPillStroke.Parent = StatsPill
 		OnThemeUpdate(function()
 			Tween(StatsPill, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg })
 			Tween(StatsPillStroke, Easing.Fast, { Color = ActiveTheme.Border })
 		end)
 	end
 
-	local StatsDot = Instance.new("Frame")
+	local StatsDot = Instance.new("Frame", StatsPill)
 	StatsDot.LayoutOrder = 1
 	StatsDot.Size = UDim2.fromOffset(6, 6)
 	StatsDot.BackgroundColor3 = StaticColors.OnlineGreen
 	StatsDot.BorderSizePixel = 0
-	StatsDot.Parent = StatsPill
 	do
-		local _ui186 = Instance.new("UICorner")
+		local _ui186 = Instance.new("UICorner", StatsDot)
 		_ui186.CornerRadius = UDim.new(1, 0)
-		_ui186.Parent = StatsDot
 	end
 
-	local StatsText = Instance.new("TextLabel")
+	local StatsText = Instance.new("TextLabel", StatsPill)
 	StatsText.LayoutOrder = 2
 	StatsText.Size = UDim2.new(0, 0, 1, 0)
 	StatsText.AutomaticSize = Enum.AutomaticSize.X
@@ -3995,7 +3828,6 @@ local function CreateWindowInternal(config)
 	StatsText.FontFace = UiFontMedium
 	StatsText.TextSize = 11
 	StatsText.TextColor3 = StaticColors.TextSecondary
-	StatsText.Parent = StatsPill
 
 	UpdateTopBarLayout = function(animate, compactOverride)
 		local isCompact = compactOverride
@@ -4044,31 +3876,28 @@ local function CreateWindowInternal(config)
 		UpdateTopBarLayout(true)
 	end)
 
-	local TopDivider = Instance.new("Frame")
+	local TopDivider = Instance.new("Frame", ContentArea)
 	TopDivider.Size = UDim2.new(1, 0, 0, 1)
 	TopDivider.Position = UDim2.fromOffset(0, 46)
 	TopDivider.BackgroundColor3 = Color3.new(1, 1, 1)
 	TopDivider.BackgroundTransparency = 0.42
 	TopDivider.BorderSizePixel = 0
-	TopDivider.Parent = ContentArea
 	do
-		local TopDividerGrad = Instance.new("UIGradient")
+		local TopDividerGrad = Instance.new("UIGradient", TopDivider)
 		TopDividerGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 		TopDividerGrad.Rotation = 0
-		TopDividerGrad.Parent = TopDivider
 		OnThemeUpdate(function()
 			TopDividerGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 		end)
 	end
 
-	local PagesContainer = Instance.new("Frame")
+	local PagesContainer = Instance.new("Frame", ContentArea)
 	PagesContainer.Size = UDim2.new(1, 0, 1, -47)
 	PagesContainer.Position = UDim2.fromOffset(0, 47)
 	PagesContainer.BackgroundTransparency = 1
 	PagesContainer.ClipsDescendants = true
-	PagesContainer.Parent = ContentArea
 
-	local ResizeHandle = Instance.new("TextButton")
+	local ResizeHandle = Instance.new("TextButton", ClipGroup)
 	ResizeHandle.Name = "ResizeHandle"
 	ResizeHandle.AnchorPoint = Vector2.new(1, 1)
 	ResizeHandle.Position = UDim2.new(1, -3, 1, -3)
@@ -4077,34 +3906,29 @@ local function CreateWindowInternal(config)
 	ResizeHandle.Text = ""
 	ResizeHandle.AutoButtonColor = false
 	ResizeHandle.ZIndex = 20
-	ResizeHandle.Parent = ClipGroup
 
 	do
-		local GripLine1 = Instance.new("Frame")
+		local GripLine1 = Instance.new("Frame", ResizeHandle)
 		GripLine1.Size = UDim2.fromOffset(12, 2)
 		GripLine1.Position = UDim2.fromOffset(6, 13)
 		GripLine1.Rotation = -45
 		GripLine1.BackgroundColor3 = StaticColors.TextMuted
 		GripLine1.BackgroundTransparency = 0.35
 		GripLine1.BorderSizePixel = 0
-		GripLine1.Parent = ResizeHandle
 		do
-			local _ui193 = Instance.new("UICorner")
+			local _ui193 = Instance.new("UICorner", GripLine1)
 			_ui193.CornerRadius = UDim.new(1, 0)
-			_ui193.Parent = GripLine1
 		end
-		local GripLine2 = Instance.new("Frame")
+		local GripLine2 = Instance.new("Frame", ResizeHandle)
 		GripLine2.Size = UDim2.fromOffset(7, 2)
 		GripLine2.Position = UDim2.fromOffset(11, 15)
 		GripLine2.Rotation = -45
 		GripLine2.BackgroundColor3 = StaticColors.TextMuted
 		GripLine2.BackgroundTransparency = 0.35
 		GripLine2.BorderSizePixel = 0
-		GripLine2.Parent = ResizeHandle
 		do
-			local _ui195 = Instance.new("UICorner")
+			local _ui195 = Instance.new("UICorner", GripLine2)
 			_ui195.CornerRadius = UDim.new(1, 0)
-			_ui195.Parent = GripLine2
 		end
 		ResizeHandle.MouseEnter:Connect(function()
 			Tween(GripLine1, Easing.Fast, { BackgroundColor3 = ActiveTheme.Accent, BackgroundTransparency = 0.1 })
@@ -4165,7 +3989,7 @@ local function CreateWindowInternal(config)
 		local activeHighlightBox = nil
 		local highlightSeq = 0
 
-		SearchResultsFrame = Instance.new("Frame")
+		SearchResultsFrame = Instance.new("Frame", ContentArea)
 		SearchResultsFrame.Name = "SearchResults"
 		SearchResultsFrame.AnchorPoint = Vector2.new(1, 0)
 		SearchResultsFrame.Position = UDim2.new(1, -12, 0, 48)
@@ -4176,24 +4000,20 @@ local function CreateWindowInternal(config)
 		SearchResultsFrame.ClipsDescendants = true
 		SearchResultsFrame.Visible = false
 		SearchResultsFrame.ZIndex = 45
-		SearchResultsFrame.Parent = ContentArea
 		do
-			local _ui197 = Instance.new("UICorner")
-			_ui197.CornerRadius = UDim.new(0, 10)
-			_ui197.Parent = SearchResultsFrame
+			local _ui197 = Instance.new("UICorner", SearchResultsFrame)
+			RegisterElementCorner(_ui197, 10)
 		end
-		local ResultsStroke = Instance.new("UIStroke")
+		local ResultsStroke = Instance.new("UIStroke", SearchResultsFrame)
 		ResultsStroke.Color = ActiveTheme.BorderLight
 		ResultsStroke.Thickness = 1
 		ResultsStroke.Transparency = 0.3
 		ResultsStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		ResultsStroke.Parent = SearchResultsFrame
-		local ResultsHeader = Instance.new("Frame")
+		local ResultsHeader = Instance.new("Frame", SearchResultsFrame)
 		ResultsHeader.Size = UDim2.new(1, 0, 0, 26)
 		ResultsHeader.BackgroundTransparency = 1
 		ResultsHeader.ZIndex = 46
-		ResultsHeader.Parent = SearchResultsFrame
-		local ResultsCountLabel = Instance.new("TextLabel")
+		local ResultsCountLabel = Instance.new("TextLabel", ResultsHeader)
 		ResultsCountLabel.Position = UDim2.fromOffset(11, 0)
 		ResultsCountLabel.Size = UDim2.new(1, -108, 1, 0)
 		ResultsCountLabel.BackgroundTransparency = 1
@@ -4204,8 +4024,7 @@ local function CreateWindowInternal(config)
 		ResultsCountLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		ResultsCountLabel.TextColor3 = StaticColors.TextSecondary
 		ResultsCountLabel.ZIndex = 46
-		ResultsCountLabel.Parent = ResultsHeader
-		local ResultsHintLabel = Instance.new("TextLabel")
+		local ResultsHintLabel = Instance.new("TextLabel", ResultsHeader)
 		ResultsHintLabel.AnchorPoint = Vector2.new(1, 0)
 		ResultsHintLabel.Position = UDim2.new(1, -11, 0, 0)
 		ResultsHintLabel.Size = UDim2.fromOffset(90, 26)
@@ -4216,16 +4035,14 @@ local function CreateWindowInternal(config)
 		ResultsHintLabel.TextXAlignment = Enum.TextXAlignment.Right
 		ResultsHintLabel.TextColor3 = StaticColors.TextMuted
 		ResultsHintLabel.ZIndex = 46
-		ResultsHintLabel.Parent = ResultsHeader
-		local ResultsDivider = Instance.new("Frame")
+		local ResultsDivider = Instance.new("Frame", SearchResultsFrame)
 		ResultsDivider.Position = UDim2.fromOffset(0, 26)
 		ResultsDivider.Size = UDim2.new(1, 0, 0, 1)
 		ResultsDivider.BackgroundColor3 = ActiveTheme.Border
 		ResultsDivider.BackgroundTransparency = 0.45
 		ResultsDivider.BorderSizePixel = 0
 		ResultsDivider.ZIndex = 46
-		ResultsDivider.Parent = SearchResultsFrame
-		local ResultsScroll = Instance.new("ScrollingFrame")
+		local ResultsScroll = Instance.new("ScrollingFrame", SearchResultsFrame)
 		ResultsScroll.Position = UDim2.fromOffset(0, 27)
 		ResultsScroll.Size = UDim2.new(1, 0, 1, -27)
 		ResultsScroll.BackgroundTransparency = 1
@@ -4235,20 +4052,17 @@ local function CreateWindowInternal(config)
 		ResultsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		ResultsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 		ResultsScroll.ZIndex = 46
-		ResultsScroll.Parent = SearchResultsFrame
 		do
-			local _ui204 = Instance.new("UIPadding")
+			local _ui204 = Instance.new("UIPadding", ResultsScroll)
 			_ui204.PaddingTop = UDim.new(0, 5)
 			_ui204.PaddingBottom = UDim.new(0, 6)
 			_ui204.PaddingLeft = UDim.new(0, 6)
 			_ui204.PaddingRight = UDim.new(0, 6)
-			_ui204.Parent = ResultsScroll
 		end
 		do
-			local _ui205 = Instance.new("UIListLayout")
+			local _ui205 = Instance.new("UIListLayout", ResultsScroll)
 			_ui205.Padding = UDim.new(0, 4)
 			_ui205.SortOrder = Enum.SortOrder.LayoutOrder
-			_ui205.Parent = ResultsScroll
 		end
 		SearchResultsFrame.InputBegan:Connect(function(input)
 			if IsPointerDown(input) then
@@ -4298,25 +4112,22 @@ local function CreateWindowInternal(config)
 			ClearHighlight()
 			highlightSeq += 1
 			local mySeq = highlightSeq
-			local box = Instance.new("Frame")
+			local box = Instance.new("Frame", host)
 			box.Name = "SearchHighlight"
 			box.BackgroundColor3 = ActiveTheme.Accent
 			box.BackgroundTransparency = 0.80
 			box.BorderSizePixel = 0
 			box.Active = false
 			box.ZIndex = 25
-			box.Parent = host
 			do
-				local _ui207 = Instance.new("UICorner")
-				_ui207.CornerRadius = UDim.new(0, 8)
-				_ui207.Parent = box
+				local _ui207 = Instance.new("UICorner", box)
+				RegisterElementCorner(_ui207, 8)
 			end
-			local stroke = Instance.new("UIStroke")
+			local stroke = Instance.new("UIStroke", box)
 			stroke.Color = ActiveTheme.Accent
 			stroke.Thickness = 1.6
 			stroke.Transparency = 0.08
 			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			stroke.Parent = box
 			activeHighlightBox = box
 
 			local function SyncBounds()
@@ -4452,13 +4263,12 @@ local function CreateWindowInternal(config)
 			if total == 0 then
 				ResultsCountLabel.Text = "No results"
 				ResultsHintLabel.Visible = false
-				local EmptyState = Instance.new("Frame")
+				local EmptyState = Instance.new("Frame", ResultsScroll)
 				EmptyState.Size = UDim2.new(1, 0, 0, 62)
 				EmptyState.BackgroundTransparency = 1
 				EmptyState.ZIndex = 47
-				EmptyState.Parent = ResultsScroll
 				do
-					local _ui210 = Instance.new("TextLabel")
+					local _ui210 = Instance.new("TextLabel", EmptyState)
 					_ui210.Position = UDim2.fromOffset(0, 12)
 					_ui210.Size = UDim2.new(1, 0, 0, 18)
 					_ui210.BackgroundTransparency = 1
@@ -4467,10 +4277,9 @@ local function CreateWindowInternal(config)
 					_ui210.TextSize = 12
 					_ui210.TextColor3 = StaticColors.TextSecondary
 					_ui210.ZIndex = 47
-					_ui210.Parent = EmptyState
 				end
 				do
-					local _ui211 = Instance.new("TextLabel")
+					local _ui211 = Instance.new("TextLabel", EmptyState)
 					_ui211.Position = UDim2.fromOffset(0, 31)
 					_ui211.Size = UDim2.new(1, 0, 0, 15)
 					_ui211.BackgroundTransparency = 1
@@ -4479,7 +4288,6 @@ local function CreateWindowInternal(config)
 					_ui211.TextSize = 10
 					_ui211.TextColor3 = StaticColors.TextMuted
 					_ui211.ZIndex = 47
-					_ui211.Parent = EmptyState
 				end
 				SearchResultsFrame.Size = UDim2.fromOffset(dropW, 100)
 			else
@@ -4511,7 +4319,7 @@ local function CreateWindowInternal(config)
 						subtitle = entry.Kind
 					end
 
-					local RowBtn = Instance.new("TextButton")
+					local RowBtn = Instance.new("TextButton", ResultsScroll)
 					RowBtn.LayoutOrder = i
 					RowBtn.Size = UDim2.new(1, 0, 0, 40)
 					RowBtn.BackgroundColor3 = isTop and ActiveTheme.ElementHover or ActiveTheme.ElementBg
@@ -4521,20 +4329,17 @@ local function CreateWindowInternal(config)
 					RowBtn.BorderSizePixel = 0
 					RowBtn.ClipsDescendants = true
 					RowBtn.ZIndex = 47
-					RowBtn.Parent = ResultsScroll
 					do
-						local _ui213 = Instance.new("UICorner")
-						_ui213.CornerRadius = UDim.new(0, 7)
-						_ui213.Parent = RowBtn
+						local _ui213 = Instance.new("UICorner", RowBtn)
+						RegisterElementCorner(_ui213, 7)
 					end
-					local RowStroke = Instance.new("UIStroke")
+					local RowStroke = Instance.new("UIStroke", RowBtn)
 					RowStroke.Color = isTop and ActiveTheme.Accent or ActiveTheme.Border
 					RowStroke.Thickness = 1
 					RowStroke.Transparency = isTop and 0.45 or 0.72
 					RowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-					RowStroke.Parent = RowBtn
 					do
-						local _ui215 = Instance.new("TextLabel")
+						local _ui215 = Instance.new("TextLabel", RowBtn)
 						_ui215.Position = UDim2.fromOffset(10, 5)
 						_ui215.Size = UDim2.new(1, -76, 0, 16)
 						_ui215.BackgroundTransparency = 1
@@ -4545,10 +4350,9 @@ local function CreateWindowInternal(config)
 						_ui215.TextTruncate = Enum.TextTruncate.AtEnd
 						_ui215.TextColor3 = StaticColors.TextPrimary
 						_ui215.ZIndex = 48
-						_ui215.Parent = RowBtn
 					end
 					do
-						local _ui216 = Instance.new("TextLabel")
+						local _ui216 = Instance.new("TextLabel", RowBtn)
 						_ui216.Position = UDim2.fromOffset(10, 21)
 						_ui216.Size = UDim2.new(1, -76, 0, 14)
 						_ui216.BackgroundTransparency = 1
@@ -4559,9 +4363,8 @@ local function CreateWindowInternal(config)
 						_ui216.TextTruncate = Enum.TextTruncate.AtEnd
 						_ui216.TextColor3 = StaticColors.TextMuted
 						_ui216.ZIndex = 48
-						_ui216.Parent = RowBtn
 					end
-					local KindPill = Instance.new("Frame")
+					local KindPill = Instance.new("Frame", RowBtn)
 					KindPill.AnchorPoint = Vector2.new(1, 0.5)
 					KindPill.Position = UDim2.new(1, -8, 0.5, 0)
 					KindPill.Size = UDim2.fromOffset(56, 18)
@@ -4569,14 +4372,12 @@ local function CreateWindowInternal(config)
 					KindPill.BackgroundTransparency = 0.15
 					KindPill.BorderSizePixel = 0
 					KindPill.ZIndex = 48
-					KindPill.Parent = RowBtn
 					do
-						local _ui218 = Instance.new("UICorner")
-						_ui218.CornerRadius = UDim.new(0, 5)
-						_ui218.Parent = KindPill
+						local _ui218 = Instance.new("UICorner", KindPill)
+						RegisterElementCorner(_ui218, 5)
 					end
 					do
-						local _ui219 = Instance.new("TextLabel")
+						local _ui219 = Instance.new("TextLabel", KindPill)
 						_ui219.Size = UDim2.fromScale(1, 1)
 						_ui219.BackgroundTransparency = 1
 						_ui219.Text = entry.Kind
@@ -4584,7 +4385,6 @@ local function CreateWindowInternal(config)
 						_ui219.TextSize = 9
 						_ui219.TextColor3 = isTop and ActiveTheme.Accent or StaticColors.TextSecondary
 						_ui219.ZIndex = 49
-						_ui219.Parent = KindPill
 					end
 
 					RowBtn.InputBegan:Connect(function(input)
@@ -5093,9 +4893,9 @@ local function CreateWindowInternal(config)
 					or (WatermarkFrame.Visible and IsInsideGuiObject(WatermarkFrame, input.Position))
 					or (KeybindListFrame.Visible and IsInsideGuiObject(KeybindListFrame, input.Position))
 					or (CircleToggleBtn.Visible and IsInsideGuiObject(CircleToggleBtn, input.Position))
-					or (SearchResultsFrame.Visible and IsInsideGuiObject(SearchResultsFrame, input.Position))
-					or IsInsideGuiObject(SearchBox, input.Position)
-					or IsInsideGuiObject(SearchToggleBtn, input.Position)) then
+					or (searchResultsOpen and SearchResultsFrame.Visible and IsInsideGuiObject(SearchResultsFrame, input.Position))
+					or (searchExpanded and SearchBox.Visible and IsInsideGuiObject(SearchBox, input.Position))
+					or (SearchToggleBtn.Visible and IsInsideGuiObject(SearchToggleBtn, input.Position))) then
 					BeginWindowDrag(input)
 				end
 			end
@@ -5431,6 +5231,11 @@ local function CreateWindowInternal(config)
 		for _, entry in ipairs(blurGlowLayers) do
 			entry.Corner.CornerRadius = r
 		end
+		for corner, base in pairs(elementCornerRegistry) do
+			if corner.Parent ~= nil then
+				corner.CornerRadius = UDim.new(0, CornerForBase(base))
+			end
+		end
 	end
 
 	function Window:SetPerformanceMode(enabled)
@@ -5548,13 +5353,10 @@ local function CreateWindowInternal(config)
 				Tween(tab.Page, Easing.PageIn, { Position = UDim2.fromOffset(0, 0) })
 				Tween(tab.Host, Easing.PageIn, { GroupTransparency = 0 })
 				if tab.Cards then
-					for cardIndex, cardScale in ipairs(tab.Cards) do
-						cardScale.Scale = 0.97
-						task.delay((cardIndex - 1) * 0.025, function()
-							if cardScale.Parent and activeTabName == targetName then
-								Tween(cardScale, Easing.Release, { Scale = 1 })
-							end
-						end)
+					for _, cardScale in ipairs(tab.Cards) do
+						if cardScale.Parent then
+							cardScale.Scale = 1
+						end
 					end
 				end
 				Tween(tab.Button, Easing.Fast, { BackgroundColor3 = ActiveTheme.ElementBg, BackgroundTransparency = 0.18 })
@@ -5607,47 +5409,41 @@ local function CreateWindowInternal(config)
 		end
 		local duration = opts.Duration or 3.5
 
-		local Wrapper = Instance.new("Frame")
+		local Wrapper = Instance.new("Frame", NotifyContainer)
 		Wrapper.Size = UDim2.new(1, 0, 0, 70)
 		Wrapper.BackgroundTransparency = 1
 		Wrapper.ClipsDescendants = true
-		Wrapper.Parent = NotifyContainer
 		do
-			local _ui221 = Instance.new("UIPadding")
+			local _ui221 = Instance.new("UIPadding", Wrapper)
 			_ui221.PaddingTop = UDim.new(0, 2)
 			_ui221.PaddingBottom = UDim.new(0, 2)
 			_ui221.PaddingLeft = UDim.new(0, 2)
 			_ui221.PaddingRight = UDim.new(0, 2)
-			_ui221.Parent = Wrapper
 		end
 
-		local Toast = Instance.new("Frame")
+		local Toast = Instance.new("Frame", Wrapper)
 		Toast.Size = UDim2.new(1, 0, 1, 0)
 		Toast.Position = UDim2.fromOffset(300, 0)
 		Toast.BackgroundColor3 = ActiveTheme.CardBg
 		Toast.BackgroundTransparency = 0.12
 		Toast.BorderSizePixel = 0
 		Toast.ClipsDescendants = true
-		Toast.Parent = Wrapper
 		do
-			local _ui223 = Instance.new("UICorner")
-			_ui223.CornerRadius = UDim.new(0, 10)
-			_ui223.Parent = Toast
+			local _ui223 = Instance.new("UICorner", Toast)
+			RegisterElementCorner(_ui223, 10)
 		end
-		local ToastStroke = Instance.new("UIStroke")
+		local ToastStroke = Instance.new("UIStroke", Toast)
 		ToastStroke.Color = Color3.new(1, 1, 1)
 		ToastStroke.Thickness = 1.1
 		ToastStroke.Transparency = 0.28
-		ToastStroke.Parent = Toast
 		do
-			local _ui225 = Instance.new("UIGradient")
+			local _ui225 = Instance.new("UIGradient", ToastStroke)
 			_ui225.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 			_ui225.Rotation = 20
-			_ui225.Parent = ToastStroke
 		end
 
 		do
-			local _ui226 = Instance.new("TextLabel")
+			local _ui226 = Instance.new("TextLabel", Toast)
 			_ui226.Size = UDim2.new(1, -24, 0, 18)
 			_ui226.Position = UDim2.fromOffset(12, 8)
 			_ui226.BackgroundTransparency = 1
@@ -5656,11 +5452,10 @@ local function CreateWindowInternal(config)
 			_ui226.TextSize = 12
 			_ui226.TextXAlignment = Enum.TextXAlignment.Left
 			_ui226.TextColor3 = StaticColors.TextPrimary
-			_ui226.Parent = Toast
 		end
 
 		do
-			local _ui227 = Instance.new("TextLabel")
+			local _ui227 = Instance.new("TextLabel", Toast)
 			_ui227.Size = UDim2.new(1, -24, 0, 24)
 			_ui227.Position = UDim2.fromOffset(12, 26)
 			_ui227.BackgroundTransparency = 1
@@ -5671,37 +5466,31 @@ local function CreateWindowInternal(config)
 			_ui227.TextXAlignment = Enum.TextXAlignment.Left
 			_ui227.TextYAlignment = Enum.TextYAlignment.Top
 			_ui227.TextColor3 = StaticColors.TextSecondary
-			_ui227.Parent = Toast
 		end
 
-		local ProgressTrack = Instance.new("Frame")
+		local ProgressTrack = Instance.new("Frame", Toast)
 		ProgressTrack.Size = UDim2.new(1, -24, 0, 3)
 		ProgressTrack.Position = UDim2.new(0, 12, 1, -8)
 		ProgressTrack.BackgroundColor3 = ActiveTheme.ElementBg
 		ProgressTrack.BackgroundTransparency = 0.25
 		ProgressTrack.BorderSizePixel = 0
-		ProgressTrack.Parent = Toast
 		do
-			local _ui229 = Instance.new("UICorner")
+			local _ui229 = Instance.new("UICorner", ProgressTrack)
 			_ui229.CornerRadius = UDim.new(1, 0)
-			_ui229.Parent = ProgressTrack
 		end
 
-		local ProgressBar = Instance.new("Frame")
+		local ProgressBar = Instance.new("Frame", ProgressTrack)
 		ProgressBar.Size = UDim2.fromScale(1, 1)
 		ProgressBar.BackgroundColor3 = Color3.new(1, 1, 1)
 		ProgressBar.BackgroundTransparency = 0.02
 		ProgressBar.BorderSizePixel = 0
-		ProgressBar.Parent = ProgressTrack
 		do
-			local _ui231 = Instance.new("UICorner")
+			local _ui231 = Instance.new("UICorner", ProgressBar)
 			_ui231.CornerRadius = UDim.new(1, 0)
-			_ui231.Parent = ProgressBar
 		end
 		do
-			local _ui232 = Instance.new("UIGradient")
+			local _ui232 = Instance.new("UIGradient", ProgressBar)
 			_ui232.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
-			_ui232.Parent = ProgressBar
 		end
 
 		Tween(Toast, Easing.Pop, { Position = UDim2.fromOffset(0, 0) })
@@ -5749,26 +5538,23 @@ local function CreateWindowInternal(config)
 			sectionLayoutOrder = math.clamp(sectionLayoutOrder, 20, 8900)
 		end
 
-		local Wrapper = Instance.new("Frame")
+		local Wrapper = Instance.new("Frame", TabList)
 		Wrapper.Size = UDim2.new(1, 0, 0, 0)
 		Wrapper.AutomaticSize = Enum.AutomaticSize.Y
 		Wrapper.BackgroundTransparency = 1
 		Wrapper.LayoutOrder = sectionLayoutOrder
-		Wrapper.Parent = TabList
 		do
-			local _ui234 = Instance.new("UIListLayout")
+			local _ui234 = Instance.new("UIListLayout", Wrapper)
 			_ui234.Padding = UDim.new(0, 4)
 			_ui234.SortOrder = Enum.SortOrder.LayoutOrder
-			_ui234.Parent = Wrapper
 		end
 
-		local Header = Instance.new("TextButton")
+		local Header = Instance.new("TextButton", Wrapper)
 		Header.Size = UDim2.new(1, 0, 0, 20)
 		Header.BackgroundTransparency = 1
 		Header.Text = ""
 		Header.AutoButtonColor = false
-		Header.Parent = Wrapper
-		local HeaderLabel = Instance.new("TextLabel")
+		local HeaderLabel = Instance.new("TextLabel", Header)
 		HeaderLabel.Size = UDim2.new(1, -24, 1, 0)
 		HeaderLabel.Position = UDim2.fromOffset(8, 0)
 		HeaderLabel.BackgroundTransparency = 1
@@ -5778,29 +5564,25 @@ local function CreateWindowInternal(config)
 		HeaderLabel.TextXAlignment = Enum.TextXAlignment.Left
 		HeaderLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		HeaderLabel.TextColor3 = StaticColors.TextSecondary
-		HeaderLabel.Parent = Header
 		do
-			local _ui237 = Instance.new("UIStroke")
+			local _ui237 = Instance.new("UIStroke", HeaderLabel)
 			_ui237.Color = Color3.fromRGB(6, 5, 10)
 			_ui237.Thickness = 1
 			_ui237.Transparency = 0.65
-			_ui237.Parent = HeaderLabel
 		end
 		local HeaderChevron = CreateChevronIcon(Header, StaticColors.TextSecondary)
 		HeaderChevron.Position = UDim2.new(1, -14, 0.5, 0)
 		HeaderChevron.Rotation = sectionExpanded and 90 or 0
 
-		local Body = Instance.new("Frame")
+		local Body = Instance.new("Frame", Wrapper)
 		Body.Size = UDim2.new(1, 0, 0, 0)
 		Body.AutomaticSize = Enum.AutomaticSize.Y
 		Body.BackgroundTransparency = 1
 		Body.Visible = sectionExpanded
-		Body.Parent = Wrapper
 		do
-			local _ui239 = Instance.new("UIListLayout")
+			local _ui239 = Instance.new("UIListLayout", Body)
 			_ui239.Padding = UDim.new(0, 4)
 			_ui239.SortOrder = Enum.SortOrder.LayoutOrder
-			_ui239.Parent = Body
 		end
 
 		local SectionRecord = {
@@ -5885,7 +5667,7 @@ local function CreateWindowInternal(config)
 			tabLayoutOrder = sidebarTabOrder
 		end
 
-		local TabButton = Instance.new("TextButton")
+		local TabButton = Instance.new("TextButton", tabButtonParent)
 		TabButton.Size = UDim2.new(1, 0, 0, 36)
 		TabButton.LayoutOrder = tabLayoutOrder
 		TabButton.BackgroundColor3 = ActiveTheme.ElementBg
@@ -5894,52 +5676,44 @@ local function CreateWindowInternal(config)
 		TabButton.AutoButtonColor = false
 		TabButton.BorderSizePixel = 0
 		TabButton.ClipsDescendants = true
-		TabButton.Parent = tabButtonParent
 		do
-			local _ui241 = Instance.new("UICorner")
-			_ui241.CornerRadius = UDim.new(0, 8)
-			_ui241.Parent = TabButton
+			local _ui241 = Instance.new("UICorner", TabButton)
+			RegisterElementCorner(_ui241, 8)
 		end
 
-		local BtnStroke = Instance.new("UIStroke")
+		local BtnStroke = Instance.new("UIStroke", TabButton)
 		BtnStroke.Color = Color3.new(1, 1, 1)
 		BtnStroke.Thickness = 1
 		BtnStroke.Transparency = 0.86
-		BtnStroke.Parent = TabButton
-		local BtnStrokeGrad = Instance.new("UIGradient")
+		local BtnStrokeGrad = Instance.new("UIGradient", BtnStroke)
 		BtnStrokeGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 		BtnStrokeGrad.Rotation = 15
-		BtnStrokeGrad.Parent = BtnStroke
 
-		local Indicator = Instance.new("Frame")
+		local Indicator = Instance.new("Frame", TabButton)
 		Indicator.AnchorPoint = Vector2.new(0, 0.5)
 		Indicator.Position = UDim2.new(0, 4, 0.5, 0)
 		Indicator.Size = UDim2.fromOffset(3, 0)
 		Indicator.BackgroundColor3 = Color3.new(1, 1, 1)
 		Indicator.BackgroundTransparency = 1
 		Indicator.BorderSizePixel = 0
-		Indicator.Parent = TabButton
 		do
-			local _ui245 = Instance.new("UICorner")
+			local _ui245 = Instance.new("UICorner", Indicator)
 			_ui245.CornerRadius = UDim.new(1, 0)
-			_ui245.Parent = Indicator
 		end
-		local IndGrad = Instance.new("UIGradient")
+		local IndGrad = Instance.new("UIGradient", Indicator)
 		IndGrad.Color = ColorSequence.new(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
 		IndGrad.Rotation = 90
-		IndGrad.Parent = Indicator
 
-		local Inner = Instance.new("Frame")
+		local Inner = Instance.new("Frame", TabButton)
 		Inner.Size = UDim2.fromScale(1, 1)
 		Inner.BackgroundTransparency = 1
-		Inner.Parent = TabButton
 
 		local IconCtrl = CreateVectorIcon(Inner, iconName or "dot", StaticColors.TextSecondary)
 		if opts and opts.IconSize ~= nil then
 			IconCtrl.Root.Size = opts.IconSize
 		end
 
-		local NameLabel = Instance.new("TextLabel")
+		local NameLabel = Instance.new("TextLabel", Inner)
 		NameLabel.Size = UDim2.new(1, -42, 1, 0)
 		NameLabel.Position = UDim2.fromOffset(38, 0)
 		NameLabel.BackgroundTransparency = 1
@@ -5949,24 +5723,21 @@ local function CreateWindowInternal(config)
 		NameLabel.TextXAlignment = Enum.TextXAlignment.Left
 		NameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		NameLabel.TextColor3 = StaticColors.TextSecondary
-		NameLabel.Parent = Inner
 		do
-			local _ui249 = Instance.new("UIStroke")
+			local _ui249 = Instance.new("UIStroke", NameLabel)
 			_ui249.Color = Color3.fromRGB(6, 5, 10)
 			_ui249.Thickness = 1
 			_ui249.Transparency = 0.62
-			_ui249.Parent = NameLabel
 		end
 
-		local PageHost = Instance.new("CanvasGroup")
+		local PageHost = Instance.new("CanvasGroup", PagesContainer)
 		PageHost.Name = tabName .. "Host"
 		PageHost.Size = UDim2.fromScale(1, 1)
 		PageHost.BackgroundTransparency = 1
 		PageHost.GroupTransparency = 1
 		PageHost.Visible = false
-		PageHost.Parent = PagesContainer
 
-		local Page = Instance.new("ScrollingFrame")
+		local Page = Instance.new("ScrollingFrame", PageHost)
 		Page.Name = tabName .. "Page"
 		Page.Size = UDim2.fromScale(1, 1)
 		Page.BackgroundTransparency = 1
@@ -5976,49 +5747,42 @@ local function CreateWindowInternal(config)
 		Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		Page.CanvasSize = UDim2.new(0, 0, 0, 0)
 		Page.Visible = false
-		Page.Parent = PageHost
 		do
-			local _ui252 = Instance.new("UIPadding")
+			local _ui252 = Instance.new("UIPadding", Page)
 			_ui252.PaddingTop = UDim.new(0, 12)
 			_ui252.PaddingBottom = UDim.new(0, 14)
 			_ui252.PaddingLeft = UDim.new(0, 12)
 			_ui252.PaddingRight = UDim.new(0, 12)
-			_ui252.Parent = Page
 		end
 
-		local PageLayout = Instance.new("UIListLayout")
+		local PageLayout = Instance.new("UIListLayout", Page)
 		PageLayout.FillDirection = singleColumn and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
 		PageLayout.Padding = UDim.new(0, 12)
 		PageLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		PageLayout.Parent = Page
 
-		local LeftColumn = Instance.new("Frame")
+		local LeftColumn = Instance.new("Frame", Page)
 		LeftColumn.Name = "LeftColumn"
 		LeftColumn.LayoutOrder = 1
 		LeftColumn.Size = singleColumn and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -6, 0, 0)
 		LeftColumn.BackgroundTransparency = 1
 		LeftColumn.AutomaticSize = Enum.AutomaticSize.Y
-		LeftColumn.Parent = Page
 		do
-			local _ui255 = Instance.new("UIListLayout")
+			local _ui255 = Instance.new("UIListLayout", LeftColumn)
 			_ui255.Padding = UDim.new(0, 12)
 			_ui255.SortOrder = Enum.SortOrder.LayoutOrder
-			_ui255.Parent = LeftColumn
 		end
 
-		local RightColumn = Instance.new("Frame")
+		local RightColumn = Instance.new("Frame", Page)
 		RightColumn.Name = "RightColumn"
 		RightColumn.LayoutOrder = 2
 		RightColumn.Size = singleColumn and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -6, 0, 0)
 		RightColumn.BackgroundTransparency = 1
 		RightColumn.AutomaticSize = Enum.AutomaticSize.Y
 		RightColumn.Visible = not singleColumn
-		RightColumn.Parent = Page
 		do
-			local _ui257 = Instance.new("UIListLayout")
+			local _ui257 = Instance.new("UIListLayout", RightColumn)
 			_ui257.Padding = UDim.new(0, 12)
 			_ui257.SortOrder = Enum.SortOrder.LayoutOrder
-			_ui257.Parent = RightColumn
 		end
 
 		OnThemeUpdate(function()
@@ -6111,37 +5875,32 @@ local function CreateWindowInternal(config)
 					FlushTelemetry()
 				end
 			end)
-			local WelcomeCard = Instance.new("Frame")
+			local WelcomeCard = Instance.new("Frame", LeftColumn)
 			WelcomeCard.Size = UDim2.new(1, 0, 0, 134)
 			WelcomeCard.BackgroundColor3 = ActiveTheme.CardBg
 			WelcomeCard.BackgroundTransparency = 0.28
 			WelcomeCard.BorderSizePixel = 0
 			WelcomeCard.ClipsDescendants = true
-			WelcomeCard.Parent = LeftColumn
 			do
-				local _ui259 = Instance.new("UICorner")
-				_ui259.CornerRadius = UDim.new(0, 10)
-				_ui259.Parent = WelcomeCard
+				local _ui259 = Instance.new("UICorner", WelcomeCard)
+				RegisterElementCorner(_ui259, 10)
 			end
-			local WelcomeStroke = Instance.new("UIStroke")
+			local WelcomeStroke = Instance.new("UIStroke", WelcomeCard)
 			WelcomeStroke.Color = Color3.new(1, 1, 1)
 			WelcomeStroke.Thickness = 1
 			WelcomeStroke.Transparency = 0.52
-			WelcomeStroke.Parent = WelcomeCard
-			local WelcomeStrokeGrad = Instance.new("UIGradient")
+			local WelcomeStrokeGrad = Instance.new("UIGradient", WelcomeStroke)
 			WelcomeStrokeGrad.Color = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight)
 			WelcomeStrokeGrad.Rotation = 25
-			WelcomeStrokeGrad.Parent = WelcomeStroke
 			RegisterShimmer(WelcomeStrokeGrad, "page", Page)
 			table.insert(tabCards, (function()
-				local _ui262 = Instance.new("UIScale")
+				local _ui262 = Instance.new("UIScale", WelcomeCard)
 				_ui262.Scale = 1
-				_ui262.Parent = WelcomeCard
 				return _ui262
 			end)())
 
 			do
-				local _ui263 = Instance.new("TextLabel")
+				local _ui263 = Instance.new("TextLabel", WelcomeCard)
 				_ui263.Position = UDim2.fromOffset(18, 16)
 				_ui263.Size = UDim2.new(1, -150, 0, 14)
 				_ui263.BackgroundTransparency = 1
@@ -6150,10 +5909,9 @@ local function CreateWindowInternal(config)
 				_ui263.TextSize = 10
 				_ui263.TextXAlignment = Enum.TextXAlignment.Left
 				_ui263.TextColor3 = StaticColors.TextMuted
-				_ui263.Parent = WelcomeCard
 			end
 
-			local BigNameLabel = Instance.new("TextLabel")
+			local BigNameLabel = Instance.new("TextLabel", WelcomeCard)
 			BigNameLabel.Position = UDim2.fromOffset(18, 32)
 			BigNameLabel.Size = UDim2.new(1, -150, 0, 26)
 			BigNameLabel.BackgroundTransparency = 1
@@ -6163,9 +5921,8 @@ local function CreateWindowInternal(config)
 			BigNameLabel.TextXAlignment = Enum.TextXAlignment.Left
 			BigNameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 			BigNameLabel.TextColor3 = StaticColors.TextPrimary
-			BigNameLabel.Parent = WelcomeCard
 
-			local BigUserLabel = Instance.new("TextLabel")
+			local BigUserLabel = Instance.new("TextLabel", WelcomeCard)
 			BigUserLabel.Position = UDim2.fromOffset(18, 58)
 			BigUserLabel.Size = UDim2.new(1, -150, 0, 16)
 			BigUserLabel.BackgroundTransparency = 1
@@ -6175,23 +5932,20 @@ local function CreateWindowInternal(config)
 			BigUserLabel.TextXAlignment = Enum.TextXAlignment.Left
 			BigUserLabel.TextTruncate = Enum.TextTruncate.AtEnd
 			BigUserLabel.TextColor3 = StaticColors.TextSecondary
-			BigUserLabel.Parent = WelcomeCard
 
-			local PillsRow = Instance.new("Frame")
+			local PillsRow = Instance.new("Frame", WelcomeCard)
 			PillsRow.Position = UDim2.fromOffset(18, 86)
 			PillsRow.Size = UDim2.new(1, -140, 0, 28)
 			PillsRow.BackgroundTransparency = 1
-			PillsRow.Parent = WelcomeCard
 			do
-				local _ui267 = Instance.new("UIListLayout")
+				local _ui267 = Instance.new("UIListLayout", PillsRow)
 				_ui267.FillDirection = Enum.FillDirection.Horizontal
 				_ui267.Padding = UDim.new(0, 6)
 				_ui267.VerticalAlignment = Enum.VerticalAlignment.Center
-				_ui267.Parent = PillsRow
 			end
 
 			local function MakePill(text, accentPill, onClick)
-				local pill = Instance.new("TextButton")
+				local pill = Instance.new("TextButton", PillsRow)
 				pill.Size = UDim2.fromOffset(0, 26)
 				pill.AutomaticSize = Enum.AutomaticSize.X
 				pill.BackgroundColor3 = ActiveTheme.ElementBg
@@ -6199,28 +5953,23 @@ local function CreateWindowInternal(config)
 				pill.Text = ""
 				pill.AutoButtonColor = false
 				pill.BorderSizePixel = 0
-				pill.Parent = PillsRow
 				do
-					local _ui269 = Instance.new("UICorner")
-					_ui269.CornerRadius = UDim.new(0, 7)
-					_ui269.Parent = pill
+					local _ui269 = Instance.new("UICorner", pill)
+					RegisterElementCorner(_ui269, 7)
 				end
 				do
-					local _ui270 = Instance.new("UIPadding")
+					local _ui270 = Instance.new("UIPadding", pill)
 					_ui270.PaddingLeft = UDim.new(0, 11)
 					_ui270.PaddingRight = UDim.new(0, 11)
-					_ui270.Parent = pill
 				end
-				local st = Instance.new("UIStroke")
+				local st = Instance.new("UIStroke", pill)
 				st.Color = Color3.new(1, 1, 1)
 				st.Thickness = 1
 				st.Transparency = accentPill and 0.25 or 0.48
-				st.Parent = pill
-				local stGrad = Instance.new("UIGradient")
+				local stGrad = Instance.new("UIGradient", st)
 				stGrad.Color = MakeTricolorSequence(accentPill and ActiveTheme.Accent or ActiveTheme.Border, ActiveTheme.BorderLight)
 				stGrad.Rotation = 18
-				stGrad.Parent = st
-				local lbl = Instance.new("TextLabel")
+				local lbl = Instance.new("TextLabel", pill)
 				lbl.Size = UDim2.new(0, 0, 1, 0)
 				lbl.AutomaticSize = Enum.AutomaticSize.X
 				lbl.BackgroundTransparency = 1
@@ -6228,7 +5977,6 @@ local function CreateWindowInternal(config)
 				lbl.FontFace = UiFontMedium
 				lbl.TextSize = 11
 				lbl.TextColor3 = accentPill and ActiveTheme.Accent or StaticColors.TextSecondary
-				lbl.Parent = pill
 				OnThemeUpdate(function()
 					pill.BackgroundColor3 = ActiveTheme.ElementBg
 					stGrad.Color = MakeTricolorSequence(accentPill and ActiveTheme.Accent or ActiveTheme.Border, ActiveTheme.BorderLight)
@@ -6259,14 +6007,13 @@ local function CreateWindowInternal(config)
 				Window:SetPrivacy(privacyHideName, not privacyHideAvatar)
 			end)
 
-			local BustImage = Instance.new("ImageLabel")
+			local BustImage = Instance.new("ImageLabel", WelcomeCard)
 			BustImage.AnchorPoint = Vector2.new(1, 1)
 			BustImage.Position = UDim2.new(1, -14, 1, 0)
 			BustImage.Size = UDim2.fromOffset(118, 126)
 			BustImage.BackgroundTransparency = 1
 			BustImage.ScaleType = Enum.ScaleType.Fit
 			BustImage.Image = Assets.Avatar
-			BustImage.Parent = WelcomeCard
 
 			local lastHomeCompact = nil
 			local function SyncHomeCompact()
@@ -6304,66 +6051,56 @@ local function CreateWindowInternal(config)
 				avatarPillLbl.Text = hideAvatar and "Show Avatar" or "Hide Avatar"
 			end)
 
-			local StatsCard = Instance.new("Frame")
+			local StatsCard = Instance.new("Frame", LeftColumn)
 			StatsCard.Size = UDim2.new(1, 0, 0, 174)
 			StatsCard.BackgroundColor3 = ActiveTheme.CardBg
 			StatsCard.BackgroundTransparency = 0.28
 			StatsCard.BorderSizePixel = 0
-			StatsCard.Parent = LeftColumn
 			do
-				local _ui276 = Instance.new("UICorner")
-				_ui276.CornerRadius = UDim.new(0, 10)
-				_ui276.Parent = StatsCard
+				local _ui276 = Instance.new("UICorner", StatsCard)
+				RegisterElementCorner(_ui276, 10)
 			end
 			do
-				local _ui277 = Instance.new("UIPadding")
+				local _ui277 = Instance.new("UIPadding", StatsCard)
 				_ui277.PaddingTop = UDim.new(0, 12)
 				_ui277.PaddingBottom = UDim.new(0, 12)
 				_ui277.PaddingLeft = UDim.new(0, 14)
 				_ui277.PaddingRight = UDim.new(0, 14)
-				_ui277.Parent = StatsCard
 			end
-			local StatsStroke = Instance.new("UIStroke")
+			local StatsStroke = Instance.new("UIStroke", StatsCard)
 			StatsStroke.Color = Color3.new(1, 1, 1)
 			StatsStroke.Thickness = 1
 			StatsStroke.Transparency = 0.52
-			StatsStroke.Parent = StatsCard
-			local StatsStrokeGrad = Instance.new("UIGradient")
+			local StatsStrokeGrad = Instance.new("UIGradient", StatsStroke)
 			StatsStrokeGrad.Color = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight)
 			StatsStrokeGrad.Rotation = 25
-			StatsStrokeGrad.Parent = StatsStroke
 			RegisterShimmer(StatsStrokeGrad, "page", Page)
 			table.insert(tabCards, (function()
-				local _ui280 = Instance.new("UIScale")
+				local _ui280 = Instance.new("UIScale", StatsCard)
 				_ui280.Scale = 1
-				_ui280.Parent = StatsCard
 				return _ui280
 			end)())
 
-			local TopGraphs = Instance.new("Frame")
+			local TopGraphs = Instance.new("Frame", StatsCard)
 			TopGraphs.Size = UDim2.new(1, 0, 0, 74)
 			TopGraphs.BackgroundTransparency = 1
-			TopGraphs.Parent = StatsCard
 
 			local function BuildMetricGraph(sideOffset, titleText, unitText)
-				local box = Instance.new("Frame")
+				local box = Instance.new("Frame", TopGraphs)
 				box.Position = UDim2.fromScale(sideOffset, 0)
 				box.Size = UDim2.new(0.5, -8, 1, 0)
 				box.BackgroundTransparency = 1
-				box.Parent = TopGraphs
-				local statusDot = Instance.new("Frame")
+				local statusDot = Instance.new("Frame", box)
 				statusDot.Position = UDim2.fromOffset(0, 4)
 				statusDot.Size = UDim2.fromOffset(6, 6)
 				statusDot.BackgroundColor3 = StaticColors.OnlineGreen
 				statusDot.BorderSizePixel = 0
-				statusDot.Parent = box
 				do
-					local _ui284 = Instance.new("UICorner")
+					local _ui284 = Instance.new("UICorner", statusDot)
 					_ui284.CornerRadius = UDim.new(1, 0)
-					_ui284.Parent = statusDot
 				end
 				do
-					local _ui285 = Instance.new("TextLabel")
+					local _ui285 = Instance.new("TextLabel", box)
 					_ui285.Position = UDim2.fromOffset(11, 0)
 					_ui285.Size = UDim2.fromOffset(64, 14)
 					_ui285.BackgroundTransparency = 1
@@ -6372,17 +6109,15 @@ local function CreateWindowInternal(config)
 					_ui285.TextSize = 11
 					_ui285.TextXAlignment = Enum.TextXAlignment.Left
 					_ui285.TextColor3 = StaticColors.TextSecondary
-					_ui285.Parent = box
 				end
-				local statsColumn = Instance.new("Frame")
+				local statsColumn = Instance.new("Frame", box)
 				statsColumn.AnchorPoint = Vector2.new(1, 0)
 				statsColumn.Position = UDim2.new(1, 0, 0, 0)
 				statsColumn.Size = UDim2.fromOffset(52, 30)
 				statsColumn.BackgroundTransparency = 1
-				statsColumn.Parent = box
 				local function AddStatsLine(lineOffset, prefix)
 					return (function()
-						local _ui287 = Instance.new("TextLabel")
+						local _ui287 = Instance.new("TextLabel", statsColumn)
 						_ui287.Position = UDim2.fromOffset(0, lineOffset)
 						_ui287.Size = UDim2.new(1, 0, 0, 10)
 						_ui287.BackgroundTransparency = 1
@@ -6391,7 +6126,6 @@ local function CreateWindowInternal(config)
 						_ui287.TextSize = 10
 						_ui287.TextXAlignment = Enum.TextXAlignment.Right
 						_ui287.TextColor3 = StaticColors.TextMuted
-						_ui287.Parent = statsColumn
 						return _ui287
 					end)()
 				end
@@ -6400,7 +6134,7 @@ local function CreateWindowInternal(config)
 					Avg = AddStatsLine(10, "avg"),
 					Max = AddStatsLine(20, "max"),
 				}
-				local bigVal = Instance.new("TextLabel")
+				local bigVal = Instance.new("TextLabel", box)
 				bigVal.Position = UDim2.fromOffset(0, 18)
 				bigVal.Size = UDim2.fromOffset(0, 26)
 				bigVal.AutomaticSize = Enum.AutomaticSize.X
@@ -6410,30 +6144,26 @@ local function CreateWindowInternal(config)
 				bigVal.TextSize = 19
 				bigVal.TextXAlignment = Enum.TextXAlignment.Left
 				bigVal.TextColor3 = StaticColors.TextPrimary
-				bigVal.Parent = box
-				local plotGrid = Instance.new("Frame")
+				local plotGrid = Instance.new("Frame", box)
 				plotGrid.Position = UDim2.fromOffset(0, 44)
 				plotGrid.Size = UDim2.new(1, 0, 0, 28)
 				plotGrid.BackgroundTransparency = 1
-				plotGrid.Parent = box
 				for gridIndex = 1, 3 do
 					do
-						local _ui290 = Instance.new("Frame")
+						local _ui290 = Instance.new("Frame", plotGrid)
 						_ui290.AnchorPoint = Vector2.new(0, 0.5)
 						_ui290.Position = UDim2.new(0, 0, 1 - gridIndex * 0.25, 0)
 						_ui290.Size = UDim2.new(1, 0, 0, 1)
 						_ui290.BackgroundColor3 = StaticColors.TextMuted
 						_ui290.BackgroundTransparency = 0.88
 						_ui290.BorderSizePixel = 0
-						_ui290.Parent = plotGrid
 					end
 				end
-				local plot = Instance.new("Frame")
+				local plot = Instance.new("Frame", box)
 				plot.Position = UDim2.fromOffset(0, 44)
 				plot.Size = UDim2.new(1, 0, 0, 28)
 				plot.BackgroundTransparency = 1
 				plot.ClipsDescendants = true
-				plot.Parent = box
 				local sliceCount = 32
 				local sliceWidth = 1 / (sliceCount - 1) + 0.004
 				local slices = table.create(sliceCount)
@@ -6443,27 +6173,24 @@ local function CreateWindowInternal(config)
 				local shownColors = table.create(sliceCount, StaticColors.OnlineGreen)
 				local chartSeeded = false
 				for sliceIndex = 1, sliceCount do
-					slices[sliceIndex] = Instance.new("Frame")
+					slices[sliceIndex] = Instance.new("Frame", plot)
 					slices[sliceIndex].AnchorPoint = Vector2.new(0, 1)
 					slices[sliceIndex].Position = UDim2.fromScale((sliceIndex - 1) / (sliceCount - 1), 1)
 					slices[sliceIndex].Size = UDim2.new(sliceWidth, 0, 0, 3)
 					slices[sliceIndex].BackgroundColor3 = StaticColors.OnlineGreen
 					slices[sliceIndex].BorderSizePixel = 0
-					slices[sliceIndex].Parent = plot
 					do
-						local _ui293 = Instance.new("UICorner")
+						local _ui293 = Instance.new("UICorner", slices[sliceIndex])
 						_ui293.CornerRadius = UDim.new(0, 1)
-						_ui293.Parent = slices[sliceIndex]
 					end
 					do
-						local _ui294 = Instance.new("UIGradient")
+						local _ui294 = Instance.new("UIGradient", slices[sliceIndex])
 						_ui294.Transparency = NumberSequence.new({
 								NumberSequenceKeypoint.new(0, 0),
 								NumberSequenceKeypoint.new(0.45, 0.26),
 								NumberSequenceKeypoint.new(1, 0.74),
 							})
 						_ui294.Rotation = 90
-						_ui294.Parent = slices[sliceIndex]
 					end
 				end
 
@@ -6543,24 +6270,21 @@ local function CreateWindowInternal(config)
 			local fpsStats, fpsBig, fpsChart, fpsDot = BuildMetricGraph(0, "FPS", "fps")
 			local pingStats, pingBig, pingChart, pingDot = BuildMetricGraph(0.51, "Ping", "ms")
 
-			local BottomInfo = Instance.new("Frame")
+			local BottomInfo = Instance.new("Frame", StatsCard)
 			BottomInfo.Position = UDim2.fromOffset(0, 82)
 			BottomInfo.Size = UDim2.new(1, 0, 0, 34)
 			BottomInfo.BackgroundTransparency = 1
-			BottomInfo.Parent = StatsCard
 			do
-				local _ui296 = Instance.new("UIListLayout")
+				local _ui296 = Instance.new("UIListLayout", BottomInfo)
 				_ui296.FillDirection = Enum.FillDirection.Horizontal
 				_ui296.Padding = UDim.new(0, 8)
-				_ui296.Parent = BottomInfo
 			end
 
 			local function BuildStatCol(widthScale, subTitle)
-				local col = Instance.new("Frame")
+				local col = Instance.new("Frame", BottomInfo)
 				col.Size = UDim2.new(widthScale, -6, 1, 0)
 				col.BackgroundTransparency = 1
-				col.Parent = BottomInfo
-				local valLbl = Instance.new("TextLabel")
+				local valLbl = Instance.new("TextLabel", col)
 				valLbl.Size = UDim2.new(1, 0, 0, 18)
 				valLbl.BackgroundTransparency = 1
 				valLbl.Text = "..."
@@ -6568,9 +6292,8 @@ local function CreateWindowInternal(config)
 				valLbl.TextSize = 13
 				valLbl.TextXAlignment = Enum.TextXAlignment.Left
 				valLbl.TextColor3 = StaticColors.TextPrimary
-				valLbl.Parent = col
 				do
-					local _ui299 = Instance.new("TextLabel")
+					local _ui299 = Instance.new("TextLabel", col)
 					_ui299.Position = UDim2.fromOffset(0, 18)
 					_ui299.Size = UDim2.new(1, 0, 0, 14)
 					_ui299.BackgroundTransparency = 1
@@ -6579,7 +6302,6 @@ local function CreateWindowInternal(config)
 					_ui299.TextSize = 10
 					_ui299.TextXAlignment = Enum.TextXAlignment.Left
 					_ui299.TextColor3 = StaticColors.TextMuted
-					_ui299.Parent = col
 				end
 				return valLbl
 			end
@@ -6589,12 +6311,11 @@ local function CreateWindowInternal(config)
 			local colDevice = BuildStatCol(0.46, "Platform")
 			colDevice.Text = IsTouchDevice and "Mobile" or "Desktop"
 
-			local GameInfo = Instance.new("Frame")
+			local GameInfo = Instance.new("Frame", StatsCard)
 			GameInfo.Position = UDim2.fromOffset(0, 120)
 			GameInfo.Size = UDim2.new(1, 0, 0, 30)
 			GameInfo.BackgroundTransparency = 1
-			GameInfo.Parent = StatsCard
-			local colGame = Instance.new("TextLabel")
+			local colGame = Instance.new("TextLabel", GameInfo)
 			colGame.Size = UDim2.new(1, 0, 0, 18)
 			colGame.BackgroundTransparency = 1
 			colGame.Text = "..."
@@ -6603,9 +6324,8 @@ local function CreateWindowInternal(config)
 			colGame.TextXAlignment = Enum.TextXAlignment.Left
 			colGame.TextTruncate = Enum.TextTruncate.AtEnd
 			colGame.TextColor3 = StaticColors.TextPrimary
-			colGame.Parent = GameInfo
 			do
-				local _ui302 = Instance.new("TextLabel")
+				local _ui302 = Instance.new("TextLabel", GameInfo)
 				_ui302.Position = UDim2.fromOffset(0, 18)
 				_ui302.Size = UDim2.new(1, 0, 0, 10)
 				_ui302.BackgroundTransparency = 1
@@ -6614,7 +6334,6 @@ local function CreateWindowInternal(config)
 				_ui302.TextSize = 10
 				_ui302.TextXAlignment = Enum.TextXAlignment.Left
 				_ui302.TextColor3 = StaticColors.TextMuted
-				_ui302.Parent = GameInfo
 			end
 
 			local lastFpsVal, lastPingVal = -1, -1
@@ -6693,73 +6412,62 @@ local function CreateWindowInternal(config)
 				end
 			end)
 
-			local ServerCard = Instance.new("Frame")
+			local ServerCard = Instance.new("Frame", LeftColumn)
 			ServerCard.Size = UDim2.new(1, 0, 0, 0)
 			ServerCard.AutomaticSize = Enum.AutomaticSize.Y
 			ServerCard.BackgroundColor3 = ActiveTheme.CardBg
 			ServerCard.BackgroundTransparency = 0.28
 			ServerCard.BorderSizePixel = 0
-			ServerCard.Parent = LeftColumn
 			do
-				local _ui304 = Instance.new("UICorner")
-				_ui304.CornerRadius = UDim.new(0, 10)
-				_ui304.Parent = ServerCard
+				local _ui304 = Instance.new("UICorner", ServerCard)
+				RegisterElementCorner(_ui304, 10)
 			end
 			do
-				local _ui305 = Instance.new("UIPadding")
+				local _ui305 = Instance.new("UIPadding", ServerCard)
 				_ui305.PaddingTop = UDim.new(0, 12)
 				_ui305.PaddingBottom = UDim.new(0, 12)
 				_ui305.PaddingLeft = UDim.new(0, 14)
 				_ui305.PaddingRight = UDim.new(0, 14)
-				_ui305.Parent = ServerCard
 			end
 			do
-				local _ui306 = Instance.new("UIListLayout")
+				local _ui306 = Instance.new("UIListLayout", ServerCard)
 				_ui306.Padding = UDim.new(0, 10)
 				_ui306.SortOrder = Enum.SortOrder.LayoutOrder
-				_ui306.Parent = ServerCard
 			end
-			local ServerStroke = Instance.new("UIStroke")
+			local ServerStroke = Instance.new("UIStroke", ServerCard)
 			ServerStroke.Color = Color3.new(1, 1, 1)
 			ServerStroke.Thickness = 1
 			ServerStroke.Transparency = 0.52
-			ServerStroke.Parent = ServerCard
-			local ServerStrokeGrad = Instance.new("UIGradient")
+			local ServerStrokeGrad = Instance.new("UIGradient", ServerStroke)
 			ServerStrokeGrad.Color = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight)
 			ServerStrokeGrad.Rotation = 25
-			ServerStrokeGrad.Parent = ServerStroke
 			RegisterShimmer(ServerStrokeGrad, "page", Page)
 			table.insert(tabCards, (function()
-				local _ui309 = Instance.new("UIScale")
+				local _ui309 = Instance.new("UIScale", ServerCard)
 				_ui309.Scale = 1
-				_ui309.Parent = ServerCard
 				return _ui309
 			end)())
 
-			local GameHeader = Instance.new("Frame")
+			local GameHeader = Instance.new("Frame", ServerCard)
 			GameHeader.Size = UDim2.new(1, 0, 0, 44)
 			GameHeader.BackgroundTransparency = 1
-			GameHeader.Parent = ServerCard
-			local GameThumb = Instance.new("ImageLabel")
+			local GameThumb = Instance.new("ImageLabel", GameHeader)
 			GameThumb.Size = UDim2.fromOffset(42, 42)
 			GameThumb.BackgroundColor3 = ActiveTheme.ElementBg
 			GameThumb.Image = gameIconUrl
 			GameThumb.ScaleType = Enum.ScaleType.Crop
 			GameThumb.BorderSizePixel = 0
-			GameThumb.Parent = GameHeader
 			do
-				local _ui312 = Instance.new("UICorner")
-				_ui312.CornerRadius = UDim.new(0, 8)
-				_ui312.Parent = GameThumb
+				local _ui312 = Instance.new("UICorner", GameThumb)
+				RegisterElementCorner(_ui312, 8)
 			end
 			do
-				local _ui313 = Instance.new("UIStroke")
+				local _ui313 = Instance.new("UIStroke", GameThumb)
 				_ui313.Color = ActiveTheme.BorderLight
 				_ui313.Thickness = 1
 				_ui313.Transparency = 0.45
-				_ui313.Parent = GameThumb
 			end
-			local GameTitleLbl = Instance.new("TextLabel")
+			local GameTitleLbl = Instance.new("TextLabel", GameHeader)
 			GameTitleLbl.Position = UDim2.fromOffset(52, 3)
 			GameTitleLbl.Size = UDim2.new(1, -56, 0, 18)
 			GameTitleLbl.BackgroundTransparency = 1
@@ -6769,8 +6477,7 @@ local function CreateWindowInternal(config)
 			GameTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
 			GameTitleLbl.TextTruncate = Enum.TextTruncate.AtEnd
 			GameTitleLbl.TextColor3 = StaticColors.TextPrimary
-			GameTitleLbl.Parent = GameHeader
-			local GameSubLbl = Instance.new("TextLabel")
+			local GameSubLbl = Instance.new("TextLabel", GameHeader)
 			GameSubLbl.Position = UDim2.fromOffset(52, 22)
 			GameSubLbl.Size = UDim2.new(1, -56, 0, 16)
 			GameSubLbl.BackgroundTransparency = 1
@@ -6780,7 +6487,6 @@ local function CreateWindowInternal(config)
 			GameSubLbl.TextXAlignment = Enum.TextXAlignment.Left
 			GameSubLbl.TextTruncate = Enum.TextTruncate.AtEnd
 			GameSubLbl.TextColor3 = StaticColors.TextSecondary
-			GameSubLbl.Parent = GameHeader
 
 			table.insert(telemetryListeners, function(data)
 				if GameTitleLbl.Parent then
@@ -6792,19 +6498,17 @@ local function CreateWindowInternal(config)
 				end
 			end)
 
-			local QuickActionsRow = Instance.new("Frame")
+			local QuickActionsRow = Instance.new("Frame", ServerCard)
 			QuickActionsRow.Size = UDim2.new(1, 0, 0, 56)
 			QuickActionsRow.BackgroundTransparency = 1
-			QuickActionsRow.Parent = ServerCard
 			do
-				local _ui317 = Instance.new("UIListLayout")
+				local _ui317 = Instance.new("UIListLayout", QuickActionsRow)
 				_ui317.FillDirection = Enum.FillDirection.Horizontal
 				_ui317.Padding = UDim.new(0, 8)
-				_ui317.Parent = QuickActionsRow
 			end
 
 			local function MakeActionTile(title, iconName, onClick)
-				local tile = Instance.new("TextButton")
+				local tile = Instance.new("TextButton", QuickActionsRow)
 				tile.Size = UDim2.new(0.25, -6, 1, 0)
 				tile.BackgroundColor3 = ActiveTheme.ElementBg
 				tile.BackgroundTransparency = 0.26
@@ -6812,23 +6516,19 @@ local function CreateWindowInternal(config)
 				tile.AutoButtonColor = false
 				tile.BorderSizePixel = 0
 				tile.ClipsDescendants = true
-				tile.Parent = QuickActionsRow
 				do
-					local _ui319 = Instance.new("UICorner")
-					_ui319.CornerRadius = UDim.new(0, 8)
-					_ui319.Parent = tile
+					local _ui319 = Instance.new("UICorner", tile)
+					RegisterElementCorner(_ui319, 8)
 				end
-				local st = Instance.new("UIStroke")
+				local st = Instance.new("UIStroke", tile)
 				st.Color = ActiveTheme.Border
 				st.Thickness = 1
 				st.Transparency = 0.45
-				st.Parent = tile
-				local tileScale = Instance.new("UIScale")
+				local tileScale = Instance.new("UIScale", tile)
 				tileScale.Scale = 1
-				tileScale.Parent = tile
 				local ic = CreateVectorIcon(tile, iconName, StaticColors.TextSecondary)
 				ic.Root.Position = UDim2.new(0.5, 0, 0, 18)
-				local lbl = Instance.new("TextLabel")
+				local lbl = Instance.new("TextLabel", tile)
 				lbl.Position = UDim2.new(0, 4, 0, 32)
 				lbl.Size = UDim2.new(1, -8, 0, 16)
 				lbl.BackgroundTransparency = 1
@@ -6837,7 +6537,6 @@ local function CreateWindowInternal(config)
 				lbl.TextSize = 11
 				lbl.TextTruncate = Enum.TextTruncate.AtEnd
 				lbl.TextColor3 = StaticColors.TextSecondary
-				lbl.Parent = tile
 				OnThemeUpdate(function()
 					tile.BackgroundColor3 = ActiveTheme.ElementBg
 					st.Color = ActiveTheme.Border
@@ -6944,41 +6643,35 @@ local function CreateWindowInternal(config)
 			end
 
 			local function MakeCard()
-				local card = Instance.new("Frame")
+				local card = Instance.new("Frame", LeftColumn)
 				card.Size = UDim2.new(1, 0, 0, 0)
 				card.AutomaticSize = Enum.AutomaticSize.Y
 				card.BackgroundColor3 = ActiveTheme.CardBg
 				card.BackgroundTransparency = 0.28
 				card.BorderSizePixel = 0
-				card.Parent = LeftColumn
 				do
-					local _ui324 = Instance.new("UICorner")
-					_ui324.CornerRadius = UDim.new(0, 10)
-					_ui324.Parent = card
+					local _ui324 = Instance.new("UICorner", card)
+					RegisterElementCorner(_ui324, 10)
 				end
 				do
-					local _ui325 = Instance.new("UIPadding")
+					local _ui325 = Instance.new("UIPadding", card)
 					_ui325.PaddingTop = UDim.new(0, 12)
 					_ui325.PaddingBottom = UDim.new(0, 12)
 					_ui325.PaddingLeft = UDim.new(0, 14)
 					_ui325.PaddingRight = UDim.new(0, 14)
-					_ui325.Parent = card
 				end
 				do
-					local _ui326 = Instance.new("UIListLayout")
+					local _ui326 = Instance.new("UIListLayout", card)
 					_ui326.Padding = UDim.new(0, 7)
 					_ui326.SortOrder = Enum.SortOrder.LayoutOrder
-					_ui326.Parent = card
 				end
-				local stroke = Instance.new("UIStroke")
+				local stroke = Instance.new("UIStroke", card)
 				stroke.Color = Color3.new(1, 1, 1)
 				stroke.Thickness = 1
 				stroke.Transparency = 0.52
-				stroke.Parent = card
-				local strokeGrad = Instance.new("UIGradient")
+				local strokeGrad = Instance.new("UIGradient", stroke)
 				strokeGrad.Color = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight)
 				strokeGrad.Rotation = 25
-				strokeGrad.Parent = stroke
 				OnThemeUpdate(function()
 					card.BackgroundColor3 = ActiveTheme.CardBg
 					strokeGrad.Color = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight)
@@ -6988,7 +6681,7 @@ local function CreateWindowInternal(config)
 
 			local function MakeTitle(card, titleText)
 				return (function()
-					local _ui329 = Instance.new("TextLabel")
+					local _ui329 = Instance.new("TextLabel", card)
 					_ui329.Size = UDim2.new(1, 0, 0, 16)
 					_ui329.BackgroundTransparency = 1
 					_ui329.Text = titleText
@@ -6996,14 +6689,13 @@ local function CreateWindowInternal(config)
 					_ui329.TextSize = 13
 					_ui329.TextXAlignment = Enum.TextXAlignment.Left
 					_ui329.TextColor3 = StaticColors.TextPrimary
-					_ui329.Parent = card
 					return _ui329
 				end)()
 			end
 
 			local function MakeBody(card, textValue, textSize, textColor)
 				return (function()
-					local _ui330 = Instance.new("TextLabel")
+					local _ui330 = Instance.new("TextLabel", card)
 					_ui330.Size = UDim2.new(1, 0, 0, 0)
 					_ui330.AutomaticSize = Enum.AutomaticSize.Y
 					_ui330.BackgroundTransparency = 1
@@ -7014,7 +6706,6 @@ local function CreateWindowInternal(config)
 					_ui330.TextXAlignment = Enum.TextXAlignment.Left
 					_ui330.TextYAlignment = Enum.TextYAlignment.Top
 					_ui330.TextColor3 = textColor
-					_ui330.Parent = card
 					return _ui330
 				end)()
 			end
@@ -7033,25 +6724,22 @@ local function CreateWindowInternal(config)
 			MakeTitle(CheckCard, "Function Check")
 			local CheckSummary = MakeBody(CheckCard, "Checking the APIs Project Monterey actually calls…", 10, StaticColors.TextMuted)
 
-			local CheckHost = Instance.new("Frame")
+			local CheckHost = Instance.new("Frame", CheckCard)
 			CheckHost.Size = UDim2.new(1, 0, 0, 0)
 			CheckHost.AutomaticSize = Enum.AutomaticSize.Y
 			CheckHost.BackgroundTransparency = 1
-			CheckHost.Parent = CheckCard
 			do
-				local _ui332 = Instance.new("UIListLayout")
+				local _ui332 = Instance.new("UIListLayout", CheckHost)
 				_ui332.Padding = UDim.new(0, 4)
 				_ui332.SortOrder = Enum.SortOrder.LayoutOrder
-				_ui332.Parent = CheckHost
 			end
 
 			local function AddCheckRow(titleText, usageText)
-				local row = Instance.new("Frame")
+				local row = Instance.new("Frame", CheckHost)
 				row.Size = UDim2.new(1, 0, 0, 15)
 				row.BackgroundTransparency = 1
-				row.Parent = CheckHost
 				do
-					local _ui334 = Instance.new("TextLabel")
+					local _ui334 = Instance.new("TextLabel", row)
 					_ui334.Size = UDim2.new(1, -142, 1, 0)
 					_ui334.BackgroundTransparency = 1
 					_ui334.Text = titleText
@@ -7060,10 +6748,9 @@ local function CreateWindowInternal(config)
 					_ui334.TextXAlignment = Enum.TextXAlignment.Left
 					_ui334.TextTruncate = Enum.TextTruncate.AtEnd
 					_ui334.TextColor3 = StaticColors.TextSecondary
-					_ui334.Parent = row
 				end
 				do
-					local _ui335 = Instance.new("TextLabel")
+					local _ui335 = Instance.new("TextLabel", row)
 					_ui335.AnchorPoint = Vector2.new(1, 0)
 					_ui335.Position = UDim2.new(1, -70, 0, 0)
 					_ui335.Size = UDim2.fromOffset(64, 15)
@@ -7074,10 +6761,9 @@ local function CreateWindowInternal(config)
 					_ui335.TextXAlignment = Enum.TextXAlignment.Right
 					_ui335.TextTruncate = Enum.TextTruncate.AtEnd
 					_ui335.TextColor3 = StaticColors.TextMuted
-					_ui335.Parent = row
 				end
 				return (function()
-					local _ui336 = Instance.new("TextLabel")
+					local _ui336 = Instance.new("TextLabel", row)
 					_ui336.AnchorPoint = Vector2.new(1, 0)
 					_ui336.Position = UDim2.new(1, 0, 0, 0)
 					_ui336.Size = UDim2.fromOffset(62, 15)
@@ -7087,7 +6773,6 @@ local function CreateWindowInternal(config)
 					_ui336.TextSize = 10
 					_ui336.TextXAlignment = Enum.TextXAlignment.Right
 					_ui336.TextColor3 = StaticColors.TextMuted
-					_ui336.Parent = row
 					return _ui336
 				end)()
 			end
@@ -7235,48 +6920,41 @@ local function CreateWindowInternal(config)
 			end
 			local targetColumn = (not singleColumn and side == "Right") and RightColumn or LeftColumn
 
-			local Card = Instance.new("Frame")
+			local Card = Instance.new("Frame", targetColumn)
 			Card.Size = UDim2.new(1, 0, 0, 0)
 			Card.AutomaticSize = Enum.AutomaticSize.Y
 			Card.BackgroundColor3 = ActiveTheme.CardBg
 			Card.BackgroundTransparency = 0.30
 			Card.BorderSizePixel = 0
 			Card.ClipsDescendants = false
-			Card.Parent = targetColumn
 			do
-				local _ui338 = Instance.new("UICorner")
-				_ui338.CornerRadius = UDim.new(0, 9)
-				_ui338.Parent = Card
+				local _ui338 = Instance.new("UICorner", Card)
+				RegisterElementCorner(_ui338, 9)
 			end
 			do
-				local _ui339 = Instance.new("UIPadding")
+				local _ui339 = Instance.new("UIPadding", Card)
 				_ui339.PaddingTop = UDim.new(0, 10)
 				_ui339.PaddingBottom = UDim.new(0, 12)
 				_ui339.PaddingLeft = UDim.new(0, 12)
 				_ui339.PaddingRight = UDim.new(0, 12)
-				_ui339.Parent = Card
 			end
 			do
-				local _ui340 = Instance.new("UIListLayout")
+				local _ui340 = Instance.new("UIListLayout", Card)
 				_ui340.Padding = UDim.new(0, 8)
 				_ui340.SortOrder = Enum.SortOrder.LayoutOrder
-				_ui340.Parent = Card
 			end
 
-			local CardStroke = Instance.new("UIStroke")
+			local CardStroke = Instance.new("UIStroke", Card)
 			CardStroke.Color = Color3.new(1, 1, 1)
 			CardStroke.Thickness = 1
 			CardStroke.Transparency = 0.52
-			CardStroke.Parent = Card
-			local CardStrokeGrad = Instance.new("UIGradient")
+			local CardStrokeGrad = Instance.new("UIGradient", CardStroke)
 			CardStrokeGrad.Color = MakeTricolorSequence(ActiveTheme.Border, ActiveTheme.BorderLight)
 			CardStrokeGrad.Rotation = 25
-			CardStrokeGrad.Parent = CardStroke
 			RegisterShimmer(CardStrokeGrad, "page", Page)
 			table.insert(tabCards, (function()
-				local _ui343 = Instance.new("UIScale")
+				local _ui343 = Instance.new("UIScale", Card)
 				_ui343.Scale = 1
-				_ui343.Parent = Card
 				return _ui343
 			end)())
 
@@ -7294,14 +6972,13 @@ local function CreateWindowInternal(config)
 				Tween(CardStroke, Easing.Fast, { Transparency = 0.52 })
 			end)
 
-			local SectionHeader = Instance.new("TextButton")
+			local SectionHeader = Instance.new("TextButton", Card)
 			SectionHeader.Size = UDim2.new(1, 0, 0, 22)
 			SectionHeader.BackgroundTransparency = 1
 			SectionHeader.Text = ""
 			SectionHeader.AutoButtonColor = false
-			SectionHeader.Parent = Card
 			do
-				local _ui345 = Instance.new("TextLabel")
+				local _ui345 = Instance.new("TextLabel", SectionHeader)
 				_ui345.Size = UDim2.new(1, -24, 1, 0)
 				_ui345.BackgroundTransparency = 1
 				_ui345.Text = sectionTitle
@@ -7309,36 +6986,31 @@ local function CreateWindowInternal(config)
 				_ui345.TextSize = 13
 				_ui345.TextXAlignment = Enum.TextXAlignment.Left
 				_ui345.TextColor3 = StaticColors.TextPrimary
-				_ui345.Parent = SectionHeader
 			end
 			local SecChevron = CreateChevronIcon(SectionHeader, StaticColors.TextMuted)
 			SecChevron.Rotation = 90
 
-			local ItemsClipper = Instance.new("Frame")
+			local ItemsClipper = Instance.new("Frame", Card)
 			ItemsClipper.Size = UDim2.new(1, 0, 0, 0)
 			ItemsClipper.AutomaticSize = Enum.AutomaticSize.Y
 			ItemsClipper.BackgroundTransparency = 1
 			ItemsClipper.ClipsDescendants = false
-			ItemsClipper.Parent = Card
 
-			local ItemsHost = Instance.new("Frame")
+			local ItemsHost = Instance.new("Frame", ItemsClipper)
 			ItemsHost.Size = UDim2.new(1, 0, 0, 0)
 			ItemsHost.AutomaticSize = Enum.AutomaticSize.Y
 			ItemsHost.BackgroundTransparency = 1
-			ItemsHost.Parent = ItemsClipper
 			do
-				local _ui348 = Instance.new("UIPadding")
+				local _ui348 = Instance.new("UIPadding", ItemsHost)
 				_ui348.PaddingTop = UDim.new(0, 2)
 				_ui348.PaddingBottom = UDim.new(0, 2)
 				_ui348.PaddingLeft = UDim.new(0, 2)
 				_ui348.PaddingRight = UDim.new(0, 2)
-				_ui348.Parent = ItemsHost
 			end
 			do
-				local _ui349 = Instance.new("UIListLayout")
+				local _ui349 = Instance.new("UIListLayout", ItemsHost)
 				_ui349.Padding = UDim.new(0, 8)
 				_ui349.SortOrder = Enum.SortOrder.LayoutOrder
-				_ui349.Parent = ItemsHost
 			end
 
 			local sectionCollapsed = false
@@ -7447,16 +7119,14 @@ local function CreateWindowInternal(config)
 				local itemsList = opts.Items or {}
 				local accentFor = opts.Accent
 
-				local Container = Instance.new("Frame")
+				local Container = Instance.new("Frame", ItemsHost)
 				Container.Size = UDim2.new(1, 0, 0, 0)
 				Container.AutomaticSize = Enum.AutomaticSize.Y
 				Container.BackgroundTransparency = 1
-				Container.Parent = ItemsHost
 				do
-					local _ui351 = Instance.new("UIListLayout")
+					local _ui351 = Instance.new("UIListLayout", Container)
 					_ui351.Padding = UDim.new(0, 4)
 					_ui351.SortOrder = Enum.SortOrder.LayoutOrder
-					_ui351.Parent = Container
 				end
 				local dropdownSearchItems = {}
 				if type(itemsList) == "table" then
@@ -7466,7 +7136,7 @@ local function CreateWindowInternal(config)
 				end
 				RegisterSearch(Container, "Dropdown", opts, table.concat(dropdownSearchItems, " "))
 
-				local HeaderBtn = Instance.new("TextButton")
+				local HeaderBtn = Instance.new("TextButton", Container)
 				HeaderBtn.Size = UDim2.new(1, 0, 0, 34)
 				HeaderBtn.BackgroundColor3 = ActiveTheme.ElementBg
 				HeaderBtn.BackgroundTransparency = 0.3
@@ -7474,20 +7144,17 @@ local function CreateWindowInternal(config)
 				HeaderBtn.AutoButtonColor = false
 				HeaderBtn.BorderSizePixel = 0
 				HeaderBtn.ClipsDescendants = true
-				HeaderBtn.Parent = Container
 				do
-					local _ui353 = Instance.new("UICorner")
-					_ui353.CornerRadius = UDim.new(0, 7)
-					_ui353.Parent = HeaderBtn
+					local _ui353 = Instance.new("UICorner", HeaderBtn)
+					RegisterElementCorner(_ui353, 7)
 				end
 
-				local HeaderStroke = Instance.new("UIStroke")
+				local HeaderStroke = Instance.new("UIStroke", HeaderBtn)
 				HeaderStroke.Color = ActiveTheme.Border
 				HeaderStroke.Thickness = 1
 				HeaderStroke.Transparency = 0.42
-				HeaderStroke.Parent = HeaderBtn
 
-				local ValueLabel = Instance.new("TextLabel")
+				local ValueLabel = Instance.new("TextLabel", HeaderBtn)
 				ValueLabel.Size = UDim2.new(1, -40, 1, 0)
 				ValueLabel.Position = UDim2.fromOffset(10, 0)
 				ValueLabel.BackgroundTransparency = 1
@@ -7497,30 +7164,26 @@ local function CreateWindowInternal(config)
 				ValueLabel.TextXAlignment = Enum.TextXAlignment.Left
 				ValueLabel.TextTruncate = Enum.TextTruncate.AtEnd
 				ValueLabel.TextColor3 = StaticColors.TextSecondary
-				ValueLabel.Parent = HeaderBtn
 
 				local IconBox = CreateListIcon(HeaderBtn)
 
-				local OptionsHolder = Instance.new("Frame")
+				local OptionsHolder = Instance.new("Frame", Container)
 				OptionsHolder.Size = UDim2.new(1, 0, 0, 0)
 				OptionsHolder.BackgroundColor3 = ActiveTheme.ElementBg
 				OptionsHolder.BackgroundTransparency = 0.22
 				OptionsHolder.ClipsDescendants = true
 				OptionsHolder.Visible = false
 				OptionsHolder.BorderSizePixel = 0
-				OptionsHolder.Parent = Container
 				do
-					local _ui357 = Instance.new("UICorner")
-					_ui357.CornerRadius = UDim.new(0, 7)
-					_ui357.Parent = OptionsHolder
+					local _ui357 = Instance.new("UICorner", OptionsHolder)
+					RegisterElementCorner(_ui357, 7)
 				end
-				local OptionsStroke = Instance.new("UIStroke")
+				local OptionsStroke = Instance.new("UIStroke", OptionsHolder)
 				OptionsStroke.Color = ActiveTheme.Border
 				OptionsStroke.Thickness = 1
 				OptionsStroke.Transparency = 0.42
-				OptionsStroke.Parent = OptionsHolder
 
-				local OptionsScroll = Instance.new("ScrollingFrame")
+				local OptionsScroll = Instance.new("ScrollingFrame", OptionsHolder)
 				OptionsScroll.Size = UDim2.fromScale(1, 1)
 				OptionsScroll.BackgroundTransparency = 1
 				OptionsScroll.BorderSizePixel = 0
@@ -7528,20 +7191,17 @@ local function CreateWindowInternal(config)
 				OptionsScroll.ScrollBarImageColor3 = ActiveTheme.BorderLight
 				OptionsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 				OptionsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-				OptionsScroll.Parent = OptionsHolder
 				do
-					local _ui360 = Instance.new("UIPadding")
+					local _ui360 = Instance.new("UIPadding", OptionsScroll)
 					_ui360.PaddingTop = UDim.new(0, 4)
 					_ui360.PaddingBottom = UDim.new(0, 4)
 					_ui360.PaddingLeft = UDim.new(0, 4)
 					_ui360.PaddingRight = UDim.new(0, 4)
-					_ui360.Parent = OptionsScroll
 				end
 				do
-					local _ui361 = Instance.new("UIListLayout")
+					local _ui361 = Instance.new("UIListLayout", OptionsScroll)
 					_ui361.Padding = UDim.new(0, 2)
 					_ui361.SortOrder = Enum.SortOrder.LayoutOrder
-					_ui361.Parent = OptionsScroll
 				end
 
 				OnThemeUpdate(function()
@@ -7617,38 +7277,34 @@ local function CreateWindowInternal(config)
 					for _, item in ipairs(itemsList) do
 						local itemAccent = accentFor and accentFor(item)
 						local textInset = itemAccent and 24 or 8
-						local ItemBtn = Instance.new("TextButton")
+						local ItemBtn = Instance.new("TextButton", OptionsScroll)
 						ItemBtn.Size = UDim2.new(1, 0, 0, 26)
 						ItemBtn.BackgroundColor3 = ActiveTheme.ElementHover
 						ItemBtn.BackgroundTransparency = 1
 						ItemBtn.Text = ""
 						ItemBtn.AutoButtonColor = false
 						ItemBtn.ClipsDescendants = true
-						ItemBtn.Parent = OptionsScroll
 						do
-							local _ui363 = Instance.new("UICorner")
-							_ui363.CornerRadius = UDim.new(0, 5)
-							_ui363.Parent = ItemBtn
+							local _ui363 = Instance.new("UICorner", ItemBtn)
+							RegisterElementCorner(_ui363, 5)
 						end
 
 						if itemAccent then
 							do
-								local _ui364 = Instance.new("Frame")
+								local _ui364 = Instance.new("Frame", ItemBtn)
 								_ui364.AnchorPoint = Vector2.new(0, 0.5)
 								_ui364.Position = UDim2.new(0, 10, 0.5, 0)
 								_ui364.Size = UDim2.fromOffset(8, 8)
 								_ui364.BackgroundColor3 = itemAccent
 								_ui364.BorderSizePixel = 0
-								_ui364.Parent = ItemBtn
 								do
-									local _ui365 = Instance.new("UICorner")
+									local _ui365 = Instance.new("UICorner", _ui364)
 									_ui365.CornerRadius = UDim.new(1, 0)
-									_ui365.Parent = _ui364
 								end
 							end
 						end
 
-						local ItemText = Instance.new("TextLabel")
+						local ItemText = Instance.new("TextLabel", ItemBtn)
 						ItemText.Size = UDim2.new(1, -(textInset + 8), 1, 0)
 						ItemText.Position = UDim2.fromOffset(textInset, 0)
 						ItemText.BackgroundTransparency = 1
@@ -7657,7 +7313,6 @@ local function CreateWindowInternal(config)
 						ItemText.TextSize = 12
 						ItemText.TextXAlignment = Enum.TextXAlignment.Left
 						ItemText.TextColor3 = (item == current) and StaticColors.TextPrimary or StaticColors.TextSecondary
-						ItemText.Parent = ItemBtn
 						ItemText:SetAttribute("ItemInset", textInset)
 
 						ItemBtn.MouseEnter:Connect(function()
@@ -7737,81 +7392,74 @@ local function CreateWindowInternal(config)
 				local toggleAnimSeq = 0
 
 				local hasDescription = type(opts.Description) == "string" and opts.Description ~= ""
-				local Row = Instance.new("TextButton")
-				Row.Size = UDim2.new(1, 0, 0, hasDescription and 58 or 34)
+				local roomyHitbox = IsTouchDevice == true
+				local Row = Instance.new("TextButton", ItemsHost)
+				Row.Size = UDim2.new(1, 0, 0, hasDescription and (roomyHitbox and 60 or 46) or (roomyHitbox and 42 or 32))
 				Row.BackgroundColor3 = ActiveTheme.ElementHover
 				Row.BackgroundTransparency = 1
 				Row.Text = ""
 				Row.AutoButtonColor = false
-				Row.Parent = ItemsHost
 				do
-					local _ui368 = Instance.new("UICorner")
-					_ui368.CornerRadius = UDim.new(0, 6)
-					_ui368.Parent = Row
+					local _ui368 = Instance.new("UICorner", Row)
+					RegisterElementCorner(_ui368, 6)
 				end
 				RegisterSearch(Row, "Toggle", opts)
 
-				local TitleLabel = Instance.new("TextLabel")
+				local TitleLabel = Instance.new("TextLabel", Row)
 				TitleLabel.Size = UDim2.new(1, hasInlineKeybind and -112 or -50, 1, 0)
 				TitleLabel.Position = UDim2.fromOffset(4, 0)
 				TitleLabel.BackgroundTransparency = 1
 				TitleLabel.Text = opts.Title
 				TitleLabel.FontFace = UiFont
-				TitleLabel.TextSize = 12
+				TitleLabel.TextSize = 13
 				TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 				TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 				TitleLabel.TextColor3 = state and StaticColors.TextPrimary or StaticColors.TextSecondary
-				TitleLabel.Parent = Row
 
 				if hasDescription then
 					TitleLabel.Size = UDim2.new(1, hasInlineKeybind and -112 or -50, 0, 16)
-					TitleLabel.Position = UDim2.fromOffset(4, 6)
+					TitleLabel.Position = UDim2.fromOffset(4, roomyHitbox and 6 or 5)
 					do
-						local _ui370 = Instance.new("TextLabel")
-						_ui370.Size = UDim2.new(1, hasInlineKeybind and -112 or -50, 0, 34)
-						_ui370.Position = UDim2.fromOffset(4, 26)
+						local _ui370 = Instance.new("TextLabel", Row)
+						_ui370.Size = UDim2.new(1, hasInlineKeybind and -112 or -50, 0, roomyHitbox and 32 or 19)
+						_ui370.Position = UDim2.fromOffset(4, 22)
 						_ui370.BackgroundTransparency = 1
 						_ui370.Text = opts.Description
 						_ui370.FontFace = UiFont
-						_ui370.TextSize = 11
+						_ui370.TextSize = 10
 						_ui370.TextWrapped = true
 						_ui370.TextXAlignment = Enum.TextXAlignment.Left
 						_ui370.TextTruncate = Enum.TextTruncate.None
 						_ui370.TextColor3 = StaticColors.TextSecondary
-						_ui370.Parent = Row
 					end
 				end
 
-				local Track = Instance.new("Frame")
+				local Track = Instance.new("Frame", Row)
 				Track.Size = UDim2.fromOffset(38, 20)
 				Track.AnchorPoint = Vector2.new(1, 0.5)
 				Track.Position = UDim2.new(1, -2, 0.5, 0)
 				Track.BackgroundColor3 = state and ActiveTheme.Accent or StaticColors.ToggleOffBg
 				Track.BackgroundTransparency = state and 0.05 or 0.2
 				Track.BorderSizePixel = 0
-				Track.Parent = Row
 				do
-					local _ui372 = Instance.new("UICorner")
+					local _ui372 = Instance.new("UICorner", Track)
 					_ui372.CornerRadius = UDim.new(1, 0)
-					_ui372.Parent = Track
 				end
 
-				local Knob = Instance.new("Frame")
+				local Knob = Instance.new("Frame", Track)
 				Knob.AnchorPoint = Vector2.new(0.5, 0.5)
 				Knob.Size = UDim2.fromOffset(14, 14)
 				Knob.Position = state and UDim2.new(1, -10, 0.5, 0) or UDim2.new(0, 10, 0.5, 0)
 				Knob.BackgroundColor3 = state and ActiveTheme.AccentText or StaticColors.ToggleOffKnob
 				Knob.BorderSizePixel = 0
-				Knob.Parent = Track
 				do
-					local _ui374 = Instance.new("UICorner")
+					local _ui374 = Instance.new("UICorner", Knob)
 					_ui374.CornerRadius = UDim.new(1, 0)
-					_ui374.Parent = Knob
 				end
 
 				local KeyBtn, KeyStroke
 				if hasInlineKeybind then
-					KeyBtn = Instance.new("TextButton")
+					KeyBtn = Instance.new("TextButton", Row)
 					KeyBtn.AnchorPoint = Vector2.new(1, 0.5)
 					KeyBtn.Position = UDim2.new(1, -46, 0.5, 0)
 					KeyBtn.Size = UDim2.fromOffset(56, 20)
@@ -7823,18 +7471,15 @@ local function CreateWindowInternal(config)
 					KeyBtn.TextColor3 = typeof(currentKey) == "EnumItem" and StaticColors.TextPrimary or StaticColors.TextMuted
 					KeyBtn.AutoButtonColor = false
 					KeyBtn.BorderSizePixel = 0
-					KeyBtn.Parent = Row
 					do
-						local _ui376 = Instance.new("UICorner")
-						_ui376.CornerRadius = UDim.new(0, 5)
-						_ui376.Parent = KeyBtn
+						local _ui376 = Instance.new("UICorner", KeyBtn)
+						RegisterElementCorner(_ui376, 5)
 					end
-					KeyStroke = Instance.new("UIStroke")
+					KeyStroke = Instance.new("UIStroke", KeyBtn)
 					KeyStroke.Color = ActiveTheme.Border
 					KeyStroke.Thickness = 1
 					KeyStroke.Transparency = 0.45
 					KeyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-					KeyStroke.Parent = KeyBtn
 				end
 
 				OnThemeUpdate(function()
@@ -8076,7 +7721,7 @@ local function CreateWindowInternal(config)
 
 			function SectionAPI:AddButton(opts)
 				opts = NormalizeElementArgs(opts)
-				local Btn = Instance.new("TextButton")
+				local Btn = Instance.new("TextButton", ItemsHost)
 				Btn.Size = UDim2.new(1, 0, 0, 34)
 				Btn.BackgroundColor3 = ActiveTheme.ElementBg
 				Btn.BackgroundTransparency = 0.35
@@ -8084,22 +7729,18 @@ local function CreateWindowInternal(config)
 				Btn.AutoButtonColor = false
 				Btn.BorderSizePixel = 0
 				Btn.ClipsDescendants = true
-				Btn.Parent = ItemsHost
 				do
-					local _ui379 = Instance.new("UICorner")
-					_ui379.CornerRadius = UDim.new(0, 7)
-					_ui379.Parent = Btn
+					local _ui379 = Instance.new("UICorner", Btn)
+					RegisterElementCorner(_ui379, 7)
 				end
 				RegisterSearch(Btn, "Button", opts)
 
-				local BtnStroke = Instance.new("UIStroke")
+				local BtnStroke = Instance.new("UIStroke", Btn)
 				BtnStroke.Color = ActiveTheme.Border
 				BtnStroke.Thickness = 1
 				BtnStroke.Transparency = 0.42
-				BtnStroke.Parent = Btn
-				local BtnScale = Instance.new("UIScale")
+				local BtnScale = Instance.new("UIScale", Btn)
 				BtnScale.Scale = 1
-				BtnScale.Parent = Btn
 
 				local hasBtnIcon = type(opts.Icon) == "string" and opts.Icon ~= ""
 				local BtnIconCtrl = hasBtnIcon and CreateVectorIcon(Btn, opts.Icon, StaticColors.TextSecondary) or nil
@@ -8108,7 +7749,7 @@ local function CreateWindowInternal(config)
 					BtnIconCtrl.Root.Size = UDim2.fromOffset(14, 14)
 				end
 				local labelBaseX = hasBtnIcon and 30 or 10
-				local Label = Instance.new("TextLabel")
+				local Label = Instance.new("TextLabel", Btn)
 				Label.Size = UDim2.new(1, -(labelBaseX + 20), 1, 0)
 				Label.Position = UDim2.fromOffset(labelBaseX, 0)
 				Label.BackgroundTransparency = 1
@@ -8118,7 +7759,6 @@ local function CreateWindowInternal(config)
 				Label.TextXAlignment = Enum.TextXAlignment.Left
 				Label.TextTruncate = Enum.TextTruncate.AtEnd
 				Label.TextColor3 = StaticColors.TextSecondary
-				Label.Parent = Btn
 
 				local Chevron, cLine1, cLine2 = CreateChevronIcon(Btn, StaticColors.TextSecondary)
 
@@ -8171,14 +7811,13 @@ local function CreateWindowInternal(config)
 				local factor = 10 ^ decimals
 				local value = math.clamp(opts.Default or opts.Min, opts.Min, opts.Max)
 
-				local Holder = Instance.new("Frame")
+				local Holder = Instance.new("Frame", ItemsHost)
 				Holder.Size = UDim2.new(1, 0, 0, 48)
 				Holder.BackgroundTransparency = 1
-				Holder.Parent = ItemsHost
 				RegisterSearch(Holder, "Slider", opts, suffix)
 
 				do
-					local _ui384 = Instance.new("TextLabel")
+					local _ui384 = Instance.new("TextLabel", Holder)
 					_ui384.Size = UDim2.new(1, -56, 0, 18)
 					_ui384.Position = UDim2.fromOffset(2, 0)
 					_ui384.BackgroundTransparency = 1
@@ -8188,10 +7827,9 @@ local function CreateWindowInternal(config)
 					_ui384.TextXAlignment = Enum.TextXAlignment.Left
 					_ui384.TextTruncate = Enum.TextTruncate.AtEnd
 					_ui384.TextColor3 = StaticColors.TextSecondary
-					_ui384.Parent = Holder
 				end
 
-				local ValueText = Instance.new("TextLabel")
+				local ValueText = Instance.new("TextLabel", Holder)
 				ValueText.Size = UDim2.fromOffset(54, 18)
 				ValueText.Position = UDim2.new(1, -54, 0, 0)
 				ValueText.BackgroundTransparency = 1
@@ -8200,63 +7838,53 @@ local function CreateWindowInternal(config)
 				ValueText.TextSize = 12
 				ValueText.TextXAlignment = Enum.TextXAlignment.Right
 				ValueText.TextColor3 = StaticColors.TextPrimary
-				ValueText.Parent = Holder
 
-				local HitArea = Instance.new("TextButton")
+				local HitArea = Instance.new("TextButton", Holder)
 				HitArea.Size = UDim2.new(1, -20, 0, 24)
 				HitArea.Position = UDim2.fromOffset(10, 20)
 				HitArea.BackgroundTransparency = 1
 				HitArea.Text = ""
 				HitArea.AutoButtonColor = false
-				HitArea.Parent = Holder
 
-				local BarBg = Instance.new("Frame")
+				local BarBg = Instance.new("Frame", HitArea)
 				BarBg.AnchorPoint = Vector2.new(0, 0.5)
 				BarBg.Size = UDim2.new(1, 0, 0, 6)
 				BarBg.Position = UDim2.fromScale(0, 0.5)
 				BarBg.BackgroundColor3 = ActiveTheme.ElementBg
 				BarBg.BackgroundTransparency = 0.2
 				BarBg.BorderSizePixel = 0
-				BarBg.Parent = HitArea
 				do
-					local _ui388 = Instance.new("UICorner")
+					local _ui388 = Instance.new("UICorner", BarBg)
 					_ui388.CornerRadius = UDim.new(1, 0)
-					_ui388.Parent = BarBg
 				end
 
 				local initialPercent = (value - opts.Min) / math.max(0.0001, opts.Max - opts.Min)
-				local Fill = Instance.new("Frame")
+				local Fill = Instance.new("Frame", BarBg)
 				Fill.Size = UDim2.fromScale(initialPercent, 1)
 				Fill.BackgroundColor3 = Color3.new(1, 1, 1)
 				Fill.BorderSizePixel = 0
-				Fill.Parent = BarBg
 				do
-					local _ui390 = Instance.new("UICorner")
+					local _ui390 = Instance.new("UICorner", Fill)
 					_ui390.CornerRadius = UDim.new(1, 0)
-					_ui390.Parent = Fill
 				end
-				local FillGrad = Instance.new("UIGradient")
+				local FillGrad = Instance.new("UIGradient", Fill)
 				FillGrad.Color = MakeTricolorSequence(ActiveTheme.Accent, ActiveTheme.AccentSecondary)
-				FillGrad.Parent = Fill
 				RegisterShimmer(FillGrad, "page", Page)
 
-				local Thumb = Instance.new("Frame")
+				local Thumb = Instance.new("Frame", Fill)
 				Thumb.AnchorPoint = Vector2.new(0.5, 0.5)
 				Thumb.Position = UDim2.fromScale(1, 0.5)
 				Thumb.Size = UDim2.fromOffset(12, 12)
 				Thumb.BackgroundColor3 = ActiveTheme.AccentSecondary
 				Thumb.BorderSizePixel = 0
-				Thumb.Parent = Fill
 				do
-					local _ui393 = Instance.new("UICorner")
+					local _ui393 = Instance.new("UICorner", Thumb)
 					_ui393.CornerRadius = UDim.new(1, 0)
-					_ui393.Parent = Thumb
 				end
 				do
-					local _ui394 = Instance.new("UIStroke")
+					local _ui394 = Instance.new("UIStroke", Thumb)
 					_ui394.Color = ActiveTheme.Accent
 					_ui394.Thickness = 2
-					_ui394.Parent = Thumb
 				end
 
 				OnThemeUpdate(function()
@@ -8319,35 +7947,31 @@ local function CreateWindowInternal(config)
 
 			function SectionAPI:AddInput(opts)
 				opts = NormalizeElementArgs(opts)
-				local Box = Instance.new("Frame")
+				local Box = Instance.new("Frame", ItemsHost)
 				Box.Size = UDim2.new(1, 0, 0, 34)
 				Box.BackgroundColor3 = ActiveTheme.ElementBg
 				Box.BackgroundTransparency = 0.3
 				Box.BorderSizePixel = 0
-				Box.Parent = ItemsHost
 				do
-					local _ui396 = Instance.new("UICorner")
-					_ui396.CornerRadius = UDim.new(0, 7)
-					_ui396.Parent = Box
+					local _ui396 = Instance.new("UICorner", Box)
+					RegisterElementCorner(_ui396, 7)
 				end
 				RegisterSearch(Box, "Input", opts, opts.Placeholder)
-				local BoxScale = Instance.new("UIScale")
+				local BoxScale = Instance.new("UIScale", Box)
 				BoxScale.Scale = 1
-				BoxScale.Parent = Box
 
-				local Stroke = Instance.new("UIStroke")
+				local Stroke = Instance.new("UIStroke", Box)
 				Stroke.Color = ActiveTheme.Border
 				Stroke.Thickness = 1
 				Stroke.Transparency = 0.42
 				Stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				Stroke.Parent = Box
 
 				OnThemeUpdate(function()
 					Box.BackgroundColor3 = ActiveTheme.ElementBg
 					Stroke.Color = ActiveTheme.Border
 				end)
 
-				local Input = Instance.new("TextBox")
+				local Input = Instance.new("TextBox", Box)
 				Input.Size = UDim2.new(1, -20, 1, 0)
 				Input.Position = UDim2.fromOffset(10, 0)
 				Input.BackgroundTransparency = 1
@@ -8360,7 +7984,6 @@ local function CreateWindowInternal(config)
 				Input.ClearTextOnFocus = false
 				Input.ClipsDescendants = true
 				Input.TextColor3 = StaticColors.TextPrimary
-				Input.Parent = Box
 
 				Box.MouseEnter:Connect(function()
 					if not Input:IsFocused() then
@@ -8425,14 +8048,13 @@ local function CreateWindowInternal(config)
 				opts = NormalizeElementArgs(opts)
 				local currentKey = opts.Default or Enum.KeyCode.RightShift
 
-				local Row = Instance.new("Frame")
+				local Row = Instance.new("Frame", ItemsHost)
 				Row.Size = UDim2.new(1, 0, 0, 32)
 				Row.BackgroundTransparency = 1
-				Row.Parent = ItemsHost
 				RegisterSearch(Row, "Keybind", opts)
 
 				do
-					local _ui401 = Instance.new("TextLabel")
+					local _ui401 = Instance.new("TextLabel", Row)
 					_ui401.Size = UDim2.new(1, -104, 1, 0)
 					_ui401.Position = UDim2.fromOffset(4, 0)
 					_ui401.BackgroundTransparency = 1
@@ -8442,10 +8064,9 @@ local function CreateWindowInternal(config)
 					_ui401.TextXAlignment = Enum.TextXAlignment.Left
 					_ui401.TextTruncate = Enum.TextTruncate.AtEnd
 					_ui401.TextColor3 = StaticColors.TextSecondary
-					_ui401.Parent = Row
 				end
 
-				local KeyBtn = Instance.new("TextButton")
+				local KeyBtn = Instance.new("TextButton", Row)
 				KeyBtn.AnchorPoint = Vector2.new(1, 0.5)
 				KeyBtn.Position = UDim2.new(1, -2, 0.5, 0)
 				KeyBtn.Size = UDim2.fromOffset(94, 24)
@@ -8457,18 +8078,15 @@ local function CreateWindowInternal(config)
 				KeyBtn.TextColor3 = StaticColors.TextPrimary
 				KeyBtn.AutoButtonColor = false
 				KeyBtn.BorderSizePixel = 0
-				KeyBtn.Parent = Row
 				do
-					local _ui403 = Instance.new("UICorner")
-					_ui403.CornerRadius = UDim.new(0, 6)
-					_ui403.Parent = KeyBtn
+					local _ui403 = Instance.new("UICorner", KeyBtn)
+					RegisterElementCorner(_ui403, 6)
 				end
 
-				local KeyStroke = Instance.new("UIStroke")
+				local KeyStroke = Instance.new("UIStroke", KeyBtn)
 				KeyStroke.Color = ActiveTheme.Border
 				KeyStroke.Thickness = 1
 				KeyStroke.Transparency = 0.35
-				KeyStroke.Parent = KeyBtn
 
 				OnThemeUpdate(function()
 					KeyBtn.BackgroundColor3 = ActiveTheme.ElementBg
@@ -8543,28 +8161,25 @@ local function CreateWindowInternal(config)
 				local currentColor = opts.Default or ActiveTheme.Accent
 				local opened = false
 
-				local Container = Instance.new("Frame")
+				local Container = Instance.new("Frame", ItemsHost)
 				Container.Size = UDim2.new(1, 0, 0, 0)
 				Container.AutomaticSize = Enum.AutomaticSize.Y
 				Container.BackgroundTransparency = 1
-				Container.Parent = ItemsHost
 				do
-					local _ui406 = Instance.new("UIListLayout")
+					local _ui406 = Instance.new("UIListLayout", Container)
 					_ui406.Padding = UDim.new(0, 4)
 					_ui406.SortOrder = Enum.SortOrder.LayoutOrder
-					_ui406.Parent = Container
 				end
 				RegisterSearch(Container, "Color", opts)
 
-				local Header = Instance.new("TextButton")
+				local Header = Instance.new("TextButton", Container)
 				Header.Size = UDim2.new(1, 0, 0, 32)
 				Header.BackgroundTransparency = 1
 				Header.Text = ""
 				Header.AutoButtonColor = false
-				Header.Parent = Container
 
 				do
-					local _ui408 = Instance.new("TextLabel")
+					local _ui408 = Instance.new("TextLabel", Header)
 					_ui408.Size = UDim2.new(1, -46, 1, 0)
 					_ui408.Position = UDim2.fromOffset(4, 0)
 					_ui408.BackgroundTransparency = 1
@@ -8574,82 +8189,70 @@ local function CreateWindowInternal(config)
 					_ui408.TextXAlignment = Enum.TextXAlignment.Left
 					_ui408.TextTruncate = Enum.TextTruncate.AtEnd
 					_ui408.TextColor3 = StaticColors.TextSecondary
-					_ui408.Parent = Header
 				end
 
-				local Swatch = Instance.new("Frame")
+				local Swatch = Instance.new("Frame", Header)
 				Swatch.AnchorPoint = Vector2.new(1, 0.5)
 				Swatch.Position = UDim2.new(1, -2, 0.5, 0)
 				Swatch.Size = UDim2.fromOffset(34, 18)
 				Swatch.BackgroundColor3 = currentColor
 				Swatch.BorderSizePixel = 0
-				Swatch.Parent = Header
 				do
-					local _ui410 = Instance.new("UICorner")
-					_ui410.CornerRadius = UDim.new(0, 5)
-					_ui410.Parent = Swatch
+					local _ui410 = Instance.new("UICorner", Swatch)
+					RegisterElementCorner(_ui410, 5)
 				end
 				do
-					local _ui411 = Instance.new("UIStroke")
+					local _ui411 = Instance.new("UIStroke", Swatch)
 					_ui411.Color = ActiveTheme.BorderLight
 					_ui411.Thickness = 1
 					_ui411.Transparency = 0.3
-					_ui411.Parent = Swatch
 				end
 
-				local PickerPanel = Instance.new("Frame")
+				local PickerPanel = Instance.new("Frame", Container)
 				PickerPanel.Size = UDim2.new(1, 0, 0, 0)
 				PickerPanel.BackgroundColor3 = ActiveTheme.ElementBg
 				PickerPanel.BackgroundTransparency = 0.25
 				PickerPanel.ClipsDescendants = true
 				PickerPanel.Visible = false
 				PickerPanel.BorderSizePixel = 0
-				PickerPanel.Parent = Container
 				do
-					local _ui413 = Instance.new("UICorner")
-					_ui413.CornerRadius = UDim.new(0, 7)
-					_ui413.Parent = PickerPanel
+					local _ui413 = Instance.new("UICorner", PickerPanel)
+					RegisterElementCorner(_ui413, 7)
 				end
-				local PanelStroke = Instance.new("UIStroke")
+				local PanelStroke = Instance.new("UIStroke", PickerPanel)
 				PanelStroke.Color = ActiveTheme.Border
 				PanelStroke.Thickness = 1
 				PanelStroke.Transparency = 0.42
-				PanelStroke.Parent = PickerPanel
 
 				OnThemeUpdate(function()
 					PickerPanel.BackgroundColor3 = ActiveTheme.ElementBg
 					PanelStroke.Color = ActiveTheme.Border
 				end)
 
-				local InnerPad = Instance.new("Frame")
+				local InnerPad = Instance.new("Frame", PickerPanel)
 				InnerPad.Size = UDim2.fromScale(1, 1)
 				InnerPad.BackgroundTransparency = 1
-				InnerPad.Parent = PickerPanel
 				do
-					local _ui416 = Instance.new("UIPadding")
+					local _ui416 = Instance.new("UIPadding", InnerPad)
 					_ui416.PaddingTop = UDim.new(0, 8)
 					_ui416.PaddingBottom = UDim.new(0, 8)
 					_ui416.PaddingLeft = UDim.new(0, 8)
 					_ui416.PaddingRight = UDim.new(0, 8)
-					_ui416.Parent = InnerPad
 				end
 				do
-					local _ui417 = Instance.new("UIListLayout")
+					local _ui417 = Instance.new("UIListLayout", InnerPad)
 					_ui417.Padding = UDim.new(0, 6)
 					_ui417.SortOrder = Enum.SortOrder.LayoutOrder
-					_ui417.Parent = InnerPad
 				end
 
-				local SwatchesRow = Instance.new("Frame")
+				local SwatchesRow = Instance.new("Frame", InnerPad)
 				SwatchesRow.Size = UDim2.new(1, 0, 0, 20)
 				SwatchesRow.BackgroundTransparency = 1
-				SwatchesRow.Parent = InnerPad
 				do
-					local _ui419 = Instance.new("UIListLayout")
+					local _ui419 = Instance.new("UIListLayout", SwatchesRow)
 					_ui419.FillDirection = Enum.FillDirection.Horizontal
 					_ui419.Padding = UDim.new(0, 6)
 					_ui419.VerticalAlignment = Enum.VerticalAlignment.Center
-					_ui419.Parent = SwatchesRow
 				end
 
 				local rVal = math.round(currentColor.R * 255)
@@ -8688,17 +8291,15 @@ local function CreateWindowInternal(config)
 				}
 
 				for _, col in ipairs(quickPalette) do
-					local qBtn = Instance.new("TextButton")
+					local qBtn = Instance.new("TextButton", SwatchesRow)
 					qBtn.Size = UDim2.fromOffset(18, 18)
 					qBtn.BackgroundColor3 = col
 					qBtn.Text = ""
 					qBtn.AutoButtonColor = false
 					qBtn.BorderSizePixel = 0
-					qBtn.Parent = SwatchesRow
 					do
-						local _ui421 = Instance.new("UICorner")
+						local _ui421 = Instance.new("UICorner", qBtn)
 						_ui421.CornerRadius = UDim.new(1, 0)
-						_ui421.Parent = qBtn
 					end
 					qBtn.Activated:Connect(function()
 						SetColor(col)
@@ -8706,48 +8307,41 @@ local function CreateWindowInternal(config)
 				end
 
 				local function AddChannelSlider(labelText, barColor, getComp, setComp)
-					local row = Instance.new("Frame")
+					local row = Instance.new("Frame", InnerPad)
 					row.Size = UDim2.new(1, 0, 0, 18)
 					row.BackgroundTransparency = 1
-					row.Parent = InnerPad
 					do
-						local _ui423 = Instance.new("TextLabel")
+						local _ui423 = Instance.new("TextLabel", row)
 						_ui423.Size = UDim2.fromOffset(14, 18)
 						_ui423.BackgroundTransparency = 1
 						_ui423.Text = labelText
 						_ui423.FontFace = UiFontBold
 						_ui423.TextSize = 10
 						_ui423.TextColor3 = StaticColors.TextSecondary
-						_ui423.Parent = row
 					end
-					local hit = Instance.new("TextButton")
+					local hit = Instance.new("TextButton", row)
 					hit.Size = UDim2.new(1, -20, 1, 0)
 					hit.Position = UDim2.fromOffset(18, 0)
 					hit.BackgroundTransparency = 1
 					hit.Text = ""
 					hit.AutoButtonColor = false
-					hit.Parent = row
-					local bg = Instance.new("Frame")
+					local bg = Instance.new("Frame", hit)
 					bg.AnchorPoint = Vector2.new(0, 0.5)
 					bg.Position = UDim2.fromScale(0, 0.5)
 					bg.Size = UDim2.new(1, 0, 0, 6)
 					bg.BackgroundColor3 = Color3.fromRGB(20, 14, 18)
 					bg.BorderSizePixel = 0
-					bg.Parent = hit
 					do
-						local _ui426 = Instance.new("UICorner")
+						local _ui426 = Instance.new("UICorner", bg)
 						_ui426.CornerRadius = UDim.new(1, 0)
-						_ui426.Parent = bg
 					end
-					local fill = Instance.new("Frame")
+					local fill = Instance.new("Frame", bg)
 					fill.Size = UDim2.fromScale(getComp() / 255, 1)
 					fill.BackgroundColor3 = barColor
 					fill.BorderSizePixel = 0
-					fill.Parent = bg
 					do
-						local _ui428 = Instance.new("UICorner")
+						local _ui428 = Instance.new("UICorner", fill)
 						_ui428.CornerRadius = UDim.new(1, 0)
-						_ui428.Parent = fill
 					end
 
 					table.insert(rgbUpdaters, function()
@@ -8805,31 +8399,27 @@ local function CreateWindowInternal(config)
 
 			function SectionAPI:AddParagraph(opts)
 				opts = NormalizeElementArgs(opts)
-				local Box = Instance.new("Frame")
+				local Box = Instance.new("Frame", ItemsHost)
 				Box.Size = UDim2.new(1, 0, 0, 0)
 				Box.AutomaticSize = Enum.AutomaticSize.Y
 				Box.BackgroundColor3 = ActiveTheme.ElementBg
 				Box.BackgroundTransparency = 0.45
 				Box.BorderSizePixel = 0
-				Box.Parent = ItemsHost
 				do
-					local _ui430 = Instance.new("UICorner")
-					_ui430.CornerRadius = UDim.new(0, 7)
-					_ui430.Parent = Box
+					local _ui430 = Instance.new("UICorner", Box)
+					RegisterElementCorner(_ui430, 7)
 				end
 				do
-					local _ui431 = Instance.new("UIPadding")
+					local _ui431 = Instance.new("UIPadding", Box)
 					_ui431.PaddingTop = UDim.new(0, 8)
 					_ui431.PaddingBottom = UDim.new(0, 8)
 					_ui431.PaddingLeft = UDim.new(0, 10)
 					_ui431.PaddingRight = UDim.new(0, 10)
-					_ui431.Parent = Box
 				end
 				do
-					local _ui432 = Instance.new("UIListLayout")
+					local _ui432 = Instance.new("UIListLayout", Box)
 					_ui432.Padding = UDim.new(0, 3)
 					_ui432.SortOrder = Enum.SortOrder.LayoutOrder
-					_ui432.Parent = Box
 				end
 				RegisterSearch(Box, "Paragraph", opts, opts.Content)
 
@@ -8838,7 +8428,7 @@ local function CreateWindowInternal(config)
 				end)
 
 				do
-					local _ui433 = Instance.new("TextLabel")
+					local _ui433 = Instance.new("TextLabel", Box)
 					_ui433.Size = UDim2.new(1, 0, 0, 20)
 					_ui433.BackgroundTransparency = 1
 					_ui433.Text = opts.Title
@@ -8846,10 +8436,9 @@ local function CreateWindowInternal(config)
 					_ui433.TextSize = 14
 					_ui433.TextXAlignment = Enum.TextXAlignment.Left
 					_ui433.TextColor3 = StaticColors.TextPrimary
-					_ui433.Parent = Box
 				end
 
-				local Body = Instance.new("TextLabel")
+				local Body = Instance.new("TextLabel", Box)
 				Body.Size = UDim2.new(1, 0, 0, 0)
 				Body.AutomaticSize = Enum.AutomaticSize.Y
 				Body.BackgroundTransparency = 1
@@ -8860,7 +8449,6 @@ local function CreateWindowInternal(config)
 				Body.TextWrapped = true
 				Body.TextXAlignment = Enum.TextXAlignment.Left
 				Body.TextColor3 = StaticColors.TextSecondary
-				Body.Parent = Box
 
 				return {
 					SetContent = function(newText)
@@ -9092,23 +8680,20 @@ local function CreateWindowInternal(config)
 				if not rowsHolder then
 					return
 				end
-				local Row = Instance.new("Frame")
+				local Row = Instance.new("Frame", rowsHolder)
 				Row.Size = UDim2.new(1, 0, 0, 36)
 				Row.BackgroundColor3 = ActiveTheme.ElementBg
 				Row.BackgroundTransparency = 0.42
 				Row.BorderSizePixel = 0
-				Row.Parent = rowsHolder
 				do
-					local _ui436 = Instance.new("UICorner")
-					_ui436.CornerRadius = UDim.new(0, 7)
-					_ui436.Parent = Row
+					local _ui436 = Instance.new("UICorner", Row)
+					RegisterElementCorner(_ui436, 7)
 				end
-				local RowStroke = Instance.new("UIStroke")
+				local RowStroke = Instance.new("UIStroke", Row)
 				RowStroke.Color = ActiveTheme.Border
 				RowStroke.Thickness = 1
 				RowStroke.Transparency = 0.5
 				RowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				RowStroke.Parent = Row
 				AddSearchEntry({
 					Element = Row,
 					HighlightTarget = Row,
@@ -9124,7 +8709,7 @@ local function CreateWindowInternal(config)
 					IsTab = false,
 				})
 
-				local NameLabel = Instance.new("TextLabel")
+				local NameLabel = Instance.new("TextLabel", Row)
 				NameLabel.Position = UDim2.fromOffset(10, 3)
 				NameLabel.Size = UDim2.new(1, -162, 0, 16)
 				NameLabel.BackgroundTransparency = 1
@@ -9134,8 +8719,7 @@ local function CreateWindowInternal(config)
 				NameLabel.TextXAlignment = Enum.TextXAlignment.Left
 				NameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 				NameLabel.TextColor3 = StaticColors.TextPrimary
-				NameLabel.Parent = Row
-				local SubLabel = Instance.new("TextLabel")
+				local SubLabel = Instance.new("TextLabel", Row)
 				SubLabel.Position = UDim2.fromOffset(10, 19)
 				SubLabel.Size = UDim2.new(1, -162, 0, 12)
 				SubLabel.BackgroundTransparency = 1
@@ -9145,9 +8729,8 @@ local function CreateWindowInternal(config)
 				SubLabel.TextXAlignment = Enum.TextXAlignment.Left
 				SubLabel.TextTruncate = Enum.TextTruncate.AtEnd
 				SubLabel.TextColor3 = StaticColors.TextMuted
-				SubLabel.Parent = Row
 
-				local ModeBtn = Instance.new("TextButton")
+				local ModeBtn = Instance.new("TextButton", Row)
 				ModeBtn.AnchorPoint = Vector2.new(1, 0.5)
 				ModeBtn.Position = UDim2.new(1, -94, 0.5, 0)
 				ModeBtn.Size = UDim2.fromOffset(52, 24)
@@ -9159,20 +8742,17 @@ local function CreateWindowInternal(config)
 				ModeBtn.TextColor3 = StaticColors.TextSecondary
 				ModeBtn.AutoButtonColor = false
 				ModeBtn.BorderSizePixel = 0
-				ModeBtn.Parent = Row
 				do
-					local _ui441 = Instance.new("UICorner")
-					_ui441.CornerRadius = UDim.new(0, 6)
-					_ui441.Parent = ModeBtn
+					local _ui441 = Instance.new("UICorner", ModeBtn)
+					RegisterElementCorner(_ui441, 6)
 				end
-				local ModeStroke = Instance.new("UIStroke")
+				local ModeStroke = Instance.new("UIStroke", ModeBtn)
 				ModeStroke.Color = ActiveTheme.Border
 				ModeStroke.Thickness = 1
 				ModeStroke.Transparency = 0.45
 				ModeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				ModeStroke.Parent = ModeBtn
 
-				local KeyBtn = Instance.new("TextButton")
+				local KeyBtn = Instance.new("TextButton", Row)
 				KeyBtn.AnchorPoint = Vector2.new(1, 0.5)
 				KeyBtn.Position = UDim2.new(1, -6, 0.5, 0)
 				KeyBtn.Size = UDim2.fromOffset(82, 24)
@@ -9184,18 +8764,15 @@ local function CreateWindowInternal(config)
 				KeyBtn.TextColor3 = StaticColors.TextMuted
 				KeyBtn.AutoButtonColor = false
 				KeyBtn.BorderSizePixel = 0
-				KeyBtn.Parent = Row
 				do
-					local _ui444 = Instance.new("UICorner")
-					_ui444.CornerRadius = UDim.new(0, 6)
-					_ui444.Parent = KeyBtn
+					local _ui444 = Instance.new("UICorner", KeyBtn)
+					RegisterElementCorner(_ui444, 6)
 				end
-				local KeyStroke = Instance.new("UIStroke")
+				local KeyStroke = Instance.new("UIStroke", KeyBtn)
 				KeyStroke.Color = ActiveTheme.Border
 				KeyStroke.Thickness = 1
 				KeyStroke.Transparency = 0.4
 				KeyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				KeyStroke.Parent = KeyBtn
 
 				local function SyncRow()
 					local k = rec.GetKey()
@@ -9243,16 +8820,14 @@ local function CreateWindowInternal(config)
 				end)
 			end
 
-			local container = Instance.new("Frame")
+			local container = Instance.new("Frame", listSec.GetHost())
 			container.Size = UDim2.new(1, 0, 0, 0)
 			container.AutomaticSize = Enum.AutomaticSize.Y
 			container.BackgroundTransparency = 1
-			container.Parent = listSec.GetHost()
 			do
-				local _ui447 = Instance.new("UIListLayout")
+				local _ui447 = Instance.new("UIListLayout", container)
 				_ui447.Padding = UDim.new(0, 6)
 				_ui447.SortOrder = Enum.SortOrder.LayoutOrder
-				_ui447.Parent = container
 			end
 			rowsHolder = container
 
