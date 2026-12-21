@@ -6919,46 +6919,46 @@ local function CreateWindowInternal(config)
 			return defaultSection
 		end
 
-		function TabAPI:AddToggle(elementOpts)
-			return TabAPI:GetDefaultSection():AddToggle(elementOpts)
+		function TabAPI:CreateToggle(elementOpts)
+			return TabAPI:GetDefaultSection():CreateToggle(elementOpts)
 		end
 
-		function TabAPI:AddSlider(elementOpts)
-			return TabAPI:GetDefaultSection():AddSlider(elementOpts)
+		function TabAPI:CreateSlider(elementOpts)
+			return TabAPI:GetDefaultSection():CreateSlider(elementOpts)
 		end
 
-		function TabAPI:AddDropdown(elementOpts)
-			return TabAPI:GetDefaultSection():AddDropdown(elementOpts)
+		function TabAPI:CreateDropdown(elementOpts)
+			return TabAPI:GetDefaultSection():CreateDropdown(elementOpts)
 		end
 
-		function TabAPI:AddColorPicker(elementOpts)
-			return TabAPI:GetDefaultSection():AddColorPicker(elementOpts)
+		function TabAPI:CreateColorPicker(elementOpts)
+			return TabAPI:GetDefaultSection():CreateColorPicker(elementOpts)
 		end
 
-		function TabAPI:AddButton(elementOpts)
-			return TabAPI:GetDefaultSection():AddButton(elementOpts)
+		function TabAPI:CreateButton(elementOpts)
+			return TabAPI:GetDefaultSection():CreateButton(elementOpts)
 		end
 
-		function TabAPI:AddInput(elementOpts)
-			return TabAPI:GetDefaultSection():AddInput(elementOpts)
+		function TabAPI:CreateInput(elementOpts)
+			return TabAPI:GetDefaultSection():CreateInput(elementOpts)
 		end
 
-		function TabAPI:AddKeybind(elementOpts)
-			return TabAPI:GetDefaultSection():AddKeybind(elementOpts)
+		function TabAPI:CreateKeybind(elementOpts)
+			return TabAPI:GetDefaultSection():CreateKeybind(elementOpts)
 		end
 
-		function TabAPI:AddParagraph(elementOpts)
-			return TabAPI:GetDefaultSection():AddParagraph(elementOpts)
+		function TabAPI:CreateParagraph(elementOpts)
+			return TabAPI:GetDefaultSection():CreateParagraph(elementOpts)
 		end
 
-		TabAPI.CreateToggle = TabAPI.AddToggle
-		TabAPI.CreateSlider = TabAPI.AddSlider
-		TabAPI.CreateDropdown = TabAPI.AddDropdown
-		TabAPI.CreateColorPicker = TabAPI.AddColorPicker
-		TabAPI.CreateButton = TabAPI.AddButton
-		TabAPI.CreateInput = TabAPI.AddInput
-		TabAPI.CreateKeybind = TabAPI.AddKeybind
-		TabAPI.CreateParagraph = TabAPI.AddParagraph
+		TabAPI.AddToggle = TabAPI.CreateToggle
+		TabAPI.AddSlider = TabAPI.CreateSlider
+		TabAPI.AddDropdown = TabAPI.CreateDropdown
+		TabAPI.AddColorPicker = TabAPI.CreateColorPicker
+		TabAPI.AddButton = TabAPI.CreateButton
+		TabAPI.AddInput = TabAPI.CreateInput
+		TabAPI.AddKeybind = TabAPI.CreateKeybind
+		TabAPI.AddParagraph = TabAPI.CreateParagraph
 
 		function TabAPI:CreateSection(sectionTitle, side)
 			if type(sectionTitle) == "table" then
@@ -7160,7 +7160,7 @@ local function CreateWindowInternal(config)
 				__Title = sectionTitle,
 			}
 
-			function SectionAPI:AddDropdown(opts)
+			function SectionAPI:CreateDropdown(opts)
 				opts = NormalizeElementArgs(opts)
 				local current = opts.Default or (opts.Items[1] or "Select")
 				local opened = false
@@ -7428,7 +7428,7 @@ local function CreateWindowInternal(config)
 				}
 			end
 
-			function SectionAPI:AddToggle(opts)
+			function SectionAPI:CreateToggle(opts)
 				opts = NormalizeElementArgs(opts)
 				local state = opts.Default == true
 				local hasInlineKeybind = opts.Keybind ~= nil or opts.AllowKeybind == true
@@ -7749,25 +7749,25 @@ local function CreateWindowInternal(config)
 				end
 
 				function ToggleAPI:CreateDropdown(elementOpts)
-					return SectionAPI:AddDropdown(elementOpts)
+					return SectionAPI:CreateDropdown(elementOpts)
 				end
 
 				function ToggleAPI:CreateSlider(elementOpts)
-					return SectionAPI:AddSlider(elementOpts)
+					return SectionAPI:CreateSlider(elementOpts)
 				end
 
 				function ToggleAPI:CreateColorPicker(elementOpts)
-					return SectionAPI:AddColorPicker(elementOpts)
+					return SectionAPI:CreateColorPicker(elementOpts)
 				end
 
 				function ToggleAPI:CreateOptionToggle(elementOpts)
-					return SectionAPI:AddToggle(elementOpts)
+					return SectionAPI:CreateToggle(elementOpts)
 				end
 
 				return ToggleAPI
 			end
 
-			function SectionAPI:AddButton(opts)
+			function SectionAPI:CreateButton(opts)
 				opts = NormalizeElementArgs(opts)
 				local Btn = Instance.new("TextButton", ItemsHost)
 				Btn.Size = UDim2.new(1, 0, 0, 34)
@@ -7852,7 +7852,7 @@ local function CreateWindowInternal(config)
 				end)
 			end
 
-			function SectionAPI:AddSlider(opts)
+			function SectionAPI:CreateSlider(opts)
 				opts = NormalizeElementArgs(opts)
 				local suffix = opts.Suffix or ""
 				local decimals = opts.Decimals or 0
@@ -7993,7 +7993,7 @@ local function CreateWindowInternal(config)
 				}
 			end
 
-			function SectionAPI:AddInput(opts)
+			function SectionAPI:CreateInput(opts)
 				opts = NormalizeElementArgs(opts)
 				local Box = Instance.new("Frame", ItemsHost)
 				Box.Size = UDim2.new(1, 0, 0, 34)
@@ -8092,7 +8092,7 @@ local function CreateWindowInternal(config)
 				}
 			end
 
-			function SectionAPI:AddKeybind(opts)
+			function SectionAPI:CreateKeybind(opts)
 				opts = NormalizeElementArgs(opts)
 				local currentKey = opts.Default or Enum.KeyCode.RightShift
 
@@ -8204,7 +8204,7 @@ local function CreateWindowInternal(config)
 				}
 			end
 
-			function SectionAPI:AddColorPicker(opts)
+			function SectionAPI:CreateColorPicker(opts)
 				opts = NormalizeElementArgs(opts)
 				local currentColor = opts.Default or ActiveTheme.Accent
 				local opened = false
@@ -8445,7 +8445,7 @@ local function CreateWindowInternal(config)
 				}
 			end
 
-			function SectionAPI:AddParagraph(opts)
+			function SectionAPI:CreateParagraph(opts)
 				opts = NormalizeElementArgs(opts)
 				local Box = Instance.new("Frame", ItemsHost)
 				Box.Size = UDim2.new(1, 0, 0, 0)
@@ -8505,14 +8505,14 @@ local function CreateWindowInternal(config)
 				}
 			end
 
-			SectionAPI.CreateToggle = SectionAPI.AddToggle
-			SectionAPI.CreateSlider = SectionAPI.AddSlider
-			SectionAPI.CreateDropdown = SectionAPI.AddDropdown
-			SectionAPI.CreateColorPicker = SectionAPI.AddColorPicker
-			SectionAPI.CreateButton = SectionAPI.AddButton
-			SectionAPI.CreateInput = SectionAPI.AddInput
-			SectionAPI.CreateKeybind = SectionAPI.AddKeybind
-			SectionAPI.CreateParagraph = SectionAPI.AddParagraph
+			SectionAPI.AddToggle = SectionAPI.CreateToggle
+			SectionAPI.AddSlider = SectionAPI.CreateSlider
+			SectionAPI.AddDropdown = SectionAPI.CreateDropdown
+			SectionAPI.AddColorPicker = SectionAPI.CreateColorPicker
+			SectionAPI.AddButton = SectionAPI.CreateButton
+			SectionAPI.AddInput = SectionAPI.CreateInput
+			SectionAPI.AddKeybind = SectionAPI.CreateKeybind
+			SectionAPI.AddParagraph = SectionAPI.CreateParagraph
 
 			function SectionAPI.GetHost()
 				return ItemsHost
@@ -8527,7 +8527,7 @@ local function CreateWindowInternal(config)
 			local sec = TabAPI:CreateSection(cfgOpts.Name or "Configs", side)
 
 			local configName = "default"
-			local nameInput = sec:AddInput({
+			local nameInput = sec:CreateInput({
 				Title = "Config Name",
 				Placeholder = "Enter config name...",
 				Default = "default",
@@ -8538,7 +8538,7 @@ local function CreateWindowInternal(config)
 				end,
 			})
 
-			local listDrop = sec:AddDropdown({
+			local listDrop = sec:CreateDropdown({
 				Title = "Saved Config",
 				Items = Window:GetConfigNames(),
 				Default = Window:GetConfigNames()[1],
@@ -8548,7 +8548,7 @@ local function CreateWindowInternal(config)
 				end,
 			})
 
-			sec:AddButton({
+			sec:CreateButton({
 				Title = "Save Config",
 				Icon = "save",
 				Callback = function()
@@ -8570,7 +8570,7 @@ local function CreateWindowInternal(config)
 				end,
 			})
 
-			sec:AddButton({
+			sec:CreateButton({
 				Title = "Load Config",
 				Icon = "download",
 				Callback = function()
@@ -8584,7 +8584,7 @@ local function CreateWindowInternal(config)
 				end,
 			})
 
-			sec:AddButton({
+			sec:CreateButton({
 				Title = "Delete Config",
 				Icon = "trash-2",
 				Callback = function()
@@ -8600,12 +8600,12 @@ local function CreateWindowInternal(config)
 				end,
 			})
 
-			local shareInput = sec:AddInput({
+			local shareInput = sec:CreateInput({
 				Title = "Share Code",
 				Placeholder = "Paste PMCFG1:... or JSON...",
 			})
 
-			sec:AddButton({
+			sec:CreateButton({
 				Title = "Share Selected Config",
 				Icon = "copy",
 				Callback = function()
@@ -8629,7 +8629,7 @@ local function CreateWindowInternal(config)
 				end,
 			})
 
-			sec:AddButton({
+			sec:CreateButton({
 				Title = "Export Current State",
 				Icon = "copy",
 				Callback = function()
@@ -8652,7 +8652,7 @@ local function CreateWindowInternal(config)
 				end,
 			})
 
-			sec:AddButton({
+			sec:CreateButton({
 				Title = "Import Code",
 				Icon = "download",
 				Callback = function()
@@ -8694,7 +8694,7 @@ local function CreateWindowInternal(config)
 			local ctrlSec = TabAPI:CreateSection(kbOpts.ControlsName or "Keybind Overlay", "Left")
 			local listSec = TabAPI:CreateSection(kbOpts.Name or "Function Keybinds", "Left")
 
-			local overlayToggle = ctrlSec:AddToggle({
+			local overlayToggle = ctrlSec:CreateToggle({
 				Title = "Show Keybinds Overlay",
 				NoBindManager = true,
 				Default = showKeybindList,
@@ -8703,7 +8703,7 @@ local function CreateWindowInternal(config)
 				end,
 			})
 
-			ctrlSec:AddButton({
+			ctrlSec:CreateButton({
 				Title = "Clear All Keybinds",
 				Icon = "trash-2",
 				Callback = function()
@@ -9195,7 +9195,7 @@ local function CreateWindowInternal(config)
 		SettingsTab:CreateConfigManager({ Name = "Configs", Side = "Left" })
 
 		local ThemeSec = SettingsTab:CreateSection("Theme & Style", "Right")
-		ThemeSec:AddDropdown({
+		ThemeSec:CreateDropdown({
 			Title = "Colorway",
 			Flag = "UI/ThemePreset",
 			Items = { "Violet", "Amethyst", "Orchid", "Indigo", "Sakura", "Crimson", "Ember", "Amber", "Emerald", "Ice", "Azure", "Steel", "Obsidian", "Mono" },
@@ -9209,7 +9209,7 @@ local function CreateWindowInternal(config)
 				Window:Notify({ Title = "Theme Applied", Text = "Active theme: " .. preset, Duration = 2 })
 			end,
 		})
-		ThemeSec:AddColorPicker({
+		ThemeSec:CreateColorPicker({
 			Title = "Accent Color",
 			Flag = "UI/AccentColor",
 			Default = Color3.fromRGB(168, 120, 255),
@@ -9217,7 +9217,7 @@ local function CreateWindowInternal(config)
 				Window:SetAccentColor(color)
 			end,
 		})
-		ThemeSec:AddSlider({
+		ThemeSec:CreateSlider({
 			Title = "Window Transparency",
 			Flag = "UI/Transparency",
 			Min = 5,
@@ -9228,7 +9228,7 @@ local function CreateWindowInternal(config)
 				Window:SetGlassTransparency(pct / 100)
 			end,
 		})
-		ThemeSec:AddSlider({
+		ThemeSec:CreateSlider({
 			Title = "Corner Radius",
 			Flag = "UI/CornerRadius",
 			Min = 4,
@@ -9241,7 +9241,7 @@ local function CreateWindowInternal(config)
 		})
 
 		local LayoutSec = SettingsTab:CreateSection("Layout & Controls", "Right")
-		LayoutSec:AddSlider({
+		LayoutSec:CreateSlider({
 			Title = "UI Scale",
 			Flag = "UI/Scale",
 			Min = 0.75,
@@ -9253,7 +9253,7 @@ local function CreateWindowInternal(config)
 				Window:SetUIScale(sc)
 			end,
 		})
-		LayoutSec:AddDropdown({
+		LayoutSec:CreateDropdown({
 			Title = "Size Preset",
 			Items = { "Compact (560x400)", "Default (780x520)", "Large (920x600)" },
 			Default = "Default (780x520)",
@@ -9267,7 +9267,7 @@ local function CreateWindowInternal(config)
 				end
 			end,
 		})
-		LayoutSec:AddToggle({
+		LayoutSec:CreateToggle({
 			Title = "Performance Mode",
 			Description = "Lower effects for weak PCs and mobile",
 			Flag = "UI/PerformanceMode",
@@ -9277,7 +9277,7 @@ local function CreateWindowInternal(config)
 				Window:SetPerformanceMode(state)
 			end,
 		})
-		LayoutSec:AddToggle({
+		LayoutSec:CreateToggle({
 			Title = "FPS & Ping in Header",
 			Flag = "UI/HeaderStats",
 			NoBindManager = true,
@@ -9286,7 +9286,7 @@ local function CreateWindowInternal(config)
 				Window:SetStatsVisible(state)
 			end,
 		})
-		LayoutSec:AddToggle({
+		LayoutSec:CreateToggle({
 			Title = "Floating Watermark",
 			Flag = "UI/Watermark",
 			NoBindManager = true,
@@ -9295,7 +9295,7 @@ local function CreateWindowInternal(config)
 				Window:SetWatermarkVisible(state)
 			end,
 		})
-		LayoutSec:AddToggle({
+		LayoutSec:CreateToggle({
 			Title = "Nickname in Watermark",
 			Flag = "UI/WatermarkName",
 			NoBindManager = true,
@@ -9304,7 +9304,7 @@ local function CreateWindowInternal(config)
 				Window:SetWatermarkNameVisible(state)
 			end,
 		})
-		LayoutSec:AddKeybind({
+		LayoutSec:CreateKeybind({
 			Title = "Menu Toggle Key",
 			Flag = "UI/ToggleKey",
 			Default = toggleKey,
@@ -9314,7 +9314,7 @@ local function CreateWindowInternal(config)
 			end,
 		})
 
-		LayoutSec:AddButton({
+		LayoutSec:CreateButton({
 			Title = "Unload / Destroy GUI",
 			Icon = "power",
 			Callback = function()
@@ -9322,13 +9322,13 @@ local function CreateWindowInternal(config)
 			end,
 		})
 		local ProfileSec = SettingsTab:CreateSection("Personal Profile", "Right")
-		ProfileSec:AddParagraph({
+		ProfileSec:CreateParagraph({
 			Title = "Auto-Saved GUI",
 			Content = "Theme, accent, transparency, window size, scale and every option you change are stored automatically in "
 				.. ProfileFilePath
 				.. " and restored the next time the script is executed.",
 		})
-		ProfileSec:AddToggle({
+		ProfileSec:CreateToggle({
 			Title = "Auto Save My GUI",
 			Description = "Keep my personal setup and restore it on every launch",
 			Flag = "UI/AutoSaveProfile",
@@ -9338,7 +9338,7 @@ local function CreateWindowInternal(config)
 				Window:SetProfileAutoSave(state)
 			end,
 		})
-		ProfileSec:AddButton({
+		ProfileSec:CreateButton({
 			Title = "Save Profile Now",
 			Icon = "save",
 			Callback = function()
@@ -9350,7 +9350,7 @@ local function CreateWindowInternal(config)
 				})
 			end,
 		})
-		ProfileSec:AddButton({
+		ProfileSec:CreateButton({
 			Title = "Reload Saved Profile",
 			Icon = "rotate-ccw",
 			Callback = function()
@@ -9362,7 +9362,7 @@ local function CreateWindowInternal(config)
 				})
 			end,
 		})
-		ProfileSec:AddButton({
+		ProfileSec:CreateButton({
 			Title = "Reset Personal Profile",
 			Icon = "trash-2",
 			Callback = function()
@@ -9601,7 +9601,7 @@ local function BuildDefaultApp(UILibrary, cfg)
 		ThemePresets = UILibrary.ThemePresets,
 	}
 
-	function Monterey:AddTab(tabName, iconName, singleColumn)
+	function Monterey:CreateTab(tabName, iconName, singleColumn)
 		return window:CreateTab(tabName, iconName, singleColumn)
 	end
 
@@ -9609,7 +9609,7 @@ local function BuildDefaultApp(UILibrary, cfg)
 		return window:Notify(opts)
 	end
 
-	function Monterey:AddSection(sectionOpts)
+	function Monterey:CreateSection(sectionOpts)
 		return window:CreateSection(sectionOpts)
 	end
 
@@ -9620,6 +9620,9 @@ local function BuildDefaultApp(UILibrary, cfg)
 	function Monterey:AddFunctionChecks(list)
 		return UILibrary.AddFunctionChecks(list)
 	end
+
+	Monterey.AddTab = Monterey.CreateTab
+	Monterey.AddSection = Monterey.CreateSection
 
 	local execEnv = nil
 	pcall(function()
