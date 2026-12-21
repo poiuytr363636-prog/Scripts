@@ -982,6 +982,8 @@ local function Base64Decode(input)
 end
 UILibrary.WeaoStatus = WeaoStatus
 UILibrary.IsTouchDevice = IsTouchDevice
+UILibrary.Build = "2026-12-21"
+UILibrary.HasProfileApi = true
 
 local CustomFontId = "rbxassetid://12187365364"
 local function MakeUiFont(weight, fallbackEnum)
