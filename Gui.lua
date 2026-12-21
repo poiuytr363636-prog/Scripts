@@ -7148,7 +7148,7 @@ local function CreateWindowInternal(config)
 			RegisterSearch(Card, "Section", sectionTitle)
 
 			local function RegisterFlag(opts, getter, setter)
-				local flag = opts.Flag or (tabName .. "/" .. sectionTitle .. "/" .. opts.Title)
+				local flag = tabName .. "/" .. sectionTitle .. "/" .. opts.Title
 				ConfigRegistry[flag] = {
 					Get = getter,
 					Set = setter,
@@ -7637,8 +7637,8 @@ local function CreateWindowInternal(config)
 							end
 						end)
 					end
-					if opts.Flag and opts.Flag ~= "" then
-						ConfigRegistry[opts.Flag .. "/Key"] = {
+					if opts.Title and opts.Title ~= "" then
+						ConfigRegistry[tabName .. "/" .. sectionTitle .. "/" .. opts.Title .. "/Key"] = {
 							Get = function()
 								return currentKey or "__NONE__"
 							end,
@@ -7650,7 +7650,7 @@ local function CreateWindowInternal(config)
 								end
 							end,
 						}
-						ConfigRegistry[opts.Flag .. "/Mode"] = {
+						ConfigRegistry[tabName .. "/" .. sectionTitle .. "/" .. opts.Title .. "/Mode"] = {
 							Get = function()
 								return keyMode
 							end,
@@ -7662,7 +7662,6 @@ local function CreateWindowInternal(config)
 					local bindRecord = {
 						Title = opts.Title,
 						TabName = tabName,
-						Flag = opts.Flag,
 						GetKey = function()
 							return currentKey
 						end,
@@ -9319,59 +9318,6 @@ local function CreateWindowInternal(config)
 			Icon = "power",
 			Callback = function()
 				Window:Destroy()
-			end,
-		})
-		local ProfileSec = SettingsTab:CreateSection("Personal Profile", "Right")
-		ProfileSec:CreateParagraph({
-			Title = "Auto-Saved GUI",
-			Content = "Theme, accent, transparency, window size, scale and every option you change are stored automatically in "
-				.. ProfileFilePath
-				.. " and restored the next time the script is executed.",
-		})
-		ProfileSec:CreateToggle({
-			Title = "Auto Save My GUI",
-			Description = "Keep my personal setup and restore it on every launch",
-			Flag = "UI/AutoSaveProfile",
-			NoBindManager = true,
-			Default = profileAutoSave,
-			Callback = function(state)
-				Window:SetProfileAutoSave(state)
-			end,
-		})
-		ProfileSec:CreateButton({
-			Title = "Save Profile Now",
-			Icon = "save",
-			Callback = function()
-				local saved = Window:SaveProfile(true)
-				Window:Notify({
-					Title = saved and "Profile Saved" or "Profile Not Saved",
-					Text = saved and ("Stored at " .. ProfileFilePath) or "This executor has no filesystem access.",
-					Duration = 3.2,
-				})
-			end,
-		})
-		ProfileSec:CreateButton({
-			Title = "Reload Saved Profile",
-			Icon = "rotate-ccw",
-			Callback = function()
-				local applied = Window:LoadProfile()
-				Window:Notify({
-					Title = "Profile Reloaded",
-					Text = applied > 0 and (tostring(applied) .. " setting(s) restored.") or "No saved profile found yet.",
-					Duration = 3.2,
-				})
-			end,
-		})
-		ProfileSec:CreateButton({
-			Title = "Reset Personal Profile",
-			Icon = "trash-2",
-			Callback = function()
-				Window:ResetProfile()
-				Window:Notify({
-					Title = "Profile Reset",
-					Text = "GUI visuals and options are back to defaults.",
-					Duration = 3.2,
-				})
 			end,
 		})
 		return SettingsTab
