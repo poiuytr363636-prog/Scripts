@@ -2110,6 +2110,12 @@ local function CreateWindowInternal(config)
 	local activeTabName = ""
 	local homeTabName = "Home"
 	local lockState = { Locked = false, Main = nil, Interface = nil, Stub = nil }
+	local currentThemeName = cfg.Theme or "Violet"
+	local currentCornerRadius = math.clamp(math.round(cfg.CornerRadius or 12), 4, 22)
+	local profileAutoSave = cfg.RememberProfile ~= false
+	local profileLastSnapshot = ""
+	local ProfileFolderPath = "Monterey/Profile"
+	local ProfileFilePath = ProfileFolderPath .. "/ui-profile.json"
 	local ConfigFolderPath = "Monterey/Configs"
 	local env = GetExecEnv()
 	if type(env.isfolder) == "function" and type(env.makefolder) == "function" then
@@ -5389,6 +5395,7 @@ local function CreateWindowInternal(config)
 		if not preset then
 			return
 		end
+		currentThemeName = presetName
 		for k, v in pairs(preset) do
 			ActiveTheme[k] = v
 		end
@@ -5415,7 +5422,8 @@ local function CreateWindowInternal(config)
 	end
 
 	function Window:SetCornerRadius(px)
-		local r = UDim.new(0, math.clamp(math.round(px), 4, 22))
+		currentCornerRadius = math.clamp(math.round(px), 4, 22)
+		local r = UDim.new(0, currentCornerRadius)
 		MainCorner.CornerRadius = r
 		ClipCorner.CornerRadius = r
 		for _, entry in ipairs(blurGlowLayers) do
@@ -5472,6 +5480,7 @@ local function CreateWindowInternal(config)
 	end
 
 	function Window:SetStatsVisible(visible)
+		showHeaderStats = visible == true
 		StatsPill.Visible = visible
 	end
 
@@ -9313,6 +9322,237 @@ local function CreateWindowInternal(config)
 		return UILibrary.AddFunctionChecks(list)
 	end
 
+	local function GetProfileFileAddress()
+		return ProfileFilePath
+	end
+
+	local function EnsureProfileFolder()
+		local access = GetExecEnv()
+		if type(access.writefile) ~= "function" then
+			return nil
+		end
+		if type(access.isfolder) == "function" and type(access.makefolder) == "function" then
+			pcall(function()
+				if not access.isfolder(RootFolderName) then
+					access.makefolder(RootFolderName)
+				end
+				if not access.isfolder(ProfileFolderPath) then
+					access.makefolder(ProfileFolderPath)
+				end
+			end)
+		end
+		return access
+	end
+
+	local function CollectProfileValues()
+		local values = {}
+		for flag, item in pairs(ConfigRegistry) do
+			if type(item.Get) == "function" then
+				local okValue, value = pcall(item.Get)
+				if okValue and value ~= nil then
+					values[flag] = SerializeValue(value)
+				end
+			end
+		end
+		return values
+	end
+
+	local function CaptureProfile()
+		local statsVisible = showHeaderStats
+		pcall(function()
+			statsVisible = StatsPill.Visible
+		end)
+		return {
+			Version = 1,
+			Theme = currentThemeName,
+			Accent = SerializeValue(ActiveTheme.Accent),
+			AccentSecondary = SerializeValue(ActiveTheme.AccentSecondary),
+			Transparency = math.round(baseGlassAlpha * 100),
+			CornerRadius = currentCornerRadius,
+			UIScale = userUIScale,
+			Width = customWidth,
+			Height = customHeight,
+			PerformanceMode = lowPerfMode,
+			HeaderStats = statsVisible,
+			Watermark = showWatermark,
+			WatermarkName = showWatermarkName,
+			ToggleKey = SerializeValue(toggleKey),
+			Position = {
+				math.round(MainFrame.Position.X.Scale * 10000) / 10000,
+				math.round(MainFrame.Position.X.Offset),
+				math.round(MainFrame.Position.Y.Scale * 10000) / 10000,
+				math.round(MainFrame.Position.Y.Offset),
+			},
+			ActiveTab = activeTabName,
+			AutoSave = profileAutoSave,
+			Values = CollectProfileValues(),
+		}
+	end
+
+	local function ApplyProfile(data)
+		if type(data) ~= "table" then
+			return 0
+		end
+		local applied = 0
+		if type(data.Theme) == "string" and ThemePresets[data.Theme] then
+			Window:SetTheme(data.Theme)
+			applied += 1
+		end
+		local accent = DeserializeValue(data.Accent)
+		if typeof(accent) == "Color3" then
+			Window:SetAccentColor(accent)
+			applied += 1
+		end
+		if type(data.Transparency) == "number" then
+			Window:SetGlassTransparency(math.clamp(data.Transparency / 100, 0.05, 0.78))
+			applied += 1
+		end
+		if type(data.CornerRadius) == "number" then
+			Window:SetCornerRadius(data.CornerRadius)
+			applied += 1
+		end
+		if type(data.UIScale) == "number" then
+			Window:SetUIScale(data.UIScale)
+			applied += 1
+		end
+		if type(data.Width) == "number" and type(data.Height) == "number" then
+			Window:SetSize(data.Width, data.Height)
+			applied += 1
+		end
+		if data.PerformanceMode ~= nil then
+			Window:SetPerformanceMode(data.PerformanceMode == true)
+			applied += 1
+		end
+		if data.HeaderStats ~= nil then
+			Window:SetStatsVisible(data.HeaderStats == true)
+			applied += 1
+		end
+		if data.Watermark ~= nil then
+			Window:SetWatermarkVisible(data.Watermark == true)
+			applied += 1
+		end
+		if data.WatermarkName ~= nil then
+			Window:SetWatermarkNameVisible(data.WatermarkName == true)
+			applied += 1
+		end
+		local savedPosition = data.Position
+		if type(savedPosition) == "table" and type(savedPosition[1]) == "number" and type(savedPosition[3]) == "number" then
+			local maxW, maxH = GetScreenBounds()
+			MainFrame.Position = UDim2.new(
+				savedPosition[1],
+				math.clamp(savedPosition[2] or 0, -maxW * 0.5, maxW * 0.5),
+				savedPosition[3],
+				math.clamp(savedPosition[4] or 0, -maxH * 0.5, maxH * 0.5)
+			)
+			smoothGlides.Main = nil
+			applied += 1
+		end
+		local savedKey = DeserializeValue(data.ToggleKey)
+		if typeof(savedKey) == "EnumItem" then
+			Window:SetToggleKey(savedKey)
+			applied += 1
+		end
+		if type(data.Values) == "table" then
+			for flag, raw in pairs(data.Values) do
+				local item = ConfigRegistry[flag]
+				if item and type(item.Set) == "function" then
+					local okSet = pcall(item.Set, DeserializeValue(raw))
+					if okSet then
+						applied += 1
+					end
+				end
+			end
+		end
+		if type(data.ActiveTab) == "string" and data.ActiveTab ~= "" and SelectTab then
+			pcall(SelectTab, data.ActiveTab)
+		end
+		return applied
+	end
+
+	function Window:GetProfilePath()
+		return GetProfileFileAddress()
+	end
+
+	function Window:SaveProfile(force)
+		if not profileAutoSave and force ~= true then
+			return false
+		end
+		local access = EnsureProfileFolder()
+		if not access then
+			return false
+		end
+		local okEncode, json = pcall(function()
+			return HttpService:JSONEncode(CaptureProfile())
+		end)
+		if not okEncode or type(json) ~= "string" then
+			return false
+		end
+		local okWrite = pcall(function()
+			access.writefile(ProfileFilePath, json)
+		end)
+		if okWrite then
+			profileLastSnapshot = json
+		end
+		return okWrite
+	end
+
+	function Window:LoadProfile()
+		local access = GetExecEnv()
+		if type(access.readfile) ~= "function" then
+			return 0
+		end
+		local okRead, raw = pcall(access.readfile, ProfileFilePath)
+		if not okRead or type(raw) ~= "string" or raw == "" then
+			return 0
+		end
+		local okDecode, data = pcall(function()
+			return HttpService:JSONDecode(raw)
+		end)
+		if not okDecode or type(data) ~= "table" then
+			return 0
+		end
+		if data.AutoSave ~= nil then
+			profileAutoSave = data.AutoSave == true
+		end
+		local applied = ApplyProfile(data)
+		local okSnap, snapshot = pcall(function()
+			return HttpService:JSONEncode(CaptureProfile())
+		end)
+		if okSnap and type(snapshot) == "string" then
+			profileLastSnapshot = snapshot
+		end
+		return applied
+	end
+
+	function Window:ResetProfile()
+		local access = GetExecEnv()
+		if type(access.delfile) == "function" then
+			pcall(access.delfile, ProfileFilePath)
+		end
+		profileLastSnapshot = ""
+		Window:SetTheme(cfg.Theme or "Violet")
+		Window:SetAccentColor(ActiveTheme.Accent)
+		Window:SetGlassTransparency(math.clamp(cfg.Transparency or 0.75, 0.05, 0.78))
+		Window:SetCornerRadius(cfg.CornerRadius or 20)
+		Window:SetUIScale(cfg.UIScale or 1)
+		Window:SetPerformanceMode(cfg.PerformanceMode == true)
+		Window:SetStatsVisible(cfg.ShowStatsInHeader ~= false)
+		Window:SetWatermarkVisible(cfg.ShowWatermark ~= false)
+		Window:SetWatermarkNameVisible(true)
+		Window:SetToggleKey(Enum.KeyCode[cfg.ToggleKey or "RightShift"] or Enum.KeyCode.RightShift)
+		Window:SetSize((cfg.Size and cfg.Size[1]) or 780, (cfg.Size and cfg.Size[2]) or 520)
+		MainFrame.Position = UDim2.fromScale(0.5, 0.5)
+		smoothGlides.Main = nil
+		return true
+	end
+
+	function Window:SetProfileAutoSave(enabled)
+		profileAutoSave = enabled == true
+		if profileAutoSave then
+			Window:SaveProfile(true)
+		end
+	end
+
 	function Window:BuildSettingsPanel(sidebarSection)
 		if lockState.Locked then
 			warn("[Project Monterey] Settings tab is locked and cannot be rebuilt or modified.")
@@ -9456,6 +9696,59 @@ local function CreateWindowInternal(config)
 				Window:Destroy()
 			end,
 		})
+		local ProfileSec = SettingsTab:CreateSection("Personal Profile", "Right")
+		ProfileSec:AddParagraph({
+			Title = "Auto-Saved GUI",
+			Content = "Theme, accent, transparency, window size, scale and every option you change are stored automatically in "
+				.. ProfileFilePath
+				.. " and restored the next time the script is executed.",
+		})
+		ProfileSec:AddToggle({
+			Title = "Auto Save My GUI",
+			Description = "Keep my personal setup and restore it on every launch",
+			Flag = "UI/AutoSaveProfile",
+			NoBindManager = true,
+			Default = profileAutoSave,
+			Callback = function(state)
+				Window:SetProfileAutoSave(state)
+			end,
+		})
+		ProfileSec:AddButton({
+			Title = "Save Profile Now",
+			Icon = "save",
+			Callback = function()
+				local saved = Window:SaveProfile(true)
+				Window:Notify({
+					Title = saved and "Profile Saved" or "Profile Not Saved",
+					Text = saved and ("Stored at " .. ProfileFilePath) or "This executor has no filesystem access.",
+					Duration = 3.2,
+				})
+			end,
+		})
+		ProfileSec:AddButton({
+			Title = "Reload Saved Profile",
+			Icon = "rotate-ccw",
+			Callback = function()
+				local applied = Window:LoadProfile()
+				Window:Notify({
+					Title = "Profile Reloaded",
+					Text = applied > 0 and (tostring(applied) .. " setting(s) restored.") or "No saved profile found yet.",
+					Duration = 3.2,
+				})
+			end,
+		})
+		ProfileSec:AddButton({
+			Title = "Reset Personal Profile",
+			Icon = "trash-2",
+			Callback = function()
+				Window:ResetProfile()
+				Window:Notify({
+					Title = "Profile Reset",
+					Text = "GUI visuals and options are back to defaults.",
+					Duration = 3.2,
+				})
+			end,
+		})
 		return SettingsTab
 	end
 
@@ -9551,6 +9844,22 @@ local function CreateWindowInternal(config)
 		executorsTab:BuildExecutorPanel()
 
 		Window:BuildSettingsPanel(interfaceSec)
+		if cfg.RememberProfile ~= false then
+			Window:LoadProfile()
+			task.spawn(function()
+				while not manualDestroy do
+					task.wait(2)
+					if profileAutoSave then
+						local okSnap, snapshot = pcall(function()
+							return HttpService:JSONEncode(CaptureProfile())
+						end)
+						if okSnap and type(snapshot) == "string" and snapshot ~= profileLastSnapshot then
+							Window:SaveProfile(true)
+						end
+					end
+				end
+			end)
+		end
 		lockState.Locked = true
 	end
 
