@@ -1500,6 +1500,18 @@ local function PlayIntroSplash(ctx)
 	local pureWhite = Color3.new(1, 1, 1)
 	local ink = Color3.fromRGB(6, 5, 8)
 
+	local requestedSize = ctx.Size or Vector2.new(780, 520)
+	local plateWidth = math.clamp(math.floor(requestedSize.X), 340, 880)
+	local plateHeight = math.clamp(math.floor(requestedSize.Y), 250, 600)
+	local plateRadius = math.clamp(math.floor(ctx.CornerRadius or 20), 0, 26)
+	local shortSide = math.min(plateWidth, plateHeight)
+	local uiBase = math.clamp(shortSide / 520, 0.72, 1.15)
+	local badgeSize = math.clamp(math.floor(84 * uiBase), 52, 108)
+	local titleSize = math.clamp(math.floor(34 * uiBase), 20, 42)
+	local contentGap = math.clamp(math.floor(22 * uiBase), 14, 30)
+	local badgeCorner = math.max(10, math.floor(badgeSize * 0.26))
+	local logoSize = math.max(12, math.floor(badgeSize * 0.44))
+
 	local Root = Create("CanvasGroup", {
 		Name = RandomNodeName(),
 		Size = UDim2.fromScale(1, 1),
@@ -1519,25 +1531,43 @@ local function PlayIntroSplash(ctx)
 		Parent = Root,
 	})
 
+	local Vignette = Create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = ink,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 91,
+		Parent = Root,
+	})
+	Create("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.35),
+			NumberSequenceKeypoint.new(0.45, 1),
+			NumberSequenceKeypoint.new(1, 0.5),
+		}),
+		Rotation = 90,
+		Parent = Vignette,
+	})
+
 	local GlassHost = Create("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(380, 190),
+		Position = UDim2.new(0.5, 0, 0.5, 16),
+		Size = UDim2.fromOffset(plateWidth + 26, plateHeight + 26),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ZIndex = 92,
 		Parent = Root,
 	})
-	local GlassScale = Create("UIScale", { Scale = 1.09, Parent = GlassHost })
+	local GlassScale = Create("UIScale", { Scale = 1.02, Parent = GlassHost })
 
 	Create("ImageLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, 30, 1, 34),
+		Size = UDim2.new(1, 24, 1, 28),
 		BackgroundTransparency = 1,
 		Image = Assets.Shadow,
 		ImageColor3 = Color3.new(0, 0, 0),
-		ImageTransparency = 0.42,
+		ImageTransparency = 0.4,
 		ScaleType = Enum.ScaleType.Slice,
 		SliceCenter = Rect.new(49, 49, 450, 450),
 		ZIndex = 91,
@@ -1547,7 +1577,7 @@ local function PlayIntroSplash(ctx)
 	local Glass = Create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(352, 154),
+		Size = UDim2.fromOffset(plateWidth, plateHeight),
 		BackgroundColor3 = pureWhite,
 		BackgroundTransparency = 0.9,
 		BorderSizePixel = 0,
@@ -1555,7 +1585,7 @@ local function PlayIntroSplash(ctx)
 		ZIndex = 93,
 		Parent = GlassHost,
 	}, {
-		Create("UICorner", { CornerRadius = UDim.new(0, 20) }),
+		Create("UICorner", { CornerRadius = UDim.new(0, plateRadius) }),
 	})
 	Create("UIGradient", {
 		Color = ColorSequence.new(pureWhite, accent),
@@ -1568,25 +1598,34 @@ local function PlayIntroSplash(ctx)
 		Parent = Glass,
 	})
 
+	local bandWidth = math.max(26, math.floor(plateWidth / 15))
 	for index = 1, 3 do
-		Create("Frame", {
-			Position = UDim2.fromOffset(-40 + index * 120, -20),
-			Size = UDim2.fromOffset(16, 220),
-			Rotation = 22,
+		local band = Create("Frame", {
+			Position = UDim2.fromOffset(math.floor(plateWidth / 4 * index) - bandWidth * 0.5, -20),
+			Size = UDim2.fromOffset(bandWidth, plateHeight + 140),
+			Rotation = 17,
 			BackgroundColor3 = pureWhite,
-			BackgroundTransparency = 0.93,
+			BackgroundTransparency = 0.96,
 			BorderSizePixel = 0,
 			ZIndex = 94,
 			Parent = Glass,
+		})
+		Create("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0.86),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = band,
 		})
 	end
 
 	local BottomReflection = Create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, 0),
-		Size = UDim2.new(1, 0, 0, 56),
+		Size = UDim2.new(1, 0, 0, math.floor(plateHeight * 0.34)),
 		BackgroundColor3 = pureWhite,
-		BackgroundTransparency = 0.88,
+		BackgroundTransparency = 0.9,
 		BorderSizePixel = 0,
 		ZIndex = 94,
 		Parent = Glass,
@@ -1600,11 +1639,50 @@ local function PlayIntroSplash(ctx)
 		Parent = BottomReflection,
 	})
 
+	local InnerShadow = Create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 0),
+		Size = UDim2.new(1, 0, 0, math.floor(plateHeight * 0.4)),
+		BackgroundColor3 = ink,
+		BackgroundTransparency = 0.88,
+		BorderSizePixel = 0,
+		ZIndex = 93,
+		Parent = Glass,
+	})
+	Create("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(1, 0.35),
+		}),
+		Rotation = 90,
+		Parent = InnerShadow,
+	})
+
 	Create("Frame", {
-		Position = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(1, -28, 0, 1),
+		Position = UDim2.fromOffset(plateRadius, 0),
+		Size = UDim2.new(1, -plateRadius * 2, 0, 1),
 		BackgroundColor3 = pureWhite,
 		BackgroundTransparency = 0.42,
+		BorderSizePixel = 0,
+		ZIndex = 95,
+		Parent = Glass,
+	})
+
+	Create("Frame", {
+		Position = UDim2.fromOffset(0, plateRadius),
+		Size = UDim2.new(0, 2, 1, -plateRadius * 2),
+		BackgroundColor3 = accent,
+		BackgroundTransparency = 0.5,
+		BorderSizePixel = 0,
+		ZIndex = 95,
+		Parent = Glass,
+	})
+	Create("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, plateRadius),
+		Size = UDim2.new(0, 2, 1, -plateRadius * 2),
+		BackgroundColor3 = accentSecondary,
+		BackgroundTransparency = 0.62,
 		BorderSizePixel = 0,
 		ZIndex = 95,
 		Parent = Glass,
@@ -1618,7 +1696,7 @@ local function PlayIntroSplash(ctx)
 		ZIndex = 95,
 		Parent = Glass,
 	}, {
-		Create("UICorner", { CornerRadius = UDim.new(0, 19) }),
+		Create("UICorner", { CornerRadius = UDim.new(0, math.max(0, plateRadius - 1)) }),
 	})
 	Create("UIStroke", {
 		Color = pureWhite,
@@ -1634,11 +1712,11 @@ local function PlayIntroSplash(ctx)
 	})
 
 	local Specular = Create("Frame", {
-		Position = UDim2.fromOffset(-120, -30),
-		Size = UDim2.new(0, 84, 1, 60),
-		Rotation = 18,
+		Position = UDim2.fromOffset(-140, -40),
+		Size = UDim2.new(0, math.max(96, math.floor(plateWidth / 3.4)), 1, 60),
+		Rotation = 17,
 		BackgroundColor3 = pureWhite,
-		BackgroundTransparency = 0.6,
+		BackgroundTransparency = 0.72,
 		BorderSizePixel = 0,
 		ZIndex = 96,
 		Parent = Glass,
@@ -1653,15 +1731,33 @@ local function PlayIntroSplash(ctx)
 		Parent = Specular,
 	})
 
-	local Badge = Create("Frame", {
-		Position = UDim2.fromOffset(26, 50),
-		Size = UDim2.fromOffset(54, 54),
-		BackgroundColor3 = theme.ElementBg,
-		BorderSizePixel = 0,
+	local Content = Create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(0, 0),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundTransparency = 1,
 		ZIndex = 95,
 		Parent = Glass,
 	}, {
-		Create("UICorner", { CornerRadius = UDim.new(0, 15) }),
+		Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, contentGap),
+		}),
+	})
+
+	local Badge = Create("Frame", {
+		Size = UDim2.fromOffset(badgeSize, badgeSize),
+		LayoutOrder = 1,
+		BackgroundColor3 = theme.ElementBg,
+		BorderSizePixel = 0,
+		ZIndex = 95,
+		Parent = Content,
+	}, {
+		Create("UICorner", { CornerRadius = UDim.new(0, badgeCorner) }),
 	})
 	Create("UIGradient", {
 		Color = ColorSequence.new(accent, accentSecondary),
@@ -1686,271 +1782,45 @@ local function PlayIntroSplash(ctx)
 		}),
 		Parent = BadgeStroke,
 	})
-	AttachLogoVisual(Badge, ResolveLogoImage(ctx.LogoImage), ctx.LogoText, UDim.new(0, 13), 4, 26, 96, false)
+	AttachLogoVisual(Badge, ResolveLogoImage(ctx.LogoImage), ctx.LogoText, UDim.new(0, badgeCorner), 4, logoSize, 96, false)
 
-	Create("TextLabel", {
-		Position = UDim2.fromOffset(96, 44),
-		Size = UDim2.new(1, -128, 0, 30),
+	local TitleLabel = Create("TextLabel", {
+		Size = UDim2.fromOffset(0, 0),
+		LayoutOrder = 2,
+		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
 		RichText = true,
 		Text = ctx.RichTitle or brandName,
 		Font = Enum.Font.GothamBold,
-		TextSize = 20,
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.None,
+		TextSize = titleSize,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
 		TextColor3 = StaticColors.TextPrimary,
 		ZIndex = 95,
-		Parent = Glass,
-	}, {
-		Create("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 12 }),
+		Parent = Content,
 	})
-
-	local Hairline = Create("Frame", {
-		Position = UDim2.fromOffset(96, 96),
-		Size = UDim2.new(1, -140, 0, 2),
-		BackgroundColor3 = pureWhite,
-		BackgroundTransparency = 0.72,
-		BorderSizePixel = 0,
-		ZIndex = 95,
-		Parent = Glass,
-	}, {
-		Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-	})
-	Create("UIGradient", {
-		Color = MakeTricolorSequence(accent, pureWhite),
-		Parent = Hairline,
-	})
-
-	local CrackLayer = Create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ZIndex = 97,
-		Parent = Glass,
-	})
-
-	local ShatterLayer = Create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ZIndex = 99,
-		Parent = Root,
-	})
-
-	local Flash = Create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = pureWhite,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ZIndex = 98,
-		Parent = Root,
+	Create("UIStroke", {
+		Color = ink,
+		Thickness = 1,
+		Transparency = 0.72,
+		Parent = TitleLabel,
 	})
 
 	Tween(Root, Easing.Smooth, { GroupTransparency = 0 })
-	Tween(Backdrop, Easing.Smooth, { BackgroundTransparency = 0.48 })
-	Tween(GlassScale, TweenInfo.new(0.44, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 })
-	Tween(Specular, TweenInfo.new(0.62, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(400, -30) })
+	Tween(Backdrop, Easing.Smooth, { BackgroundTransparency = 0.58 })
+	Tween(Vignette, Easing.Smooth, { BackgroundTransparency = 0.72 })
+	Tween(GlassHost, TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) })
+	Tween(GlassScale, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 })
+	Tween(Specular, TweenInfo.new(0.78, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.fromOffset(plateWidth + 60, -40),
+	})
 
 	task.spawn(function()
 		local isAlive = function()
 			return ctx.IsAlive() and Root.Parent ~= nil
 		end
 
-		local function MakeCrack(angle, length, thickness, transparency)
-			local radians = math.rad(angle)
-			local mainLength = length * 0.72
-			local tipLength = length * 0.4
-
-			local crack = Create("Frame", {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(0, thickness),
-				Rotation = angle,
-				BackgroundColor3 = pureWhite,
-				BackgroundTransparency = transparency or 0.18,
-				BorderSizePixel = 0,
-				ZIndex = 97,
-				Parent = CrackLayer,
-			})
-			Create("UIGradient", {
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0.02),
-					NumberSequenceKeypoint.new(0.7, 0.45),
-					NumberSequenceKeypoint.new(1, 0.9),
-				}),
-				Parent = crack,
-			})
-			Tween(crack, TweenInfo.new(0.13, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Size = UDim2.fromOffset(mainLength, thickness),
-			})
-
-			local tipAngle = angle + (((length + thickness * 10) % 7) - 3) * 2.4
-			local tip = Create("Frame", {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0.5, math.cos(radians) * mainLength, 0.5, math.sin(radians) * mainLength),
-				Size = UDim2.fromOffset(0, math.max(0.6, thickness * 0.62)),
-				Rotation = tipAngle,
-				BackgroundColor3 = pureWhite,
-				BackgroundTransparency = math.min(0.62, (transparency or 0.18) + 0.22),
-				BorderSizePixel = 0,
-				ZIndex = 97,
-				Parent = CrackLayer,
-			})
-			Create("UIGradient", {
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0.1),
-					NumberSequenceKeypoint.new(1, 1),
-				}),
-				Parent = tip,
-			})
-			task.delay(0.05, function()
-				if tip.Parent then
-					Tween(tip, TweenInfo.new(0.13, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-						Size = UDim2.fromOffset(tipLength, math.max(0.6, thickness * 0.62)),
-					})
-				end
-			end)
-		end
-
-		local PlateWidth = 352
-		local PlateHeight = 154
-		local shardCols = { 92, 84, 96, 80 }
-		local shardRows = { 56, 48, 50 }
-
-		local function ShatterGlass()
-			local shardIndex = 0
-			local rowOffset = -PlateHeight / 2
-			for rowIndex = 1, #shardRows do
-				local colOffset = -PlateWidth / 2
-				local rowHeight = shardRows[rowIndex]
-				for colIndex = 1, #shardCols do
-					local colWidth = shardCols[colIndex]
-					shardIndex += 1
-					local index = shardIndex
-					local startX = colOffset
-					local startY = rowOffset
-
-					task.delay((index - 1) * 0.011, function()
-						if ShatterLayer.Parent == nil then
-							return
-						end
-						local spinStart = ((index * 37) % 11) - 5
-						local tint = (index % 3 == 0) and accent or pureWhite
-						local shard = Create("Frame", {
-							Position = UDim2.new(0.5, startX, 0.5, startY),
-							Size = UDim2.fromOffset(colWidth, rowHeight),
-							BackgroundColor3 = tint,
-							BackgroundTransparency = (index % 3 == 0) and 0.88 or 0.84,
-							BorderSizePixel = 0,
-							Rotation = spinStart,
-							ZIndex = 99,
-							Parent = ShatterLayer,
-						}, {
-							Create("UICorner", { CornerRadius = UDim.new(0, 2) }),
-						})
-						local shardStroke = Create("UIStroke", {
-							Color = pureWhite,
-							Thickness = 1,
-							Transparency = 0.4,
-							Parent = shard,
-						})
-						local sheen = Create("Frame", {
-							Position = UDim2.fromOffset(2, 2),
-							Size = UDim2.new(1, -4, 0, 1.4),
-							BackgroundColor3 = pureWhite,
-							BackgroundTransparency = (index % 2 == 0) and 0.35 or 0.55,
-							BorderSizePixel = 0,
-							ZIndex = 100,
-							Parent = shard,
-						}, {
-							Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-						})
-						Create("UIGradient", {
-							Transparency = NumberSequence.new({
-								NumberSequenceKeypoint.new(0, 0.15),
-								NumberSequenceKeypoint.new(1, 1),
-							}),
-							Parent = sheen,
-						})
-
-						local driftX = (startX + colWidth / 2) * 0.62 + ((index % 3) - 1) * 30
-						local fallY = 260 + (index % 5) * 62
-						local fallInfo = TweenInfo.new(0.46 + (index % 4) * 0.06, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-						Tween(shard, fallInfo, {
-							Position = UDim2.new(0.5, startX + driftX, 0.5, startY + fallY),
-							Rotation = spinStart + (((index % 2 == 0) and 1 or -1) * (34 + (index * 17) % 62)),
-							BackgroundTransparency = 1,
-						})
-						Tween(shardStroke, fallInfo, { Transparency = 1 })
-						Tween(sheen, fallInfo, { BackgroundTransparency = 1 })
-					end)
-
-					colOffset += colWidth
-				end
-				rowOffset += rowHeight
-			end
-		end
-
-		local function GlassDust()
-			for index = 1, 9 do
-				local startX = ((index * 53) % 210) - 105
-				local startY = ((index * 31) % 100) - 50
-				local dust = Create("Frame", {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.new(0.5, startX, 0.5, startY),
-					Size = UDim2.fromOffset((index % 2 == 0) and 3 or 2, (index % 2 == 0) and 3 or 2),
-					Rotation = index * 27,
-					BackgroundColor3 = (index % 4 == 0) and accent or pureWhite,
-					BackgroundTransparency = 0.15,
-					BorderSizePixel = 0,
-					ZIndex = 99,
-					Parent = ShatterLayer,
-				}, {
-					Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				})
-				Tween(dust, TweenInfo.new(0.48 + (index % 3) * 0.09, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
-					Position = UDim2.new(0.5, startX + ((index % 3) - 1) * 34, 0.5, startY + 280 + (index % 4) * 44),
-					Rotation = index * 27 + 220,
-					Size = UDim2.fromOffset(1, 1),
-					BackgroundTransparency = 1,
-				})
-			end
-		end
-
-		local function ImpactRing()
-			local ring = Create("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(70, 70),
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-				ZIndex = 99,
-				Parent = ShatterLayer,
-			}, {
-				Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-			})
-			local ringStroke = Create("UIStroke", {
-				Color = pureWhite,
-				Thickness = 2,
-				Transparency = 0.15,
-				Parent = ring,
-			})
-			Create("UIGradient", {
-				Color = MakeTricolorSequence(accent, pureWhite),
-				Parent = ringStroke,
-			})
-			local ringInfo = TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-			Tween(ring, ringInfo, { Size = UDim2.fromOffset(430, 430) })
-			Tween(ringStroke, ringInfo, { Transparency = 1, Thickness = 0.5 })
-			task.delay(0.44, function()
-				if ring.Parent then
-					ring:Destroy()
-				end
-			end)
-		end
-
-		task.wait(0.36)
+		task.wait(0.92)
 
 		if not isAlive() then
 			if Root.Parent then
@@ -1959,145 +1829,32 @@ local function PlayIntroSplash(ctx)
 			return
 		end
 
-		local Trail = Create("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 330, 0.5, -230),
-			Size = UDim2.fromOffset(150, 3),
-			Rotation = -35,
-			BackgroundColor3 = pureWhite,
-			BackgroundTransparency = 0.1,
-			BorderSizePixel = 0,
-			ZIndex = 98,
-			Parent = Root,
-		}, {
-			Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		Tween(GlassHost, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			GroupTransparency = 1,
+			Position = UDim2.new(0.5, 0, 0.5, -12),
 		})
-		Create("UIGradient", {
-			Color = MakeTricolorSequence(pureWhite, accent),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.75, 0.1),
-				NumberSequenceKeypoint.new(1, 0),
-			}),
-			Parent = Trail,
-		})
-		Tween(Trail, TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Position = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.fromOffset(90, 2),
-		})
-		task.wait(0.11)
-
-		if not isAlive() then
-			if Root.Parent then
-				Root:Destroy()
-			end
-			return
-		end
-
-		Trail:Destroy()
-
-		Tween(Flash, TweenInfo.new(0.05, Enum.EasingStyle.Linear), { BackgroundTransparency = 0.28 })
-		Tween(Flash, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
-		Tween(Root, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(5, -3) })
-		Tween(GlassScale, TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1.03 })
-
-		local Hole = Create("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(9, 9),
-			BackgroundColor3 = ink,
-			BackgroundTransparency = 0.15,
-			BorderSizePixel = 0,
-			ZIndex = 99,
-			Parent = CrackLayer,
-		}, {
-			Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		})
-		Create("UIStroke", {
-			Color = pureWhite,
-			Thickness = 1.4,
-			Transparency = 0.25,
-			Parent = Hole,
-		})
-
-		MakeCrack(12, 148, 1.6, 0.12)
-		MakeCrack(58, 120, 1.3, 0.2)
-		MakeCrack(96, 164, 1.5, 0.14)
-		MakeCrack(148, 108, 1.1, 0.24)
-		MakeCrack(186, 152, 1.4, 0.16)
-		MakeCrack(226, 118, 1.2, 0.22)
-		MakeCrack(268, 158, 1.5, 0.15)
-		MakeCrack(312, 104, 1.1, 0.26)
-		MakeCrack(44, 74, 0.9, 0.34)
-		MakeCrack(132, 68, 0.9, 0.36)
-		MakeCrack(214, 72, 0.9, 0.34)
-		MakeCrack(300, 64, 0.9, 0.38)
-
-		ImpactRing()
-		for index = 1, 4 do
-			local spark = Create("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(6, 1.6),
-				Rotation = -35 + ((index * 23) % 40) - 20,
-				BackgroundColor3 = pureWhite,
-				BackgroundTransparency = 0.1,
-				BorderSizePixel = 0,
-				ZIndex = 99,
-				Parent = ShatterLayer,
-			}, {
-				Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-			})
-			Create("UIGradient", {
-				Color = MakeTricolorSequence(pureWhite, accent),
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0),
-					NumberSequenceKeypoint.new(1, 1),
-				}),
-				Parent = spark,
-			})
-			local sparkAngle = math.rad(-35 + ((index * 23) % 40) - 20)
-			local sparkDistance = 70 + index * 26
-			Tween(spark, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Position = UDim2.new(0.5, math.cos(sparkAngle) * sparkDistance * -1, 0.5, math.sin(sparkAngle) * sparkDistance * -1),
-				Size = UDim2.fromOffset(10, 1),
-				BackgroundTransparency = 1,
-			})
-		end
-
-		task.wait(0.12)
-
-		if not isAlive() then
-			if Root.Parent then
-				Root:Destroy()
-			end
-			return
-		end
-
-		ShatterGlass()
-		GlassDust()
-		Tween(GlassHost, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 })
-
-		if ctx.IsAlive() and ctx.OnFinished then
-			ctx.OnFinished()
-		end
-
-		Tween(Root, TweenInfo.new(0.2, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) })
+		Tween(GlassScale, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1.035 })
 		Tween(Backdrop, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+		Tween(Vignette, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
 
-		task.delay(0.62, function()
-			if Root.Parent then
-				local rootOut = Tween(Root, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 })
-				rootOut.Completed:Once(function()
-					if Root.Parent then
-						Root:Destroy()
-					end
-				end)
+		task.delay(0.14, function()
+			if ctx.IsAlive() and ctx.OnFinished then
+				ctx.OnFinished()
 			end
 		end)
+
+		task.wait(0.42)
+
+		if Root.Parent then
+			local rootOut = Tween(Root, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 })
+			rootOut.Completed:Once(function()
+				if Root.Parent then
+					Root:Destroy()
+				end
+			end)
+		end
 	end)
 end
-
 local function BuildWindowRays(windowBgLayer, activeTheme, rayEntries, mainStrokeGrad, onThemeUpdate)
 	local windowBgGradient = Create("UIGradient", {
 		Color = MakeTricolorSequence(activeTheme.WindowGradA, activeTheme.WindowGradB),
@@ -8158,6 +7915,8 @@ local function CreateWindowInternal(config)
 			LogoText = logoText,
 			LogoImage = ResolveLogoImage(cfg.LogoImage),
 			RichTitle = formattedRichTitle,
+			Size = initialSize,
+			CornerRadius = cfg.CornerRadius or 20,
 			RegisterShimmer = RegisterShimmer,
 			IsAlive = function()
 				return alive and not manualDestroy
@@ -8166,10 +7925,10 @@ local function CreateWindowInternal(config)
 				introPlaying = false
 				isWindowOpen = true
 				MainFrame.Visible = true
-				WindowScale.Scale = 0.94 * userUIScale
+				WindowScale.Scale = 0.58 * userUIScale
 				ClipGroup.GroupTransparency = 1
-				Tween(WindowScale, Easing.WindowIn, { Scale = userUIScale })
-				Tween(ClipGroup, Easing.Smooth, { GroupTransparency = 0 })
+				Tween(WindowScale, TweenInfo.new(0.54, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = userUIScale })
+				Tween(ClipGroup, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 0 })
 				if activeTabName == "Home" then
 					FlushTelemetry()
 				end
@@ -8471,7 +8230,7 @@ local function BuildDefaultApp(UILibrary, cfg)
 	end
 
 	window:Notify({
-		Title = (cfg.Title or "Project Monterey") .. " " .. (cfg.Version or "v1.0.0") .. " Ready",
+		Title = (cfg.Title or "Project Monterey") .. " Ready",
 		Text = UILibrary.IsTouchDevice and "Tap the circular button to toggle the menu." or ("Press " .. (cfg.ToggleKey or "RightShift") .. " to toggle the menu."),
 		Duration = 4,
 	})
