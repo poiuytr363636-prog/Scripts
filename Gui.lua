@@ -1494,144 +1494,419 @@ local function AttachLogoVisual(parent, logoImage, fallbackText, cornerRadius, i
 end
 
 local function PlayIntroSplash(ctx)
-	local LoaderHost = Create("CanvasGroup", {
+	local theme = ctx.Theme
+	local accent = theme.Accent
+	local accentSecondary = theme.AccentSecondary
+	local pureWhite = Color3.new(1, 1, 1)
+
+	local Root = Create("CanvasGroup", {
 		Name = RandomNodeName(),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(304, 102),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		GroupTransparency = 1,
 		BorderSizePixel = 0,
 		ZIndex = 90,
 		Parent = ctx.ScreenGui,
 	})
-	local LoaderScale = Create("UIScale", { Scale = 0.90, Parent = LoaderHost })
 
-	local LoaderCard = Create("Frame", {
+	local Backdrop = Create("Frame", {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = ctx.Theme.WindowBg,
-		BackgroundTransparency = 0.04,
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ZIndex = 91,
-		Parent = LoaderHost,
-	}, {
-		Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		ZIndex = 90,
+		Parent = Root,
 	})
-	Create("UIGradient", {
-		Color = ColorSequence.new(ctx.Theme.WindowGradA, ctx.Theme.WindowGradB),
-		Rotation = 135,
-		Parent = LoaderCard,
+
+	local GlassHost = Create("CanvasGroup", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(380, 190),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 92,
+		Parent = Root,
 	})
+	local GlassScale = Create("UIScale", { Scale = 1.09, Parent = GlassHost })
+
 	Create("ImageLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, 36, 1, 36),
+		Size = UDim2.new(1, 30, 1, 34),
 		BackgroundTransparency = 1,
 		Image = Assets.Shadow,
 		ImageColor3 = Color3.new(0, 0, 0),
-		ImageTransparency = 0.40,
+		ImageTransparency = 0.42,
 		ScaleType = Enum.ScaleType.Slice,
 		SliceCenter = Rect.new(49, 49, 450, 450),
-		ZIndex = 89,
-		Parent = LoaderHost,
-	})
-	Create("UIStroke", {
-		Color = ctx.Theme.Border,
-		Thickness = 1,
-		Transparency = 0.25,
-		Parent = LoaderCard,
+		ZIndex = 91,
+		Parent = GlassHost,
 	})
 
-	local LoaderBadge = Create("Frame", {
-		Position = UDim2.fromOffset(16, 16),
-		Size = UDim2.fromOffset(36, 36),
-		BackgroundColor3 = ctx.Theme.ElementBg,
-		BorderSizePixel = 0,
-		ZIndex = 92,
-		Parent = LoaderCard,
-	}, {
-		Create("UICorner", { CornerRadius = UDim.new(0, 9) }),
-	})
-	AttachLogoVisual(LoaderBadge, ResolveLogoImage(ctx.LogoImage), ctx.LogoText, UDim.new(0, 8), 2, 16, 93, false)
-
-	Create("TextLabel", {
-		Position = UDim2.fromOffset(62, 17),
-		Size = UDim2.new(1, -78, 0, 20),
-		BackgroundTransparency = 1,
-		RichText = true,
-		Text = ctx.RichTitle,
-		Font = Enum.Font.GothamBold,
-		TextSize = 16,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = StaticColors.TextPrimary,
-		ZIndex = 92,
-		Parent = LoaderCard,
-	})
-
-	local LoaderStatus = Create("TextLabel", {
-		Position = UDim2.fromOffset(62, 37),
-		Size = UDim2.new(1, -78, 0, 14),
-		BackgroundTransparency = 1,
-		Text = tostring(ctx.Subtitle or "Loading..."),
-		Font = Enum.Font.Gotham,
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextColor3 = StaticColors.TextMuted,
-		ZIndex = 92,
-		Parent = LoaderCard,
-	})
-
-	local LoaderTrack = Create("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -16),
-		Size = UDim2.new(1, -32, 0, 4),
-		BackgroundColor3 = ctx.Theme.ElementBg,
-		BackgroundTransparency = 0.15,
+	local Glass = Create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(352, 154),
+		BackgroundColor3 = pureWhite,
+		BackgroundTransparency = 0.9,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
-		ZIndex = 92,
-		Parent = LoaderCard,
-	}, {
-		Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-	})
-	local LoaderFill = Create("Frame", {
-		Size = UDim2.new(0, 0, 1, 0),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
 		ZIndex = 93,
-		Parent = LoaderTrack,
+		Parent = GlassHost,
+	}, {
+		Create("UICorner", { CornerRadius = UDim.new(0, 20) }),
+	})
+	Create("UIGradient", {
+		Color = ColorSequence.new(pureWhite, accent),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.8),
+			NumberSequenceKeypoint.new(0.55, 0.88),
+			NumberSequenceKeypoint.new(1, 0.96),
+		}),
+		Rotation = 112,
+		Parent = Glass,
+	})
+
+	for index = 1, 3 do
+		Create("Frame", {
+			Position = UDim2.fromOffset(-40 + index * 120, -20),
+			Size = UDim2.fromOffset(16, 220),
+			Rotation = 22,
+			BackgroundColor3 = pureWhite,
+			BackgroundTransparency = 0.93,
+			BorderSizePixel = 0,
+			ZIndex = 94,
+			Parent = Glass,
+		})
+	end
+
+	local BottomReflection = Create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 0),
+		Size = UDim2.new(1, 0, 0, 56),
+		BackgroundColor3 = pureWhite,
+		BackgroundTransparency = 0.88,
+		BorderSizePixel = 0,
+		ZIndex = 94,
+		Parent = Glass,
+	})
+	Create("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(1, 0.72),
+		}),
+		Rotation = 90,
+		Parent = BottomReflection,
+	})
+
+	Create("Frame", {
+		Position = UDim2.fromOffset(14, 0),
+		Size = UDim2.new(1, -28, 0, 1),
+		BackgroundColor3 = pureWhite,
+		BackgroundTransparency = 0.42,
+		BorderSizePixel = 0,
+		ZIndex = 95,
+		Parent = Glass,
+	})
+
+	local Bevel = Create("Frame", {
+		Position = UDim2.fromOffset(1, 1),
+		Size = UDim2.new(1, -2, 1, -2),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 95,
+		Parent = Glass,
+	}, {
+		Create("UICorner", { CornerRadius = UDim.new(0, 19) }),
+	})
+	Create("UIStroke", {
+		Color = pureWhite,
+		Thickness = 1,
+		Transparency = 0.52,
+		Parent = Bevel,
+	})
+	Create("UIStroke", {
+		Color = accentSecondary,
+		Thickness = 1.4,
+		Transparency = 0.68,
+		Parent = Glass,
+	})
+
+	local Specular = Create("Frame", {
+		Position = UDim2.fromOffset(-120, -30),
+		Size = UDim2.new(0, 84, 1, 60),
+		Rotation = 18,
+		BackgroundColor3 = pureWhite,
+		BackgroundTransparency = 0.6,
+		BorderSizePixel = 0,
+		ZIndex = 96,
+		Parent = Glass,
+	})
+	Create("UIGradient", {
+		Color = ColorSequence.new(pureWhite, accent),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.05),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = Specular,
+	})
+
+	local Badge = Create("Frame", {
+		Position = UDim2.fromOffset(26, 50),
+		Size = UDim2.fromOffset(54, 54),
+		BackgroundColor3 = theme.ElementBg,
+		BorderSizePixel = 0,
+		ZIndex = 95,
+		Parent = Glass,
+	}, {
+		Create("UICorner", { CornerRadius = UDim.new(0, 15) }),
+	})
+	Create("UIGradient", {
+		Color = ColorSequence.new(accent, accentSecondary),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.55),
+			NumberSequenceKeypoint.new(1, 0.9),
+		}),
+		Rotation = 135,
+		Parent = Badge,
+	})
+	local BadgeStroke = Create("UIStroke", {
+		Color = pureWhite,
+		Thickness = 1.2,
+		Transparency = 0.35,
+		Parent = Badge,
+	})
+	Create("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, accent),
+			ColorSequenceKeypoint.new(0.5, pureWhite),
+			ColorSequenceKeypoint.new(1, accentSecondary),
+		}),
+		Parent = BadgeStroke,
+	})
+	AttachLogoVisual(Badge, ResolveLogoImage(ctx.LogoImage), ctx.LogoText, UDim.new(0, 13), 4, 26, 96, false)
+
+	Create("TextLabel", {
+		Position = UDim2.fromOffset(96, 44),
+		Size = UDim2.new(1, -128, 0, 30),
+		BackgroundTransparency = 1,
+		RichText = true,
+		Text = ctx.RichTitle or brandName,
+		Font = Enum.Font.GothamBold,
+		TextSize = 20,
+		TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.None,
+		TextColor3 = StaticColors.TextPrimary,
+		ZIndex = 95,
+		Parent = Glass,
+	}, {
+		Create("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 12 }),
+	})
+
+	local GlassStrokeHairline = Create("Frame", {
+		Position = UDim2.fromOffset(96, 96),
+		Size = UDim2.new(1, -140, 0, 2),
+		BackgroundColor3 = pureWhite,
+		BackgroundTransparency = 0.72,
+		BorderSizePixel = 0,
+		ZIndex = 95,
+		Parent = Glass,
 	}, {
 		Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 	})
 	Create("UIGradient", {
-		Color = ColorSequence.new(ctx.Theme.Accent, ctx.Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.14)),
-		Parent = LoaderFill,
+		Color = MakeTricolorSequence(accent, pureWhite),
+		Parent = GlassStrokeHairline,
 	})
 
-	Tween(LoaderScale, Easing.Pop, { Scale = 1 })
-	Tween(LoaderHost, Easing.Smooth, { GroupTransparency = 0 })
+	local CrackLayer = Create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 97,
+		Parent = Glass,
+	})
+
+	local Flash = Create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = pureWhite,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 98,
+		Parent = Root,
+	})
+
+	Tween(Root, Easing.Smooth, { GroupTransparency = 0 })
+	Tween(Backdrop, Easing.Smooth, { BackgroundTransparency = 0.48 })
+	Tween(GlassScale, TweenInfo.new(0.44, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 })
+	Tween(Specular, TweenInfo.new(0.62, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(400, -30) })
 
 	task.spawn(function()
-		local fillTween = Tween(LoaderFill, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = UDim2.new(1, 0, 1, 0),
+		local isAlive = function()
+			return ctx.IsAlive() and Root.Parent ~= nil
+		end
+
+		local function MakeCrack(angle, length, thickness, transparency)
+			local crack = Create("Frame", {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(0, thickness),
+				Rotation = angle,
+				BackgroundColor3 = pureWhite,
+				BackgroundTransparency = transparency or 0.18,
+				BorderSizePixel = 0,
+				ZIndex = 97,
+				Parent = CrackLayer,
+			})
+			Create("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.05),
+					NumberSequenceKeypoint.new(1, 0.85),
+				}),
+				Parent = crack,
+			})
+			Tween(crack, TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				Size = UDim2.fromOffset(length, thickness),
+			})
+			return crack
+		end
+
+		local function Shards()
+			for index = 1, 8 do
+				local angle = math.rad(index * 45 + 8)
+				local distance = 70 + (index % 4) * 26
+				local chip = Create("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(5, 2),
+					Rotation = index * 40,
+					BackgroundColor3 = pureWhite,
+					BackgroundTransparency = 0.25,
+					BorderSizePixel = 0,
+					ZIndex = 97,
+					Parent = CrackLayer,
+				}, {
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				})
+				Tween(chip, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+					Position = UDim2.new(0.5, math.cos(angle) * distance, 0.5, math.sin(angle) * distance * 0.62),
+					Rotation = index * 40 + 120,
+					BackgroundTransparency = 1,
+					Size = UDim2.fromOffset(2, 1),
+				})
+			end
+		end
+
+		task.wait(0.36)
+
+		if not isAlive() then
+			if Root.Parent then
+				Root:Destroy()
+			end
+			return
+		end
+
+		local Trail = Create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 330, 0.5, -230),
+			Size = UDim2.fromOffset(150, 3),
+			Rotation = -35,
+			BackgroundColor3 = pureWhite,
+			BackgroundTransparency = 0.1,
+			BorderSizePixel = 0,
+			ZIndex = 98,
+			Parent = Root,
+		}, {
+			Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		})
-		fillTween.Completed:Wait()
-		if not ctx.IsAlive() then
+		Create("UIGradient", {
+			Color = MakeTricolorSequence(pureWhite, accent),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.75, 0.1),
+				NumberSequenceKeypoint.new(1, 0),
+			}),
+			Parent = Trail,
+		})
+		local trailInfo = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Tween(Trail, trailInfo, {
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.fromOffset(90, 2),
+		})
+		task.wait(0.11)
+
+		if not isAlive() then
+			if Root.Parent then
+				Root:Destroy()
+			end
 			return
 		end
-		task.wait(0.12)
-		if not ctx.IsAlive() then
+
+		Trail:Destroy()
+
+		Tween(Flash, TweenInfo.new(0.05, Enum.EasingStyle.Linear), { BackgroundTransparency = 0.28 })
+		Tween(Flash, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+		Tween(Root, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(5, -3) })
+		Tween(GlassScale, TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1.03 })
+
+		local Hole = Create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(9, 9),
+			BackgroundColor3 = Color3.new(0.05, 0.04, 0.07),
+			BackgroundTransparency = 0.15,
+			BorderSizePixel = 0,
+			ZIndex = 99,
+			Parent = CrackLayer,
+		}, {
+			Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+		Create("UIStroke", {
+			Color = pureWhite,
+			Thickness = 1.4,
+			Transparency = 0.25,
+			Parent = Hole,
+		})
+		Tween(Hole, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(14, 14) })
+
+		MakeCrack(12, 148, 1.6, 0.12)
+		MakeCrack(58, 120, 1.3, 0.2)
+		MakeCrack(96, 164, 1.5, 0.14)
+		MakeCrack(148, 108, 1.1, 0.24)
+		MakeCrack(186, 152, 1.4, 0.16)
+		MakeCrack(226, 118, 1.2, 0.22)
+		MakeCrack(268, 158, 1.5, 0.15)
+		MakeCrack(312, 104, 1.1, 0.26)
+		MakeCrack(44, 74, 0.9, 0.34)
+		MakeCrack(132, 68, 0.9, 0.36)
+		MakeCrack(214, 72, 0.9, 0.34)
+		MakeCrack(300, 64, 0.9, 0.38)
+		Shards()
+
+		task.wait(0.16)
+
+		if not isAlive() then
+			if Root.Parent then
+				Root:Destroy()
+			end
 			return
 		end
-		Tween(LoaderScale, Easing.Fast, { Scale = 0.94 })
-		local outTween = Tween(LoaderHost, Easing.Fast, { GroupTransparency = 1 })
-		outTween.Completed:Wait()
-		if LoaderHost.Parent then
-			LoaderHost:Destroy()
-		end
+
 		if ctx.IsAlive() and ctx.OnFinished then
 			ctx.OnFinished()
+		end
+
+		Tween(Root, TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) })
+		Tween(Backdrop, TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+		Tween(GlassScale, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1.06 })
+		local outTween = Tween(GlassHost, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 })
+		outTween.Completed:Wait()
+		local rootOut = Tween(Root, Easing.Fast, { GroupTransparency = 1 })
+		rootOut.Completed:Wait()
+		if Root.Parent then
+			Root:Destroy()
 		end
 	end)
 end
@@ -7696,7 +7971,6 @@ local function CreateWindowInternal(config)
 			LogoText = logoText,
 			LogoImage = ResolveLogoImage(cfg.LogoImage),
 			RichTitle = formattedRichTitle,
-			Subtitle = windowSubtitle or brandVersion,
 			RegisterShimmer = RegisterShimmer,
 			IsAlive = function()
 				return alive and not manualDestroy
