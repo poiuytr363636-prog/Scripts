@@ -985,6 +985,38 @@ UILibrary.IsTouchDevice = IsTouchDevice
 UILibrary.Build = "2026-12-21"
 UILibrary.HasProfileApi = true
 
+local CleanupRegistry = {}
+
+function UILibrary:Clean(target)
+	if target == nil then
+		return target
+	end
+	if typeof(target) == "RBXScriptConnection" or typeof(target) == "Instance" or type(target) == "function" then
+		table.insert(CleanupRegistry, target)
+	elseif type(target) == "table" then
+		for _, item in pairs(target) do
+			UILibrary:Clean(item)
+		end
+	end
+	return target
+end
+
+function UILibrary:Cleanup()
+	for _, item in ipairs(CleanupRegistry) do
+		pcall(function()
+			local kind = typeof(item)
+			if kind == "RBXScriptConnection" then
+				item:Disconnect()
+			elseif kind == "Instance" then
+				item:Destroy()
+			elseif type(item) == "function" then
+				item()
+			end
+		end)
+	end
+	table.clear(CleanupRegistry)
+end
+
 local CustomFontId = "rbxassetid://12187365364"
 local function MakeUiFont(weight, fallbackEnum)
 	local ok, font = pcall(Font.new, CustomFontId, weight)
@@ -5326,6 +5358,18 @@ local function CreateWindowInternal(config)
 
 	function Window:Destroy()
 		manualDestroy = true
+		UILibrary:Cleanup()
+		local destroyEnv = GetExecEnv()
+		local destroyStore = (type(destroyEnv.getgenv) == "function" and destroyEnv.getgenv()) or shared
+		if type(destroyStore) == "table" then
+			pcall(function()
+				for key, value in pairs(destroyStore) do
+					if value == Window.Shared then
+						destroyStore[key] = nil
+					end
+				end
+			end)
+		end
 		ScreenGui:Destroy()
 		if rootMount and rootMount.Parent then
 			rootMount:Destroy()
@@ -5512,6 +5556,8 @@ local function CreateWindowInternal(config)
 		end)
 	end
 
+	local createdSections = setmetatable({}, { __mode = "v" })
+
 	function Window:CreateSection(sectionOpts)
 		local sectionName = "Section"
 		local sectionExpanded = true
@@ -5595,6 +5641,8 @@ local function CreateWindowInternal(config)
 			Wrapper = Wrapper,
 			LayoutOrder = sectionLayoutOrder,
 		}
+
+		createdSections[sectionName] = SectionRecord
 
 		function SectionRecord:SetLayoutOrder(order)
 			if type(order) ~= "number" then
@@ -9329,6 +9377,39 @@ local function CreateWindowInternal(config)
 		return SettingsTab
 	end
 
+	function Window:GetTab(tabName)
+		if type(tabName) ~= "string" then
+			return nil
+		end
+		for _, tab in ipairs(tabs) do
+			if tab.Name == tabName then
+				return tab
+			end
+		end
+		local wanted = string.lower(tabName)
+		for _, tab in ipairs(tabs) do
+			if string.lower(tostring(tab.Name)) == wanted then
+				return tab
+			end
+		end
+		return nil
+	end
+
+	function Window:GetTabs()
+		return tabs
+	end
+
+	function Window:GetSection(sectionName)
+		if type(sectionName) ~= "string" then
+			return nil
+		end
+		return createdSections[sectionName]
+	end
+
+	function Window:GetSections()
+		return createdSections
+	end
+
 	do
 		local function Noop()
 		end
@@ -9421,6 +9502,38 @@ local function CreateWindowInternal(config)
 		executorsTab:BuildExecutorPanel()
 
 		Window:BuildSettingsPanel(interfaceSec)
+
+		local shareName = (type(cfg.ShareName) == "string" and cfg.ShareName ~= "") and cfg.ShareName or "projectMonterey"
+		local sharedWindow = {
+			library = UILibrary,
+			window = Window,
+			config = cfg,
+			Clean = function(target)
+				return UILibrary:Clean(target)
+			end,
+			Cleanup = function()
+				return UILibrary:Cleanup()
+			end,
+		}
+		sharedWindow.tabs = setmetatable({}, {
+			__index = function(_, key)
+				return Window:GetTab(key)
+			end,
+		})
+		sharedWindow.sections = setmetatable({}, {
+			__index = function(_, key)
+				return Window:GetSection(key)
+			end,
+		})
+		Window.Shared = sharedWindow
+		local shareEnv = GetExecEnv()
+		local shareStore = (type(shareEnv.getgenv) == "function" and shareEnv.getgenv()) or shared
+		if type(shareStore) == "table" then
+			pcall(function()
+				shareStore[shareName] = sharedWindow
+			end)
+		end
+
 		if cfg.RememberProfile ~= false then
 			Window:LoadProfile()
 			task.spawn(function()
