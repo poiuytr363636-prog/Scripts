@@ -8623,10 +8623,10 @@ function c_window:start_effects()
     end, function(time)
         self.launcher:pulse(time)
     end)
-    c_effect.new(frame_loop, 30, is_lively, function(time)
+    c_effect.new(frame_loop, 12, is_lively, function(time)
         self.backdrop:sway(time)
     end)
-    c_effect.new(frame_loop, 30, function()
+    c_effect.new(frame_loop, 12, function()
         return self.is_hovered and is_lively()
     end, function(time)
         theme.slide_glints(math.sin(time * 1.15) * 0.72)
@@ -8803,17 +8803,26 @@ function c_window:draw()
     local size, corner = self.extent.current, self.corner.current
     local width, height = math.round(size.X / 2) * 2, math.round(size.Y / 2) * 2
     local share = self.holder.AnchorPoint * display.scale
-    local drawn_size, position =
-        pixels(width, height), pixels(math.round(corner.X) + width * share.X, math.round(corner.Y) + height * share.Y)
-    for _, plane in self.planes do
-        plane.frame.Size = drawn_size
-        plane.frame.Position = position
+    local drawn_size = pixels(width, height)
+    local position = pixels(math.round(corner.X) + width * share.X, math.round(corner.Y) + height * share.Y)
+    local size_changed = drawn_size ~= self.last_drawn_size
+    local pos_changed = position ~= self.last_drawn_position
+
+    if size_changed or pos_changed then
+        self.last_drawn_size = drawn_size
+        self.last_drawn_position = position
+        for _, plane in self.planes do
+            if size_changed then plane.frame.Size = drawn_size end
+            if pos_changed then plane.frame.Position = position end
+        end
     end
 
-    self.is_rolling = self.is_rolling and (self.is_minimized or height < self.size.Y)
-    self.sidebar_body.Size = UDim2.new(1, 0, 0, (self.is_rolling and self.size.Y or height) - 46)
-    self.pages.Size = UDim2.new(1, 0, 0, math.max(height - 47, 0))
-    self:adapt(width < 580)
+    if size_changed then
+        self.is_rolling = self.is_rolling and (self.is_minimized or height < self.size.Y)
+        self.sidebar_body.Size = UDim2.new(1, 0, 0, (self.is_rolling and self.size.Y or height) - 46)
+        self.pages.Size = UDim2.new(1, 0, 0, math.max(height - 47, 0))
+        self:adapt(width < 580)
+    end
 end
 
 function c_window:adapt(is_compact)
