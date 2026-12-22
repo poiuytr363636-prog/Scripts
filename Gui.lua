@@ -25,7 +25,7 @@ type slot_t = { frame: GuiObject, height: number, order: number, inset: number, 
 type drag_t = { input: InputObject, on_move: (Vector2) -> (), on_release: (() -> ())? }
 type entry_t = { flag: string, legacy_flag: string, read: () -> any, write: (any) -> () }
 
-local brand = { name = "Project Monterey", monogram = "M", version = "v2.0.0", build = "2026-12-22", discord = "https://discord.gg/fcuaQF6qV3" }
+local brand = { name = "Project Monterey", monogram = "M", version = "v1.0.0", build = "2026-12-22", discord = "https://discord.gg/fcuaQF6qV3" }
 
 local display = { scale = 1, corner_radius = 12, is_reduced = false, is_touch = user_input_service.TouchEnabled and not user_input_service.KeyboardEnabled }
 
@@ -42,7 +42,6 @@ local environment = {
     set_clipboard = setclipboard or toclipboard or set_clipboard,
     get_clipboard = getclipboard,
     identify_executor = identifyexecutor or getexecutorname,
-    hardware_identifier = gethwid,
     hidden_interface = gethui,
     protect_interface = syn and syn.protect_gui,
     global_state = getgenv and getgenv() or shared,
@@ -223,8 +222,10 @@ local function escape_rich_text(text)
 end
 
 local function format_duration(seconds)
-    local whole = math.floor(seconds)
-    return string.format("%02d:%02d:%02d", whole // 3600, whole // 60 % 60, whole % 60)
+    local whole = math.max(math.floor(seconds), 0)
+    if whole < 60 then return whole .. "s" end
+    if whole < 3600 then return string.format("%dm %ds", whole // 60, whole % 60) end
+    return string.format("%dh %dm", whole // 3600, whole // 60 % 60)
 end
 
 local key_labels = {
@@ -236,6 +237,10 @@ local key_labels = {
 local function format_key(key)
     if not key then return "None" end
     return key_labels[key.Name] or key.Name
+end
+
+local function describe_key(key)
+    return key and key.EnumType == Enum.KeyCode and key.Name or format_key(key)
 end
 
 local function find_key(source)
@@ -419,6 +424,15 @@ local fonts = {
 
 local theme = { name = "Violet", colors = {}, target = {}, bindings = {}, corners = {} }
 
+function theme.create_glint(edge, light)
+    local middle, peak = edge:Lerp(light, 0.42), edge:Lerp(light, 0.94)
+    local keypoints = {}
+    for index, stop in { { 0, edge }, { 0.26, edge }, { 0.41, middle }, { 0.5, peak }, { 0.59, middle }, { 0.74, edge }, { 1, edge } } do
+        keypoints[index] = ColorSequenceKeypoint.new(stop[1], stop[2])
+    end
+    return ColorSequence.new(keypoints)
+end
+
 function theme.compose(preset, accent)
     local white = Color3.new(1, 1, 1)
     local black = Color3.new(0, 0, 0)
@@ -431,8 +445,8 @@ function theme.compose(preset, accent)
     colors.accent_text = luminance > 0.5 and accent:Lerp(black, 0.88) or white
     colors.accent_knob = luminance > 0.72 and accent:Lerp(black, 0.88) or white
     colors.text = white:Lerp(accent, 0.05)
-    colors.text_dim = white:Lerp(accent, 0.16):Lerp(black, 0.24)
-    colors.text_muted = white:Lerp(accent, 0.24):Lerp(black, 0.48)
+    colors.text_dim = white:Lerp(accent, 0.2):Lerp(black, 0.1)
+    colors.text_muted = white:Lerp(accent, 0.35):Lerp(black, 0.32)
     colors.switch_off = preset.field_hover:Lerp(preset.border, 0.45)
     colors.success = Color3.fromRGB(74, 222, 158)
     colors.warning = Color3.fromRGB(251, 191, 72)
@@ -440,6 +454,7 @@ function theme.compose(preset, accent)
     colors.info = accent
     colors.accent_gradient = ColorSequence.new(accent, colors.accent_dim)
     colors.outline_gradient = ColorSequence.new(accent, preset.border)
+    colors.card_gradient = theme.create_glint(preset.border, preset.border_light)
     colors.window_gradient = ColorSequence.new(preset.window_top:Lerp(preset.window, 0.35), preset.window)
     colors.sidebar_gradient = ColorSequence.new(preset.window_top:Lerp(preset.sidebar, 0.62), preset.sidebar)
     return colors
@@ -462,8 +477,12 @@ end
 function theme.blend(origin, target, progress)
     if typeof(target) == "Color3" then return origin:Lerp(target, progress) end
 
-    local first, last = origin.Keypoints, target.Keypoints
-    return ColorSequence.new(first[1].Value:Lerp(last[1].Value, progress), first[#first].Value:Lerp(last[#last].Value, progress))
+    local previous = origin.Keypoints
+    local keypoints = {}
+    for index, keypoint in target.Keypoints do
+        keypoints[index] = ColorSequenceKeypoint.new(keypoint.Time, previous[index].Value:Lerp(keypoint.Value, progress))
+    end
+    return ColorSequence.new(keypoints)
 end
 
 function theme.transition_to(target)
@@ -505,7 +524,9 @@ function theme.bind(instance, property, role)
 end
 
 function theme.scaled_radius(radius)
-    return UDim.new(0, math.clamp(math.round(radius * (0.35 + 0.65 * display.corner_radius / 12)), 2, 18))
+    local ratio = display.corner_radius / 12
+    if radius > 10 then return UDim.new(0, math.round(radius * ratio)) end
+    return UDim.new(0, math.clamp(math.round(radius * (0.6 + 0.4 * ratio)), 3, 12))
 end
 
 function theme.set_corner_radius(radius)
@@ -574,12 +595,13 @@ local function outline(instance, role, transparency)
     return create("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = role, Transparency = transparency, Thickness = 1, Parent = instance })
 end
 
-local function animate(instance, seconds, goals, style)
-    if display.is_reduced then
-        for property, value in goals do instance[property] = value end
-        return nil
-    end
+local function outline_with_glint(instance, transparency)
+    local border = outline(instance, Color3.new(1, 1, 1), transparency)
+    create("UIGradient", { Color = "card_gradient", Rotation = 25, Parent = border })
+    return border
+end
 
+local function animate(instance, seconds, goals, style)
     local motion = tween_service:Create(instance, TweenInfo.new(seconds, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out), goals)
     motion:Play()
     return motion
@@ -594,15 +616,20 @@ local function animate_color(instance, seconds, property, role)
     animate(instance, seconds, { [property] = theme.target[role] })
 end
 
-local function after(seconds, callback)
-    if display.is_reduced then return callback() end
-    task.delay(seconds, callback)
-end
-
 local function attach_hover(target, on_enter, on_leave)
     if display.is_touch then return end
     target.MouseEnter:Connect(on_enter)
     target.MouseLeave:Connect(on_leave)
+end
+
+local function attach_highlight(surface, transparency, hovered_transparency, on_change)
+    local function show(is_hovered)
+        animate_color(surface, 0.18, "BackgroundColor3", is_hovered and "field_hover" or "field")
+        animate(surface, 0.18, { BackgroundTransparency = is_hovered and hovered_transparency or transparency })
+        on_change(is_hovered)
+    end
+
+    attach_hover(surface, function() show(true) end, function() show(false) end)
 end
 
 local icon_library = { requests = nil, is_loaded = false }
@@ -907,22 +934,8 @@ function c_config_manager:load(name)
 end
 
 function c_config_manager:remove(name)
-    if self:autoload_name() == self.clean_name(name) then self.storage:remove("Profile/autoload.json") end
-
     self.storage:remove(self.file_name(name))
     self.changed:fire()
-end
-
-function c_config_manager:autoload_name()
-    local record = decode_json(self.storage:read("Profile/autoload.json"))
-    return record and record.name
-end
-
-function c_config_manager:set_autoload(name)
-    local is_written = true
-    if name then is_written = self.storage:write("Profile/autoload.json", encode_json({ name = self.clean_name(name) })) else self.storage:remove("Profile/autoload.json") end
-    self.changed:fire()
-    return is_written
 end
 
 function c_config_manager:restore(values)
@@ -934,12 +947,6 @@ function c_config_manager:restore(values)
         if self:restore_entry(entry) then restored += 1 end
     end
     return restored
-end
-
-function c_config_manager:restore_autoload()
-    local name = self:autoload_name()
-    if name then self:restore(decode_json(self.storage:read(self.file_name(name)))) end
-    return name
 end
 
 function c_config_manager:export(name)
@@ -988,6 +995,28 @@ local function cast_shadow(parent, spread, transparency)
         Image = "rbxassetid://6014261993", ImageColor3 = Color3.new(0, 0, 0), ImageTransparency = transparency, ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(49, 49, 450, 450), SliceScale = spread / 26,
         AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, spread * 2, 1, spread * 2), ZIndex = 0, Parent = parent,
     })
+end
+
+local c_glow = define_class()
+
+function c_glow.new(parent)
+    local self = setmetatable({ rings = {} }, c_glow)
+    for index, layer in { { 3, 0.87 }, { 6, 0.9 }, { 11, 0.92 }, { 16, 0.95 }, { 22, 0.972 } } do
+        local frame = create("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = parent })
+        round(frame, 12)
+        local border = outline(frame, "accent", 1)
+        border.Thickness = layer[1]
+        self.rings[index] = { frame = frame, border = border, transparency = layer[2] }
+    end
+    return self
+end
+
+function c_glow:simplify(is_reduced)
+    for index, ring in self.rings do ring.frame.Visible = not is_reduced or index % 2 == 1 end
+end
+
+function c_glow:fade(is_shown)
+    for _, ring in self.rings do animate(ring.border, 0.2, { Transparency = is_shown and ring.transparency or 1 }, Enum.EasingStyle.Quad) end
 end
 
 local function add_padding(parent, horizontal, vertical)
@@ -1278,7 +1307,7 @@ function c_telemetry.append(series, value)
     series.count += 1
 
     table.insert(series.history, value)
-    if #series.history > 40 then table.remove(series.history, 1) end
+    if #series.history > 12 then table.remove(series.history, 1) end
 end
 
 function c_telemetry.average(series)
@@ -1296,7 +1325,7 @@ end
 function c_telemetry:count(elapsed)
     self.frames += 1
     self.elapsed += elapsed
-    if self.elapsed < 0.5 then return end
+    if self.elapsed < 0.75 then return end
 
     c_telemetry.append(self.frame_rate, math.round(self.frames / self.elapsed))
     c_telemetry.append(self.latency, math.max(math.round(c_telemetry.read_latency()), 0))
@@ -1309,10 +1338,18 @@ function c_telemetry:session()
     return format_duration(os.clock() - self.started_at)
 end
 
+function c_telemetry.rate_frames(value)
+    return value < 25 and "danger" or value < 45 and "warning" or "success"
+end
+
+function c_telemetry.rate_latency(value)
+    return value > 180 and "danger" or value > 95 and "warning" or "success"
+end
+
 function c_telemetry:health()
-    local frame_rate, latency = self.frame_rate.current, self.latency.current
-    if frame_rate < 25 or latency > 180 then return "danger" end
-    return (frame_rate < 45 or latency > 95) and "warning" or "success"
+    local ratings = { c_telemetry.rate_frames(self.frame_rate.current), c_telemetry.rate_latency(self.latency.current) }
+    if table.find(ratings, "danger") then return "danger" end
+    return table.find(ratings, "warning") and "warning" or "success"
 end
 
 local c_list_view = define_class()
@@ -1608,7 +1645,7 @@ end
 
 function c_notification:expire_after(seconds)
     local is_timed = seconds > 0 and seconds < math.huge
-    self.progress.Visible = is_timed and not display.is_reduced
+    self.progress.Visible = is_timed
     if not is_timed then return end
 
     animate(self.progress, seconds, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Linear)
@@ -1624,7 +1661,7 @@ function c_notification:close()
     self.notifier:arrange()
 
     animate(self.frame, 0.26, { Position = UDim2.new(1, 40, 1, self.position) })
-    after(0.26, function() discard(self.frame) end)
+    task.delay(0.26, discard, self.frame)
 end
 
 local button_styles = {
@@ -1653,6 +1690,29 @@ local function create_push_button(parent, options)
 
     attach_hover(button, function() highlight(true) end, function() highlight(false) end)
     button.Activated:Connect(function() if options.is_enabled ~= false then options.on_activated() end end)
+    return button, label
+end
+
+local function create_row_button(parent, options)
+    local button = create("TextButton", { BackgroundColor3 = "field", BackgroundTransparency = 0.35, Parent = parent })
+    round(button, 7)
+    outline(button, "border", 0.42)
+
+    local indent = options.icon and 32 or 10
+    local icon = options.icon and create_icon(button, options.icon, 14, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0) })
+    local label = create("TextLabel", { Position = pixels(indent, 0), Size = UDim2.new(1, -indent - 30, 1, 0), Text = options.title, TextSize = 12, TextColor3 = "text_dim", TextTruncate = Enum.TextTruncate.AtEnd, Parent = button })
+    local chevron = create_icon(button, "chevron-right", 13, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0) })
+
+    attach_highlight(button, 0.35, 0.18, function(is_hovered)
+        local role = is_hovered and "accent" or "text_dim"
+        animate_color(label, 0.18, "TextColor3", is_hovered and "text" or "text_dim")
+        animate_color(chevron, 0.18, "ImageColor3", role)
+        if icon then animate_color(icon, 0.18, "ImageColor3", role) end
+
+        animate(label, 0.18, { Position = pixels(is_hovered and indent + 2 or indent, 0) })
+        animate(chevron, 0.18, { Position = UDim2.new(1, is_hovered and -7 or -10, 0.5, 0) })
+    end)
+    button.Activated:Connect(function() options.on_activated() end)
     return button, label
 end
 
@@ -1718,7 +1778,8 @@ function c_element:prepare(container, kind, options)
 end
 
 function c_element:add_heading(control_width)
-    self.title_label = create("TextLabel", { Position = pixels(8, 0), Text = self.title, TextTruncate = Enum.TextTruncate.AtEnd, Parent = self.row })
+    local is_quiet = self.container.uses_rows and self.kind ~= "Toggle"
+    self.title_label = create("TextLabel", { Position = pixels(8, 0), Text = self.title, TextSize = is_quiet and 12 or 13, TextColor3 = is_quiet and "text_dim" or "text", TextTruncate = Enum.TextTruncate.AtEnd, Parent = self.row })
     self.control = create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Parent = self.row })
     self:set_control_width(control_width)
     self:set_description(self.options.description)
@@ -1739,7 +1800,7 @@ end
 
 function c_element:set_title(title)
     self.title = tostring(title)
-    if self.title_label then self.title_label.Text = self.title end
+    if self.title_label then self.title_label.Text = self.title elseif self.fills_row then self:render() end
     if self.search_entry then self.window.search:rename(self.search_entry, self.title) end
 end
 
@@ -1755,8 +1816,12 @@ function c_element:set_description(description)
     self:update_height(false)
 end
 
+function c_element:description_top()
+    return self.fills_row and self.heading_height or self.heading_height // 2 + 9
+end
+
 function c_element:add_description_label()
-    local label = create("TextLabel", { Position = pixels(8, self.heading_height // 2 + 9), Size = UDim2.new(1, -self.control_width - 26, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = 11, TextColor3 = "text_muted", TextYAlignment = Enum.TextYAlignment.Top, Parent = self.row })
+    local label = create("TextLabel", { Position = pixels(8, self:description_top()), Size = UDim2.new(1, -self.control_width - 26, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = self.container.uses_rows and 10 or 11, TextColor3 = "text_muted", TextYAlignment = Enum.TextYAlignment.Top, Parent = self.row })
     self.description_label = label
     self.description_height = 14
 
@@ -1768,7 +1833,7 @@ end
 
 function c_element:update_height(is_animated)
     local label = self.description_label
-    local position = label and label.Visible and self.heading_height // 2 + 16 + self.description_height or self.heading_height
+    local position = label and label.Visible and self:description_top() + 7 + self.description_height or self.heading_height
     if self.body then self.body.Position = pixels(8, position) end
     self.container.stack:set_height(self.slot, position + self.body_height, is_animated)
 end
@@ -1885,7 +1950,21 @@ local function create_field(parent, properties)
     return field, border
 end
 
+function c_element:fill_row(surface)
+    local margin = self.container.uses_rows and 0 or 2
+    self.fills_row = true
+    surface.Position = pixels(8, margin)
+    surface.Size = UDim2.new(1, -16, 0, self.heading_height - margin * 2)
+    self:set_description(self.options.description)
+    self:update_height(false)
+end
+
 function c_element:add_field()
+    if self.container.uses_rows then
+        self.field, self.field_border = create_field(self.row, {})
+        return self:fill_row(self.field)
+    end
+
     local is_untitled = self.title == ""
     local is_stacked = is_untitled or self.options.wide == true or utf8.len(self.title) > 15
     if is_untitled then self.heading_height = 4 end
@@ -1897,8 +1976,8 @@ end
 
 local c_key_chip = define_class()
 
-function c_key_chip.new(window, bind, parent, properties)
-    local self = setmetatable({ window = window, bind = bind }, c_key_chip)
+function c_key_chip.new(window, bind, parent, properties, is_wide)
+    local self = setmetatable({ window = window, bind = bind, is_wide = is_wide == true }, c_key_chip)
     properties.Size = properties.Size or pixels(52, 22)
     self.button, self.border = create_field(parent, properties)
     self.button.TextSize = 11
@@ -1912,7 +1991,7 @@ end
 
 function c_key_chip:render()
     local has_key = self.bind.key ~= nil
-    self.button.Text = format_key(self.bind.key)
+    self.button.Text = self.is_wide and describe_key(self.bind.key) or format_key(self.bind.key)
     animate_color(self.button, 0.14, "TextColor3", has_key and "text" or "text_muted")
     animate_color(self.border, 0.14, "Color", has_key and "accent_dim" or "border")
 end
@@ -1924,7 +2003,7 @@ function c_key_chip:listen()
     end)
     if not is_started then return end
 
-    self.button.Text = "..."
+    self.button.Text = self.is_wide and "Press key..." or "..."
     animate_color(self.button, 0.14, "TextColor3", "accent")
     animate_color(self.border, 0.14, "Color", "accent")
 end
@@ -2062,9 +2141,9 @@ function c_button.new(container, options)
     self:prepare(container, "Button", options)
     if self.title == "" then self.title = "Button" end
 
-    self.button, self.title_label = create_push_button(self.row, { title = self.title, icon = options.icon, style = options.style, on_activated = function() self:press() end })
-    self.button.Position = pixels(8, 2)
-    self.button.Size = UDim2.new(1, -16, 1, -4)
+    local create_surface = container.uses_rows and create_row_button or create_push_button
+    self.button, self.title_label = create_surface(self.row, { title = self.title, icon = options.icon, style = options.style, on_activated = function() self:press() end })
+    self:fill_row(self.button)
     return self:publish("action")
 end
 
@@ -2120,7 +2199,8 @@ function c_slider:choose_step()
 end
 
 function c_slider:format(value)
-    return string.format("%." .. self.decimals .. "f", value)
+    local text = string.format("%." .. self.decimals .. "f", value)
+    return text:find(".", 1, true) and text:gsub("%.?0+$", "") or text
 end
 
 function c_slider:normalize(value)
@@ -2128,7 +2208,7 @@ function c_slider:normalize(value)
     if not number or number ~= number then number = self.value or self.minimum end
 
     local snapped = self.minimum + math.round((math.clamp(number, self.minimum, self.maximum) - self.minimum) / self.step) * self.step
-    return tonumber(self:format(math.min(snapped, self.maximum)))
+    return tonumber(self:format(math.min(snapped, self.maximum))) + 0
 end
 
 function c_slider:add_bar()
@@ -2204,7 +2284,7 @@ function c_input.new(container, options)
     self.value = self:normalize(options.default)
 
     self:add_field()
-    self.box = create("TextBox", { Position = pixels(9, 0), Size = UDim2.new(1, -18, 1, 0), Text = self.value, PlaceholderText = tostring(options.placeholder or "Type here..."), TextSize = 12, ClearTextOnFocus = options.clear_on_focus == true, Parent = self.field })
+    self.box = create("TextBox", { Position = pixels(9, 0), Size = UDim2.new(1, -18, 1, 0), Text = self.value, PlaceholderText = tostring(options.placeholder or self.fills_row and self.title or "Type here..."), TextSize = 12, ClearTextOnFocus = options.clear_on_focus == true, Parent = self.field })
     self.box.Focused:Connect(function() animate_color(self.field_border, 0.14, "Color", "accent") end)
     self.box.FocusLost:Connect(function(is_confirmed) self:submit(is_confirmed) end)
     self.box:GetPropertyChangedSignal("Text"):Connect(function() if options.live and self.box:IsFocused() then self:set(self.box.Text) end end)
@@ -2251,14 +2331,25 @@ function c_dropdown.new(container, options)
     if self.value == nil then self.value = self:fallback() end
 
     self:add_field()
-    self.value_label = create("TextLabel", { Position = pixels(9, 0), Size = UDim2.new(1, -32, 1, 0), TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Parent = self.field })
-    self.chevron = create_icon(self.field, "chevron-down", 13, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -14, 0.5, 0), ImageColor3 = "text_muted" })
+    self.value_label = create("TextLabel", { Position = pixels(9, 0), Size = UDim2.new(1, self.fills_row and -42 or -32, 1, 0), TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Parent = self.field })
+    self:add_chevron()
     self:render()
     self.field.Activated:Connect(function() self:open() end)
 
     local keywords = {}
     for index = 1, math.min(#self.items, 60) do keywords[index] = tostring(self.items[index]) end
     return self:publish(table.concat(keywords, " "))
+end
+
+function c_dropdown:add_chevron()
+    if not self.fills_row then
+        self.chevron = create_icon(self.field, "chevron-down", 13, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -14, 0.5, 0), ImageColor3 = "text_muted" })
+        return
+    end
+
+    local badge = create("Frame", { BackgroundColor3 = "accent", BackgroundTransparency = 0.82, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -7, 0.5, 0), Size = pixels(20, 20), Parent = self.field })
+    round(badge, 5)
+    self.chevron = create_icon(badge, "chevron-right", 13, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 end
 
 function c_dropdown:find_item(source)
@@ -2313,8 +2404,9 @@ end
 
 function c_dropdown:render()
     local is_empty = self.value == nil or self.is_multiple and #self.value == 0
-    self.value_label.Text = self:describe()
-    animate_color(self.value_label, 0.14, "TextColor3", is_empty and "text_muted" or "text")
+    local has_title = self.fills_row and self.title ~= ""
+    self.value_label.Text = has_title and self.title .. " • " .. self:describe() or self:describe()
+    animate_color(self.value_label, 0.14, "TextColor3", self.fills_row and "text_dim" or is_empty and "text_muted" or "text")
 end
 
 function c_dropdown:get()
@@ -2371,7 +2463,7 @@ function c_dropdown:open()
         self.popup = nil
         animate(self.chevron, 0.2, { Rotation = 0 })
     end)
-    animate(self.chevron, 0.2, { Rotation = 180 })
+    animate(self.chevron, 0.2, { Rotation = self.fills_row and 90 or 180 })
 
     self.list = c_list_view.new(self.popup.panel, { Position = pixels(5, top), Size = UDim2.new(1, -10, 1, -top - 5) }, row_height, function(parent) return self:create_row(parent, row_height) end)
     self.empty_label = create("TextLabel", { Position = pixels(14, top), Size = UDim2.new(1, -28, 0, row_height), Text = #self.items == 0 and "The list is empty" or "Nothing found", TextSize = 12, TextColor3 = "text_muted", TextTruncate = Enum.TextTruncate.AtEnd, Parent = self.popup.panel })
@@ -2447,13 +2539,13 @@ function c_keybind.new(container, options)
     self.is_active = options.default_active == true
     self.value = find_key(options.default or options.key)
 
-    self:add_heading(76)
+    self:add_heading(94)
     self.bind = self.window.binds:add({
         title = self.title, path = container.path, key = self.value, mode = options.mode == "Hold" and "Hold" or "Toggle", is_listed = options.show_in_list == true, is_managed = not options.no_bind_manager,
         is_active = function() return self.is_active end,
         activate = function(is_active) self:trigger(is_active) end,
     })
-    self.chip = c_key_chip.new(self.window, self.bind, self.control, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = pixels(76, 24) })
+    self.chip = c_key_chip.new(self.window, self.bind, self.control, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = pixels(94, 24) }, true)
     self.bind.changed:connect(function() self:key_changed() end)
     return self:publish("bind hotkey shortcut")
 end
@@ -2736,7 +2828,7 @@ local c_nested = define_class(c_container)
 
 function c_nested.new(toggle)
     local parent = toggle.container
-    return setmetatable({ tab = parent.tab, window = parent.window, path = parent.path, is_saved = parent.is_saved, stack = parent.stack, slot = toggle.slot, parent = parent, elements = {} }, c_nested)
+    return setmetatable({ tab = parent.tab, window = parent.window, path = parent.path, is_saved = parent.is_saved, uses_rows = parent.uses_rows, stack = parent.stack, slot = toggle.slot, parent = parent, elements = {} }, c_nested)
 end
 
 function c_nested:place(frame, height)
@@ -2757,9 +2849,9 @@ end
 c_toggle.create_option_toggle = c_toggle.create_toggle
 
 local function create_card(parent)
-    local card = create("Frame", { BackgroundColor3 = "card", BackgroundTransparency = 0.12, ClipsDescendants = true, Parent = parent })
+    local card = create("Frame", { BackgroundColor3 = "card", BackgroundTransparency = 0.28, ClipsDescendants = true, Parent = parent })
     round(card, 10)
-    outline(card, "border", 0.5)
+    outline_with_glint(card, 0.52)
     return card
 end
 
@@ -2767,31 +2859,31 @@ local c_section = define_class(c_container)
 
 function c_section.new(tab, options, side)
     local title = options.title ~= "" and options.title or "Section"
-    local self = setmetatable({ tab = tab, window = tab.window, title = title, name = title, path = tab.title .. "/" .. title, is_saved = tab.is_saved and options.save ~= false, is_expanded = options.expanded ~= false, elements = {} }, c_section)
+    local self = setmetatable({ tab = tab, window = tab.window, title = title, name = title, path = tab.title .. "/" .. title, is_saved = tab.is_saved and options.save ~= false, is_expanded = options.expanded ~= false, uses_rows = lowercase(tostring(options.element_style)) == "row", elements = {} }, c_section)
     self.column = lowercase(tostring(side)) == "right" and not tab.is_single_column and tab.right or tab.left
 
     self.card = create_card()
     self.slot = self.column.stack:add(self.card, 44, options.layout_order)
     self:add_header(options.icon)
-    self.host = create("Frame", { BackgroundTransparency = 1, Position = pixels(4, 36), Size = UDim2.new(1, -8, 1, -36), Parent = self.card })
-    self.stack = c_stack.new(self.host, 2, function(_, is_animated) self:resize(is_animated) end)
+    self.margin = self.uses_rows and 6 or 0
+    self.host = create("Frame", { BackgroundTransparency = 1, Position = pixels(4, 36 + self.margin), Size = UDim2.new(1, -8, 1, -36 - self.margin), Parent = self.card })
+    self.stack = c_stack.new(self.host, self.uses_rows and 8 or 2, function(_, is_animated) self:resize(is_animated) end)
     self:resize(false)
     return self
 end
 
 function c_section:add_header(icon)
     local header = create("TextButton", { Size = UDim2.new(1, 0, 0, 36), Parent = self.card })
-    local mark = icon and create_icon(header, icon, 14, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), ImageColor3 = "accent" }) or create("Frame", { BackgroundColor3 = "accent", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = pixels(3, 12), Parent = header })
-    if not icon then round_fully(mark) end
+    if icon then create_icon(header, icon, 14, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), ImageColor3 = "accent" }) end
 
-    self.title_label = create("TextLabel", { Position = pixels(icon and 34 or 23, 0), Size = UDim2.new(1, -60, 1, 0), Text = self.title, FontFace = fonts.bold, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, Parent = header })
+    self.title_label = create("TextLabel", { Position = pixels(icon and 34 or 12, 0), Size = UDim2.new(1, -60, 1, 0), Text = self.title, FontFace = fonts.bold, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, Parent = header })
     self.chevron = create_icon(header, "chevron-down", 13, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -18, 0.5, 0), ImageColor3 = "text_muted", Rotation = self.is_expanded and 0 or -90 })
     header.Activated:Connect(function() if not self.window:is_covered(header) then self:expand() end end)
 end
 
 function c_section:resize(is_animated)
     local is_empty = not self.stack or self.stack.height == 0
-    local height = self.is_expanded and not is_empty and self.stack.height + 42 or 36
+    local height = self.is_expanded and not is_empty and self.stack.height + self.margin * 2 + 42 or 36
     self.column.stack:set_height(self.slot, height, is_animated)
 end
 
@@ -2887,7 +2979,7 @@ function c_tab:set_active(is_active)
     animate(self.marker, 0.24, { Size = pixels(3, is_active and 16 or 0) })
     animate_color(self.icon, 0.2, "ImageColor3", is_active and "accent" or "text_muted")
     animate_color(self.label, 0.2, "TextColor3", is_active and "text" or "text_dim")
-    if not is_active or display.is_reduced then return end
+    if not is_active then return end
 
     self.page.Position = pixels(0, 10)
     animate(self.page, 0.28, { Position = pixels(0, 0) })
@@ -3174,7 +3266,7 @@ function c_settings:set(name, value)
 end
 
 function c_settings:link(name, element)
-    element:set(self:get(name), true)
+    if element.entries then self:set(name, element:get()) else element:set(self:get(name), true) end
     self.records[name].changed:connect(function(value) element:set(value, true) end)
     element.changed:connect(function(value) self:set(name, value) end)
     return element
@@ -3182,13 +3274,16 @@ end
 
 function c_settings:capture()
     local data = {}
-    for _, record in self.records do data[record.profile_key] = serialize(record.value) end
+    for _, record in self.records do
+        if record.profile_key then data[record.profile_key] = serialize(record.value) end
+    end
     return data
 end
 
 function c_settings:restore(data)
     for _, name in self.names do
-        local saved = data[self.records[name].profile_key]
+        local profile_key = self.records[name].profile_key
+        local saved = profile_key and data[profile_key]
         if saved ~= nil then self:set(name, deserialize(saved)) end
     end
 end
@@ -3212,6 +3307,13 @@ end
 
 local function as_key(value)
     return find_key(value) or "__NONE__"
+end
+
+local function is_weak_device()
+    if display.is_touch then return true end
+
+    local is_read, level = pcall(function() return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value end)
+    return is_read and level > 0 and level <= 4
 end
 
 local function read_size(source)
@@ -3354,9 +3456,8 @@ function c_window:define_settings()
     local settings = c_settings.new(function() self:touch() end)
     self.settings = settings
 
-    local camera = workspace.CurrentCamera
-    local is_small = display.is_touch and camera ~= nil and math.min(camera.ViewportSize.X, camera.ViewportSize.Y) < 380
-    local is_weak = options.performance_mode == true or options.performance_mode ~= false and is_small
+    local is_automatic = options.performance_mode == nil or options.performance_mode == "auto"
+    local is_reduced = options.performance_mode == true or is_automatic and is_weak_device()
     local function repaint() self:repaint() end
     local function relayout() self:layout(false) end
 
@@ -3365,20 +3466,19 @@ function c_window:define_settings()
         repaint()
     end)
     settings:define("accent", "Accent", theme_presets[settings:get("theme")].accent, function(color) return typeof(color) == "Color3" and color or nil end, repaint)
-    settings:define("transparency", "Transparency", (tonumber(options.transparency) or 0.08) * 100, as_number(0, 78), function() self:apply_transparency() end)
+    settings:define("transparency", "Transparency", (tonumber(options.transparency) or 0.12) * 100, as_number(5, 78), function() self:apply_transparency() end)
     settings:define("corner_radius", "CornerRadius", options.corner_radius or 12, as_number(4, 22), theme.set_corner_radius)
     settings:define("scale", "UIScale", options.ui_scale or options.scale or 1, as_number(0.7, 1.35, 2), function() self:apply_scale() end)
     settings:define("width", "Width", width, as_number(320, 4096), relayout)
     settings:define("height", "Height", height, as_number(240, 4096), relayout)
-    settings:define("is_reduced", "PerformanceMode", is_weak, as_boolean, function() self:apply_effects() end)
+    settings:define("is_reduced", "PerformanceMode", is_reduced, as_boolean, function() self:apply_effects() end)
     settings:define("statistics", "HeaderStats", options.show_stats_in_header ~= false, as_boolean, function() self:arrange_top_bar() end)
     settings:define("watermark", "Watermark", options.show_watermark ~= false, as_boolean, function(is_shown) self.watermark:show(is_shown) end)
     settings:define("watermark_name", "WatermarkName", options.show_watermark_name ~= false, as_boolean, function() self:update_watermark() end)
-    settings:define("keybind_list", "KeybindList", options.show_keybinds == true, as_boolean, function(is_shown)
+    settings:define("keybind_list", nil, options.show_keybinds == true, as_boolean, function(is_shown)
         self:update_keybind_list()
         self.keybind_listeners:fire(is_shown)
     end)
-    settings:define("launcher", "FloatingButton", options.show_floating_button == true, as_boolean, function() self:update_launcher() end)
     settings:define("toggle_key", "ToggleKey", options.toggle_key or "RightShift", as_key, function(key) self:apply_toggle_key(key) end)
     settings:define("hide_name", "HideName", false, as_boolean, function() self:apply_privacy() end)
     settings:define("hide_avatar", "HideAvatar", false, as_boolean, function() self:apply_privacy() end)
@@ -3414,7 +3514,7 @@ end
 function c_window:build_shell()
     self.holder = create("Frame", { BackgroundTransparency = 1, Visible = false, ZIndex = 10, Parent = self.screen })
     self:add_scale(self.holder)
-    self.shadow = cast_shadow(self.holder, 34, 0.35)
+    self.glow = c_glow.new(self.holder)
     self.veil = create("CanvasGroup", { BackgroundTransparency = 1, Position = pixels(-2, -2), Size = UDim2.new(1, 4, 1, 4), ZIndex = 2, Parent = self.holder })
     add_padding(self.veil, 2, 2)
 
@@ -3496,7 +3596,7 @@ function c_window:build_top_bar()
     round(self.statistics, 7)
     self.health_dot = create("Frame", { BackgroundColor3 = "success", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = pixels(6, 6), Parent = self.statistics })
     round_fully(self.health_dot)
-    self.statistics_label = create("TextLabel", { Position = pixels(22, 0), Size = UDim2.new(1, -26, 1, 0), Text = "60 fps  ·  0 ms", FontFace = fonts.medium, TextSize = 11, TextColor3 = "text_dim", Parent = self.statistics })
+    self.statistics_label = create("TextLabel", { Position = pixels(22, 0), Size = UDim2.new(1, -26, 1, 0), Text = "60 FPS  |  0 ms", FontFace = fonts.medium, TextSize = 11, TextColor3 = "text_dim", Parent = self.statistics })
 
     self.search_button = create_icon_button(cluster, "search", 28, function() self.search:open() end)
     self.search_button.LayoutOrder = 2
@@ -3523,7 +3623,7 @@ end
 
 function c_window:show_statistics(telemetry)
     if self.is_open and self.statistics.Visible then
-        self.statistics_label.Text = string.format("%d fps  ·  %d ms", telemetry.frame_rate.current, telemetry.latency.current)
+        self.statistics_label.Text = string.format("%d FPS  |  %d ms", telemetry.frame_rate.current, telemetry.latency.current)
         animate_color(self.health_dot, 0.2, "BackgroundColor3", telemetry:health())
     end
 
@@ -3548,7 +3648,7 @@ function c_window:share_discord()
 end
 
 function c_window:build_watermark()
-    local watermark = c_floating.new(self, "WatermarkPosition", Vector2.new(220, 30), Vector2.new(0.012, display.is_touch and 0.2 or 0.075))
+    local watermark = c_floating.new(self, "WatermarkPosition", Vector2.new(220, 30), Vector2.new(0.988, 0.0145))
     self.watermark = watermark
     round(watermark.frame, 9)
     outline(watermark.frame, "border", 0.3)
@@ -3562,9 +3662,8 @@ function c_window:update_watermark()
     local parts = { string.format('<font color="%s"><b>%s</b></font>', theme.to_hex("text"), escape_rich_text(self.title)) }
     if self.settings:get("watermark_name") then table.insert(parts, escape_rich_text(self:player_name())) end
 
-    table.insert(parts, self.telemetry.frame_rate.current .. " fps")
+    table.insert(parts, self.telemetry.frame_rate.current .. " FPS")
     table.insert(parts, self.telemetry.latency.current .. " ms")
-    table.insert(parts, os.date("%H:%M"))
     self.watermark_label.Text = table.concat(parts, string.format('  <font color="%s">|</font>  ', theme.to_hex("accent")))
 end
 
@@ -3624,8 +3723,8 @@ end
 
 function c_window:update_launcher()
     local has_key = find_key(self.settings:get("toggle_key")) ~= nil
-    local is_required = display.is_touch or not has_key
-    self.launcher:show(is_required or not self.is_open and self.settings:get("launcher"))
+    local is_requested = self.options.show_floating_button == true and not self.is_open
+    self.launcher:show(display.is_touch or not has_key or is_requested)
 end
 
 function c_window:apply_all()
@@ -3646,7 +3745,7 @@ end
 function c_window:apply_transparency()
     local transparency = self.settings:get("transparency") / 100
     self.shell.BackgroundTransparency = transparency
-    self.sidebar_surface.BackgroundTransparency = math.min(transparency + 0.25, 0.9)
+    self.sidebar_surface.BackgroundTransparency = math.clamp(transparency * 0.42 + 0.06, 0.08, 0.38)
 end
 
 function c_window:apply_scale()
@@ -3658,7 +3757,7 @@ end
 
 function c_window:apply_effects()
     display.is_reduced = self.settings:get("is_reduced")
-    self.shadow.Visible = not display.is_reduced
+    self.glow:simplify(display.is_reduced)
     if self.rotation then self.rotation:Cancel() end
 
     self.border_gradient.Rotation = 35
@@ -3673,7 +3772,7 @@ function c_window:apply_toggle_key(key)
 end
 
 function c_window:player_name()
-    return self.settings:get("hide_name") and "Hidden user" or local_player.DisplayName
+    return self.settings:get("hide_name") and "Hidden User" or local_player.DisplayName
 end
 
 function c_window:apply_privacy()
@@ -3814,7 +3913,7 @@ function c_window:close_overlay()
     end
     overlay.Active = false
     animate(overlay, 0.14, { BackgroundTransparency = 1 })
-    after(0.14, function() discard(overlay) end)
+    task.delay(0.14, discard, overlay)
 end
 
 function c_window:close_overlays()
@@ -3850,7 +3949,7 @@ function c_window:hide()
     if self.is_hint_shown or self.launcher.frame.Visible then return end
 
     self.is_hint_shown = true
-    self:notify({ title = "The menu is hidden", content = "Press " .. format_key(self.toggle_bind.key) .. " to open it again.", icon = "keyboard" })
+    self:notify({ title = "The menu is hidden", content = "Press " .. describe_key(self.toggle_bind.key) .. " to open it again.", icon = "keyboard" })
 end
 
 function c_window:fade(is_open, visibility)
@@ -3864,10 +3963,10 @@ function c_window:fade(is_open, visibility)
     if is_open then self.holder.Position = lowered end
 
     animate(self.veil, 0.2, { GroupTransparency = is_open and 0 or 1 }, Enum.EasingStyle.Quad)
-    animate(self.shadow, 0.2, { ImageTransparency = is_open and 0.35 or 1 }, Enum.EasingStyle.Quad)
+    self.glow:fade(is_open)
     self.gliding = animate(self.holder, 0.24, { Position = is_open and position or lowered })
 
-    after(0.24, function()
+    task.delay(0.24, function()
         if self.visibility ~= visibility or not self.is_alive then return end
         self.shell.Parent = self.holder
         self.holder.Visible = is_open
@@ -3999,8 +4098,12 @@ function c_window:load_config(name) return self.config:load(name) end
 function c_window:delete_config(name) return self.config:remove(name) end
 function c_window:export_config(name) return self.config:export(name) end
 function c_window:import_config(code, name) return self.config:import(code, name) end
-function c_window:get_config_names() return self.config:names() end
 function c_window:get_profile_path() return self.storage:path("Profile/ui-profile.json") end
+
+function c_window:get_config_names()
+    local names = self.config:names()
+    return #names > 0 and names or { "default" }
+end
 
 function c_window:touch()
     if not self.auto_save or not self.is_ready or self.save_task then return end
@@ -4020,7 +4123,7 @@ end
 
 function c_window:capture_profile()
     local profile = self.settings:capture()
-    profile.Version = 2
+    profile.Version = 3
     profile.AutoSave = self.auto_save
     profile.ActiveTab = self.wanted_tab or self.active_tab and self.active_tab.title
     profile.Position = self:capture_position()
@@ -4034,11 +4137,21 @@ function c_window:save_profile(is_forced)
     return self.storage:write("Profile/ui-profile.json", encode_json(self:capture_profile()))
 end
 
+function c_window.forget_replaced_defaults(profile)
+    if profile.Version ~= 2 then return end
+
+    local position = profile.WatermarkPosition
+    if profile.Transparency == 8 then profile.Transparency = nil end
+    if profile.CornerRadius == 12 then profile.CornerRadius = nil end
+    if type(position) == "table" and position[1] == 0.012 then profile.WatermarkPosition = nil end
+    profile.PerformanceMode = nil
+end
+
 function c_window:load_profile()
     local profile = decode_json(self.storage:read("Profile/ui-profile.json"))
     if not profile then return 0 end
-    if profile.Version ~= 2 then profile.Transparency, profile.CornerRadius = nil, nil end
 
+    c_window.forget_replaced_defaults(profile)
     self.auto_save = profile.AutoSave ~= false
     self.settings:restore(profile)
     self:restore_positions(profile)
@@ -4091,7 +4204,7 @@ function c_window:present()
 end
 
 function c_window:play_intro()
-    if self.options.skip_intro or display.is_reduced then return end
+    if self.options.skip_intro then return end
 
     local group = create("CanvasGroup", { BackgroundTransparency = 1, GroupTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 12), Size = pixels(320, 170), ZIndex = 90, Parent = self.screen })
     local logo = create_logo(group, self.options, 64, 16)
@@ -4147,52 +4260,102 @@ function game_record.load()
 end
 
 local function find_hardware_identifier()
-    if environment.hardware_identifier then
-        local is_read, identifier = pcall(environment.hardware_identifier)
-        if is_read and identifier then return tostring(identifier) end
-    end
-
     local is_read, identifier = pcall(function() return game:GetService("RbxAnalyticsService"):GetClientId() end)
-    return is_read and identifier or nil
+    return is_read and type(identifier) == "string" and identifier ~= "" and identifier or nil
 end
 
-local function split_row(index, count, spacing)
-    local shortfall = (32 + spacing * (count - 1)) / count
-    return UDim2.new((index - 1) / count, 16 + (index - 1) * (spacing - shortfall), 0, 0), UDim2.new(1 / count, -shortfall, 1, 0)
+local function create_pill(parent, on_activated)
+    local pill = create("TextButton", { BackgroundColor3 = "field", BackgroundTransparency = 0.12, Size = pixels(0, 26), AutomaticSize = Enum.AutomaticSize.X, TextSize = 11, TextColor3 = "text_dim", Parent = parent })
+    add_padding(pill, 11, 0)
+    round(pill, 7)
+
+    local border = outline_with_glint(pill, 0.48)
+    attach_highlight(pill, 0.12, 0.05, function(is_hovered)
+        animate_color(pill, 0.18, "TextColor3", is_hovered and "text" or "text_dim")
+        animate(border, 0.18, { Transparency = is_hovered and 0.2 or 0.48 })
+    end)
+    pill.Activated:Connect(on_activated)
+    return pill
+end
+
+local function create_tile(parent, title, icon, on_activated)
+    local tile = create("TextButton", { BackgroundColor3 = "field", BackgroundTransparency = 0.26, Parent = parent })
+    round(tile, 8)
+    outline(tile, "border", 0.45)
+
+    local image = create_icon(tile, icon, 16, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 18) })
+    local label = create("TextLabel", { Position = pixels(4, 32), Size = UDim2.new(1, -8, 0, 16), Text = title, FontFace = fonts.medium, TextSize = 11, TextColor3 = "text_dim", TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, Parent = tile })
+    attach_highlight(tile, 0.26, 0.14, function(is_hovered)
+        animate_color(label, 0.18, "TextColor3", is_hovered and "text" or "text_dim")
+        animate_color(image, 0.18, "ImageColor3", is_hovered and "accent" or "text_dim")
+    end)
+    tile.Activated:Connect(on_activated)
+    return tile
 end
 
 local c_graph = define_class()
 
-function c_graph.new(card, title, unit, role, properties)
-    local self = setmetatable({ unit = unit, bars = {} }, c_graph)
-    properties.BackgroundTransparency = 1
-    properties.Parent = card
-    self.frame = create("Frame", properties)
+function c_graph.new(card, title, unit, rate, position)
+    local self = setmetatable({ unit = unit, rate = rate, figures = {}, slices = {}, heights = {} }, c_graph)
+    local frame = create("Frame", { BackgroundTransparency = 1, Position = position, Size = UDim2.new(0.5, -8, 0, 74), Parent = card })
+    self.dot = create("Frame", { BackgroundColor3 = "success", Position = pixels(0, 4), Size = pixels(6, 6), Parent = frame })
+    round_fully(self.dot)
 
-    create("TextLabel", { Size = UDim2.new(0.5, 0, 0, 16), Text = title, FontFace = fonts.medium, TextSize = 12, TextColor3 = "text_dim", Parent = self.frame })
-    self.range_label = create("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.75, 0, 0, 16), TextSize = 10, TextColor3 = "text_muted", TextXAlignment = Enum.TextXAlignment.Right, Parent = self.frame })
-    self.value_label = create("TextLabel", { Position = pixels(0, 18), Size = UDim2.new(1, 0, 0, 26), RichText = true, FontFace = fonts.bold, TextSize = 21, Parent = self.frame })
-
-    local plot = create("Frame", { BackgroundTransparency = 1, Position = pixels(0, 52), Size = UDim2.new(1, 0, 1, -52), Parent = self.frame })
-    for index = 1, 40 do
-        local bar = create("Frame", { BackgroundColor3 = role, BackgroundTransparency = 0.85, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale((index - 1) / 40, 1), Size = UDim2.new(0.025, -2, 0.05, 0), Parent = plot })
-        create("UICorner", { CornerRadius = UDim.new(0, 1), Parent = bar })
-        self.bars[index] = bar
+    create("TextLabel", { Position = pixels(11, 0), Size = pixels(64, 14), Text = title, FontFace = fonts.medium, TextSize = 11, TextColor3 = "text_dim", Parent = frame })
+    self.value_label = create("TextLabel", { Position = pixels(0, 18), Size = UDim2.new(1, -56, 0, 26), Text = "0 " .. unit, FontFace = fonts.bold, TextSize = 19, Parent = frame })
+    for index, name in { "min", "avg", "max" } do
+        self.figures[name] = create("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, index * 10 - 10), Size = pixels(52, 10), Text = name .. " 0", TextSize = 10, TextColor3 = "text_muted", TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
     end
+
+    self:add_plot(frame)
     return self
 end
 
-function c_graph:show(series, floor)
-    local history = series.history
-    local highest = math.max(floor, table.unpack(history))
-    self.value_label.Text = string.format('%d <font size="12" color="%s">%s</font>', series.current, theme.to_hex("text_muted"), self.unit)
-    self.range_label.Text = string.format("min %d   avg %d   max %d", series.count > 0 and series.lowest or 0, c_telemetry.average(series), series.highest)
+function c_graph:add_plot(frame)
+    local plot = create("Frame", { BackgroundTransparency = 1, Position = pixels(0, 44), Size = UDim2.new(1, 0, 0, 28), ClipsDescendants = true, Parent = frame })
+    for line = 1, 3 do create("Frame", { BackgroundColor3 = "text_muted", BackgroundTransparency = 0.88, Position = UDim2.fromScale(0, line * 0.25), Size = UDim2.new(1, 0, 0, 1), Parent = plot }) end
 
-    for index, bar in self.bars do
-        local value = history[#history - 40 + index]
-        bar.Size = UDim2.new(0.025, -2, value and math.clamp(value / highest, 0.05, 1) or 0.05, 0)
-        bar.BackgroundTransparency = value and 0.2 or 0.85
+    local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.26), NumberSequenceKeypoint.new(1, 0.74) })
+    for index = 1, 32 do
+        local slice = create("Frame", { BackgroundColor3 = "success", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale((index - 1) / 31, 1), Size = UDim2.new(0.036, 0, 0, 3), ZIndex = 2, Parent = plot })
+        create("UICorner", { CornerRadius = UDim.new(0, 1), Parent = slice })
+        create("UIGradient", { Transparency = fade, Rotation = 90, Parent = slice })
+        self.slices[index] = slice
     end
+end
+
+function c_graph:show(series, smallest_span)
+    local history = series.history
+    local count = #history
+    if count == 0 then return end
+
+    local figures = { min = series.lowest, avg = c_telemetry.average(series), max = series.highest }
+    for name, label in self.figures do label.Text = name .. " " .. figures[name] end
+    self.value_label.Text = series.current .. " " .. self.unit
+
+    animate_color(self.dot, 0.18, "BackgroundColor3", self.rate(series.current))
+    self.dot.BackgroundTransparency = 0.55
+    animate(self.dot, 0.18, { BackgroundTransparency = 0 })
+
+    local lowest, highest = math.min(table.unpack(history)), math.max(table.unpack(history))
+    local base = lowest - math.max(highest - lowest, smallest_span, highest * 0.08) * 0.55
+    for index, slice in self.slices do
+        local position = (index - 1) / 31 * (count - 1) + 1
+        local previous = math.floor(position)
+        local value = history[previous] + (history[math.min(previous + 1, count)] - history[previous]) * (position - previous)
+        self:draw_slice(slice, index, value, (value - base) / (highest - base))
+    end
+end
+
+function c_graph:draw_slice(slice, index, value, ratio)
+    animate_color(slice, 0.18, "BackgroundColor3", self.rate(value))
+
+    local height = math.clamp(math.round(ratio * 26), 3, 26)
+    if self.heights[index] == height then return end
+    self.heights[index] = height
+
+    local size = UDim2.new(0.036, 0, 0, height)
+    if display.is_reduced then slice.Size = size else animate(slice, 0.18, { Size = size }) end
 end
 
 function c_tab:build_home_dashboard()
@@ -4204,116 +4367,118 @@ function c_tab:build_home_dashboard()
     self:build_welcome_card()
     self:build_performance_card()
     self:build_server_card()
+
+    local function show_game()
+        window.place_label.Text = game_record.name
+        self:update_dashboard()
+    end
+
     window.telemetry.sampled:connect(function() if self:is_shown() then self:update_dashboard() end end)
-    self:update_dashboard()
+    window.janitor:add(game_record.changed:connect(show_game))
+    show_game()
     return self
 end
 
 function c_tab:build_welcome_card()
     local window = self.window
-    local card = self:add_card(92)
-    local portrait = create("ImageLabel", { BackgroundColor3 = "field", BackgroundTransparency = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = pixels(60, 60), Parent = card })
-    round_fully(portrait)
-    outline(portrait, "accent", 0.35).Thickness = 1.5
-    load_portrait(portrait, "AvatarHeadShot")
+    local settings = window.settings
+    local card = self:add_card(134)
+    local bust = create("ImageLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, 0), Size = pixels(118, 126), ScaleType = Enum.ScaleType.Fit, Parent = card })
+    load_portrait(bust, "AvatarBust")
 
-    create("TextLabel", { Position = pixels(92, 18), Size = UDim2.new(1, -190, 0, 14), Text = "Welcome back", TextSize = 11, TextColor3 = "text_muted", Parent = card })
-    local name = create("TextLabel", { Position = pixels(92, 32), Size = UDim2.new(1, -190, 0, 24), FontFace = fonts.bold, TextSize = 19, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
-    local account = create("TextLabel", { Position = pixels(92, 57), Size = UDim2.new(1, -190, 0, 15), TextSize = 11, TextColor3 = "text_dim", TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+    local details = create("Frame", { BackgroundTransparency = 1, Position = pixels(18, 16), Size = UDim2.new(1, -150, 1, -16), Parent = card })
+    create("TextLabel", { Size = UDim2.new(1, 0, 0, 14), Text = "WELCOME BACK,", FontFace = fonts.bold, TextSize = 10, TextColor3 = "text_muted", Parent = details })
+    local name = create("TextLabel", { Position = pixels(0, 16), Size = UDim2.new(1, 0, 0, 26), FontFace = fonts.bold, TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd, Parent = details })
+    local account = create("TextLabel", { Position = pixels(0, 42), Size = UDim2.new(1, 0, 0, 16), TextSize = 11, TextColor3 = "text_dim", TextTruncate = Enum.TextTruncate.AtEnd, Parent = details })
 
-    local actions = create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = pixels(72, 32), Parent = card })
-    add_list(actions, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Right)
-    local name_button, name_icon = create_icon_button(actions, "eye", 32, function() window:set_privacy(not window.settings:get("hide_name"), window.settings:get("hide_avatar")) end)
-    local avatar_button, avatar_icon = create_icon_button(actions, "user", 32, function() window:set_privacy(window.settings:get("hide_name"), not window.settings:get("hide_avatar")) end)
-    window.tooltip:attach(name_button, "Hide the nickname")
-    window.tooltip:attach(avatar_button, "Hide the avatar")
+    local pills = create("Frame", { BackgroundTransparency = 1, Position = pixels(0, 70), Size = UDim2.new(1, 0, 0, 28), Parent = details })
+    add_list(pills, Enum.FillDirection.Horizontal, 6)
+    local name_pill = create_pill(pills, function() window:set_privacy(not settings:get("hide_name"), settings:get("hide_avatar")) end)
+    local avatar_pill = create_pill(pills, function() window:set_privacy(settings:get("hide_name"), not settings:get("hide_avatar")) end)
 
     local function show_privacy(is_name_hidden, is_avatar_hidden)
         name.Text = window:player_name()
-        account.Text = is_name_hidden and "@hidden" or string.format("@%s  ·  ID %d", local_player.Name, local_player.UserId)
-        portrait.ImageTransparency = is_avatar_hidden and 1 or 0
-        set_icon(name_icon, is_name_hidden and "eye-off" or "eye")
-        avatar_icon.ImageTransparency = is_avatar_hidden and 0.5 or 0
+        account.Text = is_name_hidden and "@hidden  •  ID: Hidden" or string.format("@%s  •  ID: %d", local_player.Name, local_player.UserId)
+        bust.ImageTransparency = is_avatar_hidden and 1 or 0
+        name_pill.Text = is_name_hidden and "Show Name" or "Hide Name"
+        avatar_pill.Text = is_avatar_hidden and "Show Avatar" or "Hide Avatar"
     end
 
     window.privacy_changed:connect(show_privacy)
-    show_privacy(window.settings:get("hide_name"), window.settings:get("hide_avatar"))
+    show_privacy(settings:get("hide_name"), settings:get("hide_avatar"))
+    watch_width(card, function(width)
+        local is_roomy = width >= 356
+        bust.Visible = is_roomy
+        details.Size = UDim2.new(1, is_roomy and -150 or -36, 1, -16)
+    end)
 end
 
 function c_tab:build_performance_card()
-    local card = self:add_card(142)
-    self.frame_graph = c_graph.new(card, "Frame rate", "fps", "accent", { Position = pixels(16, 14), Size = UDim2.new(0.5, -28, 1, -28) })
-    self.latency_graph = c_graph.new(card, "Ping", "ms", "success", { Position = UDim2.new(0.5, 12, 0, 14), Size = UDim2.new(0.5, -28, 1, -28) })
-    create("Frame", { BackgroundColor3 = "border", BackgroundTransparency = 0.55, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 16), Size = UDim2.new(0, 1, 1, -32), Parent = card })
+    local card = self:add_card(174)
+    add_padding(card, 14, 12)
+    self.frame_graph = c_graph.new(card, "FPS", "fps", c_telemetry.rate_frames, pixels(0, 0))
+    self.latency_graph = c_graph.new(card, "Ping", "ms", c_telemetry.rate_latency, UDim2.fromScale(0.51, 0))
+
+    self.facts = {}
+    self:add_fact(card, "Players", UDim2.new(0, 0, 0, 82), 0.28)
+    self:add_fact(card, "Session", UDim2.new(0.28, 2, 0, 82), 0.24)
+    self:add_fact(card, "Platform", UDim2.new(0.52, 4, 0, 82), 0.46)
+    self:add_fact(card, "Game", UDim2.new(0, 0, 0, 118), 1)
+    self.facts.Platform.Text = display.is_touch and "Mobile" or "Desktop"
+end
+
+function c_tab:add_fact(card, title, position, width)
+    self.facts[title] = create("TextLabel", { Position = position, Size = UDim2.new(width, -6, 0, 18), Text = "...", FontFace = fonts.bold, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+    create("TextLabel", { Position = position + pixels(0, 18), Size = UDim2.new(width, -6, 0, 14), Text = title, TextSize = 10, TextColor3 = "text_muted", Parent = card })
 end
 
 function c_tab:build_server_card()
-    local card = self:add_card(164)
-    local icon = create("ImageLabel", { BackgroundColor3 = "field", BackgroundTransparency = 0, Image = game_record.icon, Position = pixels(16, 14), Size = pixels(40, 40), Parent = card })
+    local card = self:add_card(134)
+    add_padding(card, 14, 12)
+    local icon = create("ImageLabel", { BackgroundColor3 = "field", BackgroundTransparency = 0, Image = game_record.icon, ScaleType = Enum.ScaleType.Crop, Size = pixels(42, 42), Parent = card })
     round(icon, 8)
-    local name = create("TextLabel", { Position = pixels(68, 16), Size = UDim2.new(1, -84, 0, 18), FontFace = fonts.bold, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
-    local creator = create("TextLabel", { Position = pixels(68, 35), Size = UDim2.new(1, -84, 0, 15), TextSize = 11, TextColor3 = "text_muted", TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+    outline(icon, "border_light", 0.45)
+    self.game_label = create("TextLabel", { Position = pixels(52, 3), Size = UDim2.new(1, -56, 0, 18), FontFace = fonts.bold, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+    self.creator_label = create("TextLabel", { Position = pixels(52, 22), Size = UDim2.new(1, -56, 0, 16), TextSize = 11, TextColor3 = "text_dim", TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
 
-    local function show_game()
-        name.Text = game_record.name
-        creator.Text = "by " .. game_record.creator
-        self.window.place_label.Text = game_record.name
-    end
-    self.window.janitor:add(game_record.changed:connect(show_game))
-    show_game()
-
-    self.facts = {}
-    local row = create("Frame", { BackgroundTransparency = 1, Position = pixels(0, 66), Size = UDim2.new(1, 0, 0, 42), Parent = card })
-    for index, title in { "Players", "Session", "Platform" } do
-        local position, size = split_row(index, 3, 8)
-        local cell = create("Frame", { BackgroundColor3 = "field", BackgroundTransparency = 0.55, Position = position, Size = size, Parent = row })
-        round(cell, 8)
-        self.facts[title] = create("TextLabel", { Position = pixels(10, 5), Size = UDim2.new(1, -20, 0, 17), FontFace = fonts.bold, TextSize = 13, Parent = cell })
-        create("TextLabel", { Position = pixels(10, 22), Size = UDim2.new(1, -20, 0, 13), Text = title, TextSize = 10, TextColor3 = "text_muted", Parent = cell })
-    end
-
-    self:add_server_actions(card)
-end
-
-function c_tab:add_server_actions(card)
     local actions = {
         { "Rejoin", "rotate-ccw", function() self:rejoin() end },
-        { "User ID", "user", function() self:share("User ID", tostring(local_player.UserId)) end },
-        { "Job ID", "server", function() self:share("Job ID", game.JobId) end },
-        { "HWID", "fingerprint", function() self:share("HWID", find_hardware_identifier()) end },
+        { "Copy ID", "copy", function() self:share("User ID Copied", "Your User ID", tostring(local_player.UserId)) end },
+        { "Copy HWID", "fingerprint", function() self:share("Client HWID Copied", "Client HWID", find_hardware_identifier()) end },
+        { "Job ID", "server", function() self:share("Job ID Copied", "Server Job ID", game.JobId ~= "" and game.JobId or "Studio-Session") end },
     }
-
-    local row = create("Frame", { BackgroundTransparency = 1, Position = pixels(0, 118), Size = UDim2.new(1, 0, 0, 32), Parent = card })
     for index, action in actions do
-        local button = create_push_button(row, { title = action[1], icon = action[2], on_activated = action[3] })
-        button.Position, button.Size = split_row(index, 4, 8)
+        local tile = create_tile(card, action[1], action[2], action[3])
+        tile.Position = UDim2.new((index - 1) * 0.25, (index - 1) * 2, 0, 54)
+        tile.Size = UDim2.new(0.25, -6, 0, 56)
     end
 end
 
-function c_tab:share(title, text)
-    if not text or text == "" then return self.window:notify({ title = title, content = "Not available in this session.", type = "warning" }) end
+function c_tab:share(copied_title, title, text)
+    if not text then return self.window:notify({ title = title, content = "Unavailable", type = "warning", duration = 3.5 }) end
     local is_copied = copy_text(text)
-    self.window:notify({ title = is_copied and title .. " copied" or title, content = text, type = is_copied and "success" or "info", icon = "copy" })
+    self.window:notify({ title = is_copied and copied_title or title, content = text, type = is_copied and "success" or "info", icon = "copy", duration = 3.5 })
 end
 
 function c_tab:rejoin()
     local window = self.window
-    window:dialog({ title = "Rejoin the server?", content = "The game will reconnect you to the same server.", buttons = { { title = "Cancel" }, { title = "Rejoin", style = "primary", callback = function()
-        window:notify({ title = "Rejoin", content = "Connecting to the server...", icon = "rotate-ccw" })
-        local is_started, message = pcall(function()
-            if game.JobId ~= "" then teleport_service:TeleportToPlaceInstance(game.PlaceId, game.JobId, local_player) else teleport_service:Teleport(game.PlaceId, local_player) end
-        end)
-        if not is_started then window:notify({ title = "Rejoin failed", content = message, type = "error" }) end
-    end } } })
+    window:notify({ title = "Rejoin Server", content = "Attempting to rejoin current server...", icon = "rotate-ccw", duration = 3 })
+    local is_started, message = pcall(function()
+        if game.JobId ~= "" then teleport_service:TeleportToPlaceInstance(game.PlaceId, game.JobId, local_player) else teleport_service:Teleport(game.PlaceId, local_player) end
+    end)
+    if not is_started then window:notify({ title = "Rejoin Notice", content = message, type = "error", duration = 3.5 }) end
 end
 
 function c_tab:update_dashboard()
     local telemetry = self.window.telemetry
-    self.frame_graph:show(telemetry.frame_rate, 60)
-    self.latency_graph:show(telemetry.latency, 80)
-    self.facts.Players.Text = string.format("%d / %d", #player_service:GetPlayers(), player_service.MaxPlayers)
+    local players = string.format("%d/%d", #player_service:GetPlayers(), player_service.MaxPlayers)
+    self.frame_graph:show(telemetry.frame_rate, 10)
+    self.latency_graph:show(telemetry.latency, 6)
+    self.facts.Players.Text = players
     self.facts.Session.Text = telemetry:session()
-    self.facts.Platform.Text = display.is_touch and "Mobile" or "Desktop"
+    self.facts.Game.Text = game_record.name
+    self.game_label.Text = game_record.name
+    self.creator_label.Text = string.format("by %s  •  %s players", game_record.creator, players)
 end
 
 local weao = { endpoint = "https://weao.xyz/api/status/exploits", cache_age = 600, entries = nil, fetched_at = 0, is_fetching = false, changed = c_signal.new() }
@@ -4338,7 +4503,7 @@ function weao.fetch(is_forced)
             weao.fetched_at = os.clock()
             storage:write("Cache/weao-status.json", body)
         else
-            weao.error_text = "WEAO is unreachable, showing the last saved data"
+            weao.error_text = "WEAO is unreachable"
             if not weao.entries then weao.use(decode_json(storage:read("Cache/weao-status.json"))) end
         end
 
@@ -4363,214 +4528,216 @@ end
 function weao.describe(entry)
     if entry.updateStatus == false then return "Outdated", "warning" end
     if entry.detected == true then return "Detected", "danger" end
-    return "Working", "success"
+    return "Undetected", "success"
+end
+
+function weao.summarize(name)
+    if not name then return "Executor not detected  ·  run this script inside an executor", "text_muted" end
+
+    local entry = weao.find_entry(name)
+    if not entry then
+        if not weao.entries then return weao.error_text or "Waiting for WEAO data...", weao.error_text and "warning" or "text_muted" end
+        return "Not tracked by WEAO  ·  local function check below still applies", "text_muted"
+    end
+
+    local status, role = weao.describe(entry)
+    local version = tostring(entry.version or "?"):gsub("^[vV]", "")
+    local coverage, strict_coverage = tostring(entry.uncPercentage or "?"), tostring(entry.suncPercentage or "?")
+    return string.format("%s  ·  v%s  ·  UNC %s%%  ·  sUNC %s%%  ·  %s", status, version, coverage, strict_coverage, entry.free == true and "Free" or "Paid"), role
 end
 
 local function identify_executor()
     if not environment.identify_executor then return nil end
-    local is_read, name, version = pcall(environment.identify_executor)
-    if not is_read or type(name) ~= "string" then return nil end
-    return name, type(version) == "string" and version or nil
+    local is_read, name = pcall(environment.identify_executor)
+    return is_read and type(name) == "string" and name ~= "" and name or nil
 end
 
-local function add_status_row(stack, title, details)
+local function add_text(stack, properties)
+    local host = create("Frame", { BackgroundTransparency = 1 })
+    local slot = stack:add(host, properties.TextSize + 2)
+    properties.Size = UDim2.new(1, 0, 0, 0)
+    properties.AutomaticSize = Enum.AutomaticSize.Y
+    properties.TextWrapped = true
+    properties.Parent = host
+
+    local label = create("TextLabel", properties)
+    watch_height(label, function(height) stack:set_height(slot, height, false) end)
+    return label
+end
+
+local function add_nested_stack(stack, spacing)
+    local host = create("Frame", { BackgroundTransparency = 1 })
+    local slot = stack:add(host, 0)
+    return c_stack.new(host, spacing, function(height, is_animated) stack:set_height(slot, height, is_animated) end)
+end
+
+local function add_check_row(stack, check)
+    local is_called, is_working, label = pcall(check.detector)
+    local is_supported = is_called and is_working == true
     local row = create("Frame", { BackgroundTransparency = 1 })
-    create("TextLabel", { Position = pixels(8, 0), Size = UDim2.new(1, -134, 1, 0), Text = title, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
-    create("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -66, 0, 0), Size = UDim2.new(0, 56, 1, 0), Text = details, TextSize = 10, TextColor3 = "text_muted", TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
-    local status = create("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 54, 1, 0), FontFace = fonts.medium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
-    stack:add(row, 22)
-    return status
+    create("TextLabel", { Size = UDim2.new(1, -142, 1, 0), Text = check.title, TextSize = 11, TextColor3 = "text_dim", TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+    create("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -70, 0, 0), Size = UDim2.new(0, 64, 1, 0), Text = check.usage, TextSize = 9, TextColor3 = "text_muted", TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+    create("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 62, 1, 0), Text = tostring(label or is_supported and "Working" or "Missing"), FontFace = fonts.medium, TextSize = 10, TextColor3 = is_supported and "success" or "danger", TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+    stack:add(row, 15)
+    return is_supported
 end
 
-local function clear_stack(stack)
-    for index = #stack.slots, 1, -1 do discard(stack.slots[index].frame) end
-    table.clear(stack.slots)
-    stack:arrange(false)
+function c_tab:add_text_card(title)
+    local card, slot, column = self:add_card(40)
+    local host = create("Frame", { BackgroundTransparency = 1, Position = pixels(14, 12), Size = UDim2.new(1, -28, 1, -24), Parent = card })
+    local stack = c_stack.new(host, 7, function(height) column:set_height(slot, height + 24, false) end)
+    stack:add(create("TextLabel", { Text = title, FontFace = fonts.bold, TextSize = 13 }), 16)
+    return stack
 end
 
 function c_tab:build_executor_panel()
     if self.is_executor_panel then return self end
     self.is_executor_panel = true
 
-    local runner = self:create_section({ title = "Your executor", icon = "terminal" }, "Left")
-    local name, version = identify_executor()
-    local summary = runner:create_paragraph({ title = name and name .. (version and "  " .. version or "") or "Unknown executor", content = "Loading the WEAO status..." })
-    runner:create_button({ title = "Refresh the status", icon = "refresh-cw", callback = function() weao.fetch(true) end })
+    local library, janitor = self.window.library, self.window.janitor
+    local name = identify_executor()
+    local runner = self:add_text_card("Your Executor")
+    add_text(runner, { Text = name or "Unknown executor", FontFace = fonts.bold, TextSize = 15 })
+    local status_label = add_text(runner, { TextSize = 10 })
 
-    self.checks = self:create_section({ title = "Function check", icon = "list-checks" }, "Left")
-    self.executors = self:create_section({ title = "All executors", icon = "activity" }, "Right")
+    local checks = self:add_text_card("Function Check")
+    self.check_summary = add_text(checks, { TextSize = 10 })
+    self.check_rows = add_nested_stack(checks, 4)
     self:show_function_checks()
-    self.window.janitor:add(self.window.library.checks_changed:connect(function() self:show_function_checks() end))
+    janitor:add(library.checks_changed:connect(function() self:show_function_checks() end))
 
     local function show_status()
-        summary:set_content(self:describe_executor(name))
-        self:show_executors()
+        local summary, role = weao.summarize(name)
+        status_label.Text = summary
+        theme.bind(status_label, "TextColor3", role)
     end
 
-    local disconnect = weao.changed:connect(show_status)
-    self.window.janitor:add(disconnect)
     show_status()
-    weao.fetch(false)
-    self.window.janitor:add(task.spawn(function() while task.wait(60) do weao.fetch(false) end end))
+    janitor:add(weao.changed:connect(show_status))
+    janitor:add(task.spawn(function()
+        while true do
+            weao.fetch(false)
+            task.wait(60)
+        end
+    end))
     return self
 end
 
-function c_tab:describe_executor(name)
-    local entry = weao.find_entry(name)
-    if entry then
-        local status = weao.describe(entry)
-        local lines = { status .. (entry.free and "  ·  Free" or "  ·  Paid") }
-        table.insert(lines, string.format("UNC %s%%  ·  sUNC %s%%", tostring(entry.uncPercentage or "?"), tostring(entry.suncPercentage or "?")))
-        table.insert(lines, "Updated " .. tostring(entry.updatedDate or "at an unknown date"))
-        return table.concat(lines, "\n")
-    end
-
-    if weao.is_fetching then return "Loading the WEAO status..." end
-    if weao.error_text and not weao.entries then return "WEAO is unreachable. The function check below still works." end
-    return name and "WEAO does not track this executor. The function check below still works." or "The executor was not detected."
-end
-
 function c_tab:show_function_checks()
-    local checks = self.window.library.function_checks
+    local rows, checks = self.check_rows, self.window.library.function_checks
+    for _, slot in rows.slots do discard(slot.frame) end
+    table.clear(rows.slots)
+
     local supported = 0
-    clear_stack(self.checks.stack)
-
     for _, check in checks do
-        local is_called, is_working, label = pcall(check.detector)
-        local is_supported = is_called and is_working == true
-        local status = add_status_row(self.checks.stack, check.title, check.usage)
-        status.Text = is_supported and (label or "Working") or "Missing"
-        theme.bind(status, "TextColor3", is_supported and "success" or "danger")
-        if is_supported then supported += 1 end
+        if add_check_row(rows, check) then supported += 1 end
     end
-    self.checks:set_title(string.format("Function check  ·  %d of %d", supported, #checks))
-end
 
-function c_tab:show_executors()
-    clear_stack(self.executors.stack)
-
-    for _, entry in weao.entries or {} do
-        local label, role = weao.describe(entry)
-        local status = add_status_row(self.executors.stack, tostring(entry.title or "?"), tostring(entry.platform or ""))
-        status.Text = label
-        theme.bind(status, "TextColor3", role)
-    end
-    if not weao.entries then add_status_row(self.executors.stack, weao.is_fetching and "Loading..." or "WEAO is unreachable", "") end
+    self.check_summary.Text = string.format('%d of %d supported  ·  push checks via window:AddFunctionCheck({ Name = "fn", Usage = "feature" })', supported, #checks)
+    theme.bind(self.check_summary, "TextColor3", supported == #checks and "success" or "warning")
 end
 
 function c_tab:create_config_manager(options)
     local normalized = read_options(options)
     local window = self.window
     local config = window.config
-    local section = self:create_section({ title = normalized.title ~= "" and normalized.title or "Configs", icon = "save", save = false }, normalized.side or "Left")
-
-    local name_input = section:create_input({ title = "Name", placeholder = "New config", max_length = 48, default = config:autoload_name() })
-    local list = section:create_dropdown({ title = "Saved", items = config:names(), placeholder = "Choose...", default = config:autoload_name() })
+    local section = self:create_section({ title = normalized.title ~= "" and normalized.title or "Configs", element_style = "row", save = false }, normalized.side or "Left")
+    local name_input = section:create_input({ title = "Config Name", placeholder = "Enter config name...", default = "default", max_length = 48 })
+    local list = section:create_dropdown({ title = "Saved Config", items = window:get_config_names() })
     list:on_changed(function(name) name_input:set(name, true) end)
+    config.changed:connect(function() list:refresh(window:get_config_names()) end)
 
     local function show_result(is_successful, title, content)
-        window:notify({ title = title, content = content, type = is_successful and "success" or "error" })
+        window:notify({ title = title, content = content, type = is_successful and "success" or "error", duration = 3 })
     end
 
-    local function show_written(is_written, title, content)
+    local function show_stored(name, is_written, title, content)
+        name_input:set(name, true)
+        list:refresh(window:get_config_names(), name)
         if is_written then return show_result(true, title, content) end
         show_result(false, "Kept for this session only", "The file could not be written, the change is lost after the game is closed.")
     end
 
-    local function with_selected(action)
-        return function()
-            local name = list:get()
-            if not name then return show_result(false, "No config selected", "Choose a config in the list first.") end
-            action(name)
-        end
-    end
-
-    section:create_button({ title = "Save", icon = "save", style = "primary", callback = function()
-        local wanted = name_input:get() ~= "" and name_input:get() or list:get() or "default"
-        local name, is_written = config:save(wanted)
-        list:refresh(config:names(), name)
-        show_written(is_written, "Config saved", name)
+    section:create_button({ title = "Save Config", icon = "save", callback = function()
+        local typed_name = name_input:get()
+        local name, is_written = config:save(typed_name ~= "" and typed_name or list:get())
+        show_stored(name, is_written, "Config Saved", "Saved profile: " .. name)
     end })
-    section:create_button({ title = "Load", icon = "download", callback = with_selected(function(name)
-        local is_loaded, applied = config:load(name)
-        show_result(is_loaded, is_loaded and "Config loaded" or "Config not found", is_loaded and string.format("%s: %d values applied.", name, applied) or name)
-    end) })
-    section:create_button({ title = "Delete", icon = "trash-2", style = "danger", callback = with_selected(function(name)
-        window:dialog({ title = "Delete the config?", content = name .. " will be removed permanently.", buttons = { { title = "Cancel" }, { title = "Delete", style = "danger", callback = function()
-            config:remove(name)
-            show_result(true, "Config deleted", name)
-        end } } })
-    end) })
-
-    local autoload = section:create_toggle({ title = "Load at startup", no_bind_manager = true })
-    local function show_autoload()
-        local name = config:autoload_name()
-        autoload:set(name ~= nil, true)
-        autoload:set_description(name and name .. " is applied on every launch" or "Applies the selected config on every launch")
-    end
-
-    autoload:on_changed(function(is_enabled)
+    section:create_button({ title = "Load Config", icon = "download", callback = function()
         local name = list:get()
-        if is_enabled and not name then show_result(false, "No config selected", "Choose a config in the list first.") end
+        local is_loaded = config:load(name)
+        show_result(is_loaded, is_loaded and "Config Loaded" or "Config Missing", (is_loaded and "Applied profile: " or "No saved data for: ") .. name)
+    end })
+    section:create_button({ title = "Delete Config", icon = "trash-2", callback = function()
+        local name = list:get()
+        if not table.find(config:names(), name) then return show_result(false, "Config Missing", "No saved data for: " .. name) end
 
-        local is_written = config:set_autoload(is_enabled and name or nil)
-        if is_enabled and name then show_written(is_written, "Config is loaded at startup", name) end
-    end)
+        window:dialog({ title = "Delete Config", content = "The profile " .. name .. " will be removed permanently.", buttons = { { title = "Cancel" }, { title = "Delete", style = "danger", callback = function()
+            config:remove(name)
+            show_result(true, "Config Deleted", "Removed profile: " .. name)
+        end } } })
+    end })
 
-    self:add_share_controls(section, list, name_input, show_result, show_written)
-    config.changed:connect(function()
-        list:refresh(config:names())
-        show_autoload()
-    end)
-    show_autoload()
+    self:add_share_controls(section, list, name_input, show_result, show_stored)
     return section
 end
 
-function c_tab:add_share_controls(section, list, name_input, show_result, show_written)
+function c_tab:add_share_controls(section, list, name_input, show_result, show_stored)
     local config = self.window.config
-    section:create_divider("Share")
-    local code_input = section:create_input({ title = "Code", placeholder = "PMCFG1:...", wide = true })
+    local code_input = section:create_input({ title = "Share Code", placeholder = "Paste PMCFG1:... or JSON..." })
 
-    section:create_button({ title = "Copy the current settings", icon = "copy", callback = function()
-        local code, message = config:export(nil)
-        if not code then return show_result(false, "Export failed", message) end
+    local function share(name, texts)
+        local code, message = config:export(name)
+        if not code then return show_result(false, texts.failed, message) end
 
         code_input:set(code, true)
         local is_copied = copy_text(code)
-        show_result(true, is_copied and "Code copied" or "Code created", is_copied and "Send it to a friend to share your settings." or "The clipboard is unavailable, copy the code from the field.")
-    end })
-    section:create_button({ title = "Import the code", icon = "upload", callback = function()
-        local code = code_input:get() ~= "" and code_input:get() or paste_text()
-        local typed_name = name_input:get()
-        local is_imported, result, name, is_written = config:import(code, typed_name ~= list:get() and typed_name or nil)
-        if not is_imported then return show_result(false, "Import failed", result) end
+        show_result(true, is_copied and texts.copied or texts.exported, is_copied and texts.hint or "Clipboard unavailable, copy the code from the Share Code field.")
+    end
 
-        list:refresh(config:names(), name)
-        show_written(is_written, "Config imported", string.format("%s: %d values applied.", name, result))
+    section:create_button({ title = "Share Selected Config", icon = "copy", callback = function()
+        local name = list:get()
+        share(name, { copied = "Config Shared & Copied", exported = "Config Exported", failed = "Share Failed", hint = string.format("Copied code for '%s'. Send it to a friend!", name) })
+    end })
+    section:create_button({ title = "Export Current State", icon = "copy", callback = function()
+        share(nil, { copied = "State Exported & Copied", exported = "State Exported", failed = "Export Failed", hint = "Live settings copied! Anyone can import this code." })
+    end })
+    section:create_button({ title = "Import Code", icon = "download", callback = function()
+        local typed_code, typed_name = code_input:get(), name_input:get()
+        local is_named = typed_name ~= list:get() and typed_name ~= "default"
+        local is_imported, result, name, is_written = config:import(typed_code ~= "" and typed_code or paste_text(), is_named and typed_name or nil)
+        if not is_imported then return show_result(false, "Import Failed", result) end
+        show_stored(name, is_written, "Config Imported", string.format("Applied %d setting(s) as '%s'.", result, name))
     end })
 end
 
 function c_tab:create_keybind_manager(options)
     local normalized = read_options(options)
     local window = self.window
-    local section = self:create_section({ title = normalized.title ~= "" and normalized.title or "Keybinds", icon = "keyboard", save = false }, normalized.side or "Left")
-    window.settings:link("keybind_list", section:create_toggle({ title = "Show the overlay", no_bind_manager = true }))
-    section.set_overlay_toggle = function(_, is_shown) window.settings:set("keybind_list", is_shown == true) end
-    section:create_button({ title = "Clear all keybinds", icon = "trash-2", style = "danger", confirm = "Every function keybind will be removed.", callback = function()
-        for _, bind in window.binds.binds do
-            if bind.is_managed then window.binds:update(bind, nil, bind.mode) end
+    local settings, binds = window.settings, window.binds
+    local side = normalized.side or "Left"
+    local controls = self:create_section({ title = tostring(normalized.controls_name or "Keybind Overlay"), element_style = "row" }, side)
+    settings:link("keybind_list", controls:create_toggle({ title = "Show Keybinds Overlay", default = settings:get("keybind_list"), no_bind_manager = true }))
+    controls:create_button({ title = "Clear All Keybinds", icon = "trash-2", confirm = "Every function keybind will be removed.", callback = function()
+        for _, bind in binds.binds do
+            if bind.is_managed then binds:update(bind, nil, bind.mode) end
         end
+        window:notify({ title = "Keybinds Cleared", content = "All function keybinds were reset to None.", type = "success", duration = 2.5 })
     end })
-    section:create_divider()
 
-    local host = create("Frame", { BackgroundTransparency = 1 })
-    local slot = section.stack:add(host, 0)
-    local stack = c_stack.new(host, 2, function(height) section.stack:set_height(slot, height, false) end)
+    local section = self:create_section({ title = normalized.title ~= "" and normalized.title or "Function Keybinds", element_style = "row", save = false }, side)
+    section.set_overlay_toggle = function(_, is_shown) settings:set("keybind_list", is_shown == true) end
+    self:list_binds(add_nested_stack(section.stack, 6))
+    return section
+end
+
+function c_tab:list_binds(stack)
+    local binds = self.window.binds
     local rows = {}
 
     local function show_binds()
         for bind, row in rows do
-            if not table.find(window.binds.binds, bind) then
+            if not table.find(binds.binds, bind) then
                 stack:remove(row.slot)
                 row.chip.disconnect()
                 discard(row.frame)
@@ -4578,25 +4745,27 @@ function c_tab:create_keybind_manager(options)
             end
         end
 
-        for _, bind in window.binds.binds do
+        for _, bind in binds.binds do
             if bind.is_managed and not rows[bind] then rows[bind] = self:create_bind_row(stack, bind) end
         end
     end
 
-    window.binds.changed:connect(show_binds)
+    binds.changed:connect(show_binds)
     show_binds()
-    return section
 end
 
 function c_tab:create_bind_row(stack, bind)
     local binds = self.window.binds
     local frame = create("Frame", { BackgroundTransparency = 1 })
-    create("TextLabel", { Position = pixels(8, 4), Size = UDim2.new(1, -150, 0, 15), Text = bind.title, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
-    create("TextLabel", { Position = pixels(8, 19), Size = UDim2.new(1, -150, 0, 13), Text = bind.path, TextSize = 10, TextColor3 = "text_muted", TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
+    local surface = create("Frame", { BackgroundColor3 = "field", BackgroundTransparency = 0.42, Position = pixels(8, 0), Size = UDim2.new(1, -16, 1, 0), Parent = frame })
+    round(surface, 7)
+    outline(surface, "border", 0.5)
+    create("TextLabel", { Position = pixels(10, 3), Size = UDim2.new(1, -162, 0, 16), Text = bind.title, FontFace = fonts.medium, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Parent = surface })
+    create("TextLabel", { Position = pixels(10, 19), Size = UDim2.new(1, -162, 0, 12), Text = bind.path, TextSize = 10, TextColor3 = "text_muted", TextTruncate = Enum.TextTruncate.AtEnd, Parent = surface })
 
-    local mode_button = create_field(frame, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -72, 0.5, 0), Size = pixels(56, 24), TextSize = 11, TextColor3 = "text_dim" })
+    local mode_button = create_field(surface, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -94, 0.5, 0), Size = pixels(52, 24), TextSize = 10, TextColor3 = "text_dim" })
     mode_button.Activated:Connect(function() binds:update(bind, bind.key, bind.mode == "Hold" and "Toggle" or "Hold") end)
-    local chip = c_key_chip.new(self.window, bind, frame, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = pixels(58, 24) })
+    local chip = c_key_chip.new(self.window, bind, surface, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = pixels(82, 24) })
 
     local function show_mode() mode_button.Text = bind.mode end
     bind.changed:connect(show_mode)
@@ -4607,40 +4776,44 @@ end
 function c_window:build_settings_panel(section)
     if self.settings_tab then return self.settings_tab end
 
-    local settings = self.settings
     local tab = self:create_tab({ title = "Settings", icon = "settings", section = section, layout_order = 9000, save = false })
     self.settings_tab = tab
     tab:create_config_manager({ title = "Configs", side = "Left" })
-    tab:create_keybind_manager({ title = "Keybinds", side = "Left" })
-
-    local appearance = tab:create_section({ title = "Appearance", icon = "palette" }, "Right")
-    settings:link("theme", appearance:create_dropdown({ title = "Theme", items = theme_order, accent = function(name) return theme_presets[name].accent end }))
-    settings:link("accent", appearance:create_color_picker({ title = "Accent" }))
-    settings:link("transparency", appearance:create_slider({ title = "Transparency", max = 78, suffix = "%" }))
-    settings:link("corner_radius", appearance:create_slider({ title = "Corner radius", min = 4, max = 22, suffix = " px" }))
-    settings:link("is_reduced", appearance:create_toggle({ title = "Performance mode", description = "No shadows and animations, for weak devices", no_bind_manager = true }))
-
-    local layout = tab:create_section({ title = "Window", icon = "app-window" }, "Right")
-    settings:link("scale", layout:create_slider({ title = "Interface scale", min = 0.7, max = 1.35, step = 0.05, suffix = "x", deferred = true }))
-    self:add_size_presets(layout)
-    settings:link("toggle_key", layout:create_keybind({ title = "Menu key", no_bind_manager = true }))
-    settings:link("launcher", layout:create_toggle({ title = "Floating button", description = "Opens the menu while it is hidden", no_bind_manager = true, visible = not display.is_touch }))
-
-    local overlays = tab:create_section({ title = "Overlays", icon = "layers" }, "Right")
-    settings:link("statistics", overlays:create_toggle({ title = "FPS and ping in the header", no_bind_manager = true }))
-    settings:link("watermark", overlays:create_toggle({ title = "Watermark", no_bind_manager = true }))
-    settings:link("watermark_name", overlays:create_toggle({ title = "Nickname in the watermark", no_bind_manager = true }))
-
-    local session = tab:create_section({ title = "Session", icon = "power" }, "Right")
-    session:create_button({ title = "Reset the interface", icon = "rotate-ccw", confirm = "The theme, size and positions will return to the defaults.", callback = function() self:reset_profile() end })
-    session:create_button({ title = "Unload the menu", icon = "power", style = "danger", confirm = "The menu will be closed and removed from the game.", callback = function() self:destroy() end })
+    self:add_style_controls(tab:create_section({ title = "Theme & Style", element_style = "row" }, "Right"))
+    self:add_layout_controls(tab:create_section({ title = "Layout & Controls", element_style = "row" }, "Right"))
     return tab
+end
+
+function c_window:add_style_controls(section)
+    local settings = self.settings
+    local colorway = section:create_dropdown({ title = "Colorway", items = theme_order, accent = function(name) return theme_presets[name].accent end })
+    settings:link("theme", colorway)
+    colorway:on_changed(function(name) self:notify({ title = "Theme Applied", content = "Active theme: " .. name, type = "success", duration = 2 }) end)
+
+    settings:link("accent", section:create_color_picker({ title = "Accent Color" }))
+    settings:link("transparency", section:create_slider({ title = "Window Transparency", min = 5, max = 75, suffix = "%" }))
+    settings:link("corner_radius", section:create_slider({ title = "Corner Radius", min = 4, max = 20, suffix = " px" }))
+end
+
+function c_window:add_layout_controls(section)
+    local settings = self.settings
+    settings:link("scale", section:create_slider({ title = "UI Scale", min = 0.75, max = 1.25, decimals = 2, suffix = "x", deferred = true }))
+    self:add_size_presets(section)
+    settings:link("is_reduced", section:create_toggle({ title = "Performance Mode", description = "Lower effects for weak PCs and mobile", no_bind_manager = true }))
+    settings:link("statistics", section:create_toggle({ title = "FPS & Ping in Header", no_bind_manager = true }))
+    settings:link("watermark", section:create_toggle({ title = "Floating Watermark", no_bind_manager = true }))
+    settings:link("watermark_name", section:create_toggle({ title = "Nickname in Watermark", no_bind_manager = true }))
+
+    local toggle_key = section:create_keybind({ title = "Menu Toggle Key", no_bind_manager = true })
+    settings:link("toggle_key", toggle_key)
+    toggle_key:on_changed(function(key) self:notify({ title = "Keybind Updated", content = "Menu key set to " .. describe_key(key), type = "success", duration = 2.5 }) end)
+    section:create_button({ title = "Unload / Destroy GUI", icon = "power", confirm = "The menu will be closed and removed from the game.", callback = function() self:destroy() end })
 end
 
 function c_window:add_size_presets(section)
     local settings = self.settings
-    local sizes = { Compact = Vector2.new(560, 400), Default = Vector2.new(780, 520), Large = Vector2.new(920, 600) }
-    local presets = section:create_dropdown({ title = "Size", items = { "Compact", "Default", "Large" }, placeholder = "Custom" })
+    local sizes = { ["Compact (560x400)"] = Vector2.new(560, 400), ["Default (780x520)"] = Vector2.new(780, 520), ["Large (920x600)"] = Vector2.new(920, 600) }
+    local presets = section:create_dropdown({ title = "Size Preset", items = { "Compact (560x400)", "Default (780x520)", "Large (920x600)" }, placeholder = "Custom" })
 
     local function show_preset()
         local current = Vector2.new(settings:get("width"), settings:get("height"))
@@ -4678,10 +4851,7 @@ local function create_detector(name)
     end
 end
 
-function library.add_function_check(first, second)
-    local definition = first == library and second or first
-    if definition == nil or definition == library then return nil end
-
+local function store_function_check(definition)
     local options = read_options(definition)
     if options.title == "" then options.title = "Check" end
 
@@ -4694,15 +4864,24 @@ function library.add_function_check(first, second)
     end
 
     checks[position] = check
+    return check
+end
+
+function library.add_function_check(first, second)
+    local definition = first == library and second or first
+    if definition == nil or definition == library then return nil end
+
+    local check = store_function_check(definition)
     library.checks_changed:fire()
     return check
 end
 
 function library.add_function_checks(first, second)
     local definitions = first == library and second or first
-    if type(definitions) == "table" and definitions ~= library then
-        for _, definition in definitions do library.add_function_check(definition) end
-    end
+    if type(definitions) ~= "table" or definitions == library then return library.function_checks end
+
+    for _, definition in definitions do store_function_check(definition) end
+    library.checks_changed:fire()
     return library.function_checks
 end
 
@@ -4757,12 +4936,11 @@ function library.create_window(first, second)
     local main = window:create_section({ title = "Main", layout_order = 1 })
     local interface = window:create_section({ title = "Interface", layout_order = 9000 })
     window:create_tab({ title = "Home", icon = "house", section = main, layout_order = 1, single_column = true, save = false }):build_home_dashboard()
-    window:create_tab({ title = "Executors", icon = "terminal", section = interface, layout_order = 8999, save = false }):build_executor_panel()
+    window:create_tab({ title = "Executors", icon = "terminal", section = interface, layout_order = 8999, single_column = true, save = false }):build_executor_panel()
     window:build_settings_panel(interface)
     window.is_locked = true
 
     if window.auto_save then window:load_profile() end
-    window.config:restore_autoload()
     task.spawn(function() window:present() end)
     return window
 end
@@ -4787,7 +4965,10 @@ function library.build_default_app(first, second)
     local cache_minutes = type(options.weao) == "table" and tonumber(read_options(options.weao).cache_minutes)
     if cache_minutes then weao.cache_age = math.max(cache_minutes, 1) * 60 end
 
-    local window = library.create_window(config)
+    options.transparency = options.transparency or 0.75
+    options.corner_radius = options.corner_radius or 20
+
+    local window = library.create_window(options)
     local application = with_legacy_names({ window = window, ui_library = library, config = config, theme_presets = theme_presets })
     for _, name in { "create_tab", "create_section", "notify" } do
         application[name] = function(first_argument, ...)
@@ -4804,8 +4985,8 @@ function library.build_default_app(first, second)
     environment.global_state.Monterey = application
 
     local key = find_key(window.settings:get("toggle_key"))
-    local hint = key and not display.is_touch and "Press " .. format_key(key) .. " to toggle the menu." or "Tap the round button to toggle the menu."
-    window:notify({ title = window.title .. " is ready", content = hint, type = "success", duration = 5 })
+    local hint = key and not display.is_touch and "Press " .. describe_key(key) .. " to toggle the menu." or "Tap the circular button to toggle the menu."
+    window:notify({ title = window.title .. " Ready", content = hint, type = "success" })
     return application
 end
 
@@ -4829,16 +5010,16 @@ for _, preset in theme_presets do with_legacy_names(preset) end
 
 library.add_function_checks({
     { title = "writefile / readfile", usage = "configs" },
-    { title = "isfile / delfile", usage = "configs" },
+    { title = "isfile / delfile", usage = "config list" },
     { title = "makefolder / listfiles", usage = "folders" },
-    { title = "setclipboard", usage = "copying" },
-    { title = "getgenv", usage = "sharing" },
-    { title = "gethui", usage = "interface" },
-    { title = "getcustomasset", usage = "images" },
-    { title = "loadstring", usage = "scripts" },
-    { title = "identifyexecutor", usage = "status" },
-    { title = "request / http_request", usage = "status", detector = function() return environment.request ~= nil end },
-    { title = "game:HttpGet", usage = "downloads" },
+    { title = "setclipboard", usage = "copy keys" },
+    { title = "getgenv", usage = "state store" },
+    { title = "gethui", usage = "gui mount" },
+    { title = "getcustomasset", usage = "icons" },
+    { title = "loadstring", usage = "icons" },
+    { title = "identifyexecutor", usage = "weao" },
+    { title = "request / http_request", usage = "weao", detector = function() return environment.request ~= nil end },
+    { title = "game:HttpGet", usage = "fallback" },
 })
 
 return library
