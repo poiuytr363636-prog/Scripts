@@ -25,9 +25,29 @@ type slot_t = { stack: any, frame: GuiObject, height: number, order: number, par
 type drag_t = { input: InputObject, on_move: (Vector2) -> (), on_release: (() -> ())? }
 type entry_t = { flag: string, legacy_flag: string, title: string?, owner: any, is_transient: boolean?, read: () -> any, write: (any) -> () }
 
-local brand = { name = "Project Monterey", monogram = "M", version = "v1.0.0", build = "2026-12-22", discord = "https://discord.gg/fcuaQF6qV3" }
+local brand = { name = "Project Monterey", version = "v1.0.0", build = "2026-12-22" }
 
-local display = { scale = 1, corner_radius = 12, is_reduced = false, is_touch = user_input_service.TouchEnabled and not user_input_service.KeyboardEnabled }
+local window_defaults = {
+    title = brand.name,
+    version = brand.version,
+    logo_text = "M",
+    discord = "https://discord.gg/fcuaQF6qV3",
+    theme = "Violet",
+    transparency = 0.75,
+    corner_radius = 20,
+    ui_scale = 1,
+    size = Vector2.new(780, 520),
+    toggle_key = Enum.KeyCode.RightShift,
+    performance_mode = "auto",
+    remember_profile = true,
+    show_stats_in_header = true,
+    show_watermark = true,
+    show_watermark_name = true,
+    show_keybinds = false,
+    show_floating_button = true,
+}
+
+local display = { scale = 1, corner_radius = 12, is_reduced = false, is_scaling = false, is_touch = user_input_service.TouchEnabled and not user_input_service.KeyboardEnabled }
 
 local environment = {
     request = request or http_request or (http and http.request) or (syn and syn.request),
@@ -38,29 +58,15 @@ local environment = {
     is_file = isfile,
     is_folder = isfolder,
     make_folder = makefolder,
+    delete_folder = delfolder,
     custom_asset = getcustomasset or getsynasset,
     set_clipboard = setclipboard or toclipboard or set_clipboard,
     get_clipboard = getclipboard,
-    identify_executor = identifyexecutor or getexecutorname,
     hidden_interface = gethui,
     protect_interface = syn and syn.protect_gui,
     global_state = getgenv and getgenv() or shared,
     shared_states = { getgenv and getgenv() or shared, shared },
 }
-
-local executor_functions = {
-    writefile = writefile, readfile = readfile, isfile = isfile, delfile = delfile, makefolder = makefolder, listfiles = listfiles, setclipboard = setclipboard,
-    getgenv = getgenv, gethui = gethui, getcustomasset = getcustomasset, loadstring = loadstring, identifyexecutor = identifyexecutor,
-}
-
-local function find_global(name)
-    for _, scope in { executor_functions, environment.global_state, _G, shared } do
-        local is_readable, value = pcall(function() return scope[name] end)
-        if is_readable and value ~= nil then return value end
-    end
-
-    return nil
-end
 
 local function report(subject, message)
     warn(string.format("[%s] %s: %s", brand.name, subject, tostring(message)))
@@ -127,6 +133,7 @@ local option_synonyms = {
     title = { "title", "name" }, default = { "default", "value", "enabled" }, items = { "items", "options", "list", "values" }, content = { "content", "text" },
     minimum = { "minimum", "min" }, maximum = { "maximum", "max" }, step = { "step", "increment" }, decimals = { "decimals", "decimal" }, is_multiple = { "multi_select", "multiple", "multi" },
     description = { "description", "short_description", "long_description" },
+    version = { "subtitle", "version" }, logo_image = { "logo_image", "logo", "icon" }, ui_scale = { "ui_scale", "scale" }, accent = { "accent", "accent_color" }, folder = { "folder", "custom_folder" },
 }
 
 local function find_present(source, names)
@@ -177,16 +184,6 @@ local function is_displayed(instance)
     local current = instance
     while current and current:IsA("GuiObject") do
         if not current.Visible then return false end
-        current = current.Parent
-    end
-    return current ~= nil
-end
-
-local function is_reachable(instance, position)
-    local current = instance
-    while current and current:IsA("GuiObject") do
-        local is_limited = current == instance or current.ClipsDescendants
-        if not current.Visible or is_limited and not is_inside(current, position) then return false end
         current = current.Parent
     end
     return current ~= nil
@@ -952,6 +949,15 @@ function c_storage:remove(name)
     if environment.delete_file then pcall(environment.delete_file, path) end
 end
 
+function c_storage:discard_cache()
+    pcall(function()
+        local folder, file = self:path("Cache"), self:path("Cache/weao-status.json")
+        if not environment.is_file(file) then return end
+        environment.delete_file(file)
+        if #environment.list_files(folder) == 0 then environment.delete_folder(folder) end
+    end)
+end
+
 function c_storage:list(folder)
     local names = {}
     local paths = {}
@@ -1009,6 +1015,7 @@ function c_config_manager:register(entry)
     end
 
     entry.flag = flag
+    entry.initial_state = c_config_manager.read_state(entry)
     self.entries[flag] = entry
     self:restore_entry(entry)
     return entry
@@ -1035,18 +1042,36 @@ function c_config_manager:touch()
     self.profile_changed:fire()
 end
 
+function c_config_manager.read_state(entry)
+    local is_read, value = pcall(entry.read)
+    return if is_read then serialize(value) else nil
+end
+
+function c_config_manager.is_same(first, second)
+    if type(first) ~= "table" or type(second) ~= "table" then return first == second end
+
+    for key, value in first do
+        if not c_config_manager.is_same(value, second[key]) then return false end
+    end
+    for key in second do
+        if first[key] == nil then return false end
+    end
+    return true
+end
+
 function c_config_manager:capture()
     local values = {}
     for flag, entry in self.entries do
-        local is_read, value = pcall(entry.read)
-        if is_read and value ~= nil and not entry.is_transient then values[flag] = serialize(value) end
+        if not entry.is_transient then values[flag] = c_config_manager.read_state(entry) end
     end
     return values
 end
 
-function c_config_manager:capture_with_pending()
+function c_config_manager:capture_changes()
     local values = table.clone(self.pending)
-    for flag, value in self:capture() do values[flag] = value end
+    for flag, value in self:capture() do
+        if not c_config_manager.is_same(value, self.entries[flag].initial_state) then values[flag] = value end
+    end
     return values
 end
 
@@ -1126,7 +1151,7 @@ function c_config_manager:restore(values)
     local restored = 0
     for flag, value in values do self.pending[flag] = value end
     for _, entry in self.entries do
-        if self:restore_entry(entry) then restored += 1 end
+        if self:restore_entry(entry) then restored += 1 elseif not entry.is_transient then pcall(entry.write, deserialize(entry.initial_state)) end
     end
     return restored
 end
@@ -1186,9 +1211,14 @@ local function add_list(parent, direction, spacing, alignment)
     return create("UIListLayout", parent, { FillDirection = direction, Padding = UDim.new(0, spacing), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = alignment or Enum.HorizontalAlignment.Left })
 end
 
+local function is_steady(instance)
+    if display.is_scaling then return false end
+    return display.zoomed_frame == nil or not instance:IsDescendantOf(display.zoomed_frame)
+end
+
 local function watch_extent(instance, axis, on_change)
     local function update()
-        if display.zoomed_frame and instance:IsDescendantOf(display.zoomed_frame) then return end
+        if not is_steady(instance) then return end
         on_change(math.ceil(instance.AbsoluteSize[axis] / display.scale - 0.01))
     end
 
@@ -1207,7 +1237,7 @@ local function watch_text(label, axis, on_change)
     local measured = nil
 
     local function update()
-        if display.zoomed_frame and label:IsDescendantOf(display.zoomed_frame) then return end
+        if not is_steady(label) then return end
         local extent = measure_text(label, axis)
         if extent == measured then return end
         measured = extent
@@ -1235,9 +1265,14 @@ local function watch_height(label, on_change)
 end
 
 local function find_control(area, position)
-    for _, descendant in area:GetDescendants() do
-        local is_control = descendant:IsA("GuiButton") or descendant:IsA("TextBox")
-        if is_control and is_reachable(descendant, position) then return descendant end
+    for _, child in area:GetChildren() do
+        if child:IsA("GuiObject") and child.Visible then
+            local is_hit = is_inside(child, position)
+            if is_hit and (child:IsA("GuiButton") or child:IsA("TextBox")) then return child end
+
+            local control = (is_hit or not child.ClipsDescendants) and find_control(child, position)
+            if control then return control end
+        end
     end
 
     return nil
@@ -1288,6 +1323,10 @@ function c_backdrop.new(parent)
     self.surface = create("Frame", self.canvas, { BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1) })
     create("UIGradient", self.surface, { Color = "window_glint", Rotation = 135 })
 
+    self.border, self.border_gradient = outline_with_glint(parent, "accent_glint", 0.18)
+    self.border.Thickness = 1.4
+    self.border_gradient.Rotation = 35
+
     self:add_light("accent", UDim2.fromScale(0.12, 0.08), pixels(520, 420), { transparency = 0.85, speed = 0.7, phase = 0 })
     self:add_light("accent_dim", UDim2.fromScale(0.88, 0.92), pixels(480, 380), { transparency = 0.87, speed = 0.55, phase = 2.1 })
     self:add_beam("beam_gradient", 136, { position = 0.18, transparency = 0.82, speed = 0.42, reach = 0.13, phase = 0 })
@@ -1317,6 +1356,7 @@ function c_backdrop:set_transparency(transparency)
 end
 
 function c_backdrop:sway(time)
+    self.border_gradient.Offset = Vector2.new(math.sin(time * 1.15) * 0.72, 0)
     for _, light in self.lights do light.image.ImageTransparency = light.transparency + math.sin(time * light.speed + light.phase) * 0.05 end
 
     for _, beam in self.beams do
@@ -1326,6 +1366,7 @@ function c_backdrop:sway(time)
 end
 
 function c_backdrop:settle()
+    self.border_gradient.Offset = Vector2.zero
     for _, light in self.lights do light.image.ImageTransparency = light.transparency end
 
     for _, beam in self.beams do
@@ -1334,21 +1375,38 @@ function c_backdrop:settle()
     end
 end
 
-local c_clock = define_class()
+local c_frame_loop = define_class()
 
-function c_clock.new(janitor)
-    local self = setmetatable({ time = 0, elapsed = 0, ticked = c_signal.new() }, c_clock)
-    janitor:add(run_service.RenderStepped:Connect(function(elapsed) self:advance(elapsed) end))
+function c_frame_loop.new(janitor)
+    local self = setmetatable({ steps = {} }, c_frame_loop)
+    janitor:add(run_service.RenderStepped:Connect(function(elapsed)
+        for _, step in self.steps do step(elapsed) end
+    end))
     return self
 end
 
-function c_clock:advance(elapsed)
-    self.elapsed += elapsed
-    if display.is_reduced and self.elapsed < 0.06 then return end
+function c_frame_loop:add(step)
+    table.insert(self.steps, step)
+end
 
-    self.time += self.elapsed
+local c_effect = define_class()
+
+function c_effect.new(frame_loop, rate, is_running, play)
+    local self = setmetatable({ time = 0, elapsed = 0, interval = 1 / rate - 0.001, is_running = is_running, play = play }, c_effect)
+    frame_loop:add(function(elapsed) self:advance(elapsed) end)
+    return self
+end
+
+function c_effect:advance(elapsed)
+    if not self.is_running() then return end
+
+    self.elapsed += elapsed
+    if self.elapsed < (display.is_reduced and 0.06 or self.interval) then return end
+
+    local step = self.elapsed
+    self.time += step
     self.elapsed = 0
-    self.ticked:fire(self.time)
+    self.play(self.time, step)
 end
 
 local c_follower = define_class()
@@ -1382,14 +1440,13 @@ function c_follower:advance(elapsed)
     local is_reached = (self.target - self.current).Magnitude < self.tolerance
     self.current = is_reached and self.target or self.current:Lerp(self.target, 1 - math.exp(-elapsed * self.speed))
     self.is_moving = not is_reached
-    self.apply(self.current)
 end
 
 local c_glider = define_class()
 
-function c_glider.new(janitor)
-    local self = setmetatable({ followers = {} }, c_glider)
-    janitor:add(run_service.RenderStepped:Connect(function(elapsed) self:advance(elapsed) end))
+function c_glider.new(frame_loop)
+    local self = setmetatable({ followers = {}, moved = {} }, c_glider)
+    frame_loop:add(function(elapsed) self:advance(elapsed) end)
     return self
 end
 
@@ -1402,8 +1459,14 @@ end
 function c_glider:advance(elapsed)
     local step = math.min(elapsed, 0.05)
     for _, follower in self.followers do
-        if follower.is_moving then follower:advance(step) end
+        if follower.is_moving then
+            follower:advance(step)
+            self.moved[follower.apply] = follower
+        end
     end
+
+    for apply, follower in self.moved do apply(follower.current) end
+    table.clear(self.moved)
 end
 
 local c_scene = define_class()
@@ -1476,9 +1539,9 @@ end
 
 local c_dissolver = define_class()
 
-function c_dissolver.new(janitor)
+function c_dissolver.new(frame_loop)
     local self = setmetatable({ scenes = {} }, c_dissolver)
-    janitor:add(run_service.RenderStepped:Connect(function(elapsed) self:advance(elapsed) end))
+    frame_loop:add(function(elapsed) self:advance(elapsed) end)
     return self
 end
 
@@ -1831,9 +1894,9 @@ end
 
 local c_telemetry = define_class()
 
-function c_telemetry.new(janitor)
+function c_telemetry.new(frame_loop)
     local self = setmetatable({ started_at = os.clock(), sampled = c_signal.new(), frames = 0, elapsed = 0, frame_rate = c_telemetry.create_series(60), latency = c_telemetry.create_series(0) }, c_telemetry)
-    janitor:add(run_service.RenderStepped:Connect(function(elapsed) self:count(elapsed) end))
+    frame_loop:add(function(elapsed) self:count(elapsed) end)
     return self
 end
 
@@ -1888,12 +1951,6 @@ function c_telemetry.rate_latency(value)
     return value > 180 and "danger" or value > 95 and "warning" or "success"
 end
 
-function c_telemetry:health()
-    local ratings = { c_telemetry.rate_frames(self.frame_rate.current), c_telemetry.rate_latency(self.latency.current) }
-    if table.find(ratings, "danger") then return "danger" end
-    return table.find(ratings, "warning") and "warning" or "success"
-end
-
 local c_list_view = define_class()
 
 function c_list_view.new(parent, properties, layout, create_row)
@@ -1923,7 +1980,7 @@ function c_list_view:find_first()
 end
 
 function c_list_view:refresh()
-    if display.zoomed_frame then return end
+    if display.zoomed_frame or display.is_scaling then return end
 
     local extent = self.scroller.AbsoluteSize.Y / display.scale
     local required = math.min(math.ceil(extent / self.pitch) + 1, #self.records)
@@ -2117,8 +2174,8 @@ c_notification.glints = { warning = "warning_glint", error = "danger_glint", dan
 
 local c_notifier = define_class()
 
-function c_notifier.new(screen)
-    local self = setmetatable({ cards = {}, is_started = false }, c_notifier)
+function c_notifier.new(screen, title)
+    local self = setmetatable({ cards = {}, title = title, is_started = false }, c_notifier)
     self.host = create("Frame", screen, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = pixels(266, 0), ZIndex = 70 })
     self.scale = create("UIScale", self.host, { Scale = display.scale })
     return self
@@ -2163,7 +2220,7 @@ function c_notification.new(notifier, options)
     gradient.Rotation = 20
 
     if indent > 12 then create_icon(self.frame, options.icon, 15, { Position = pixels(20, 17), ImageColor3 = "accent" }) end
-    self.title_label = create("TextLabel", self.frame, { Position = pixels(indent, 8), Size = UDim2.new(1, -indent - 12, 0, 18), Text = brand.name, FontFace = fonts.bold, TextTruncate = Enum.TextTruncate.AtEnd })
+    self.title_label = create("TextLabel", self.frame, { Position = pixels(indent, 8), Size = UDim2.new(1, -indent - 12, 0, 18), Text = notifier.title, FontFace = fonts.bold, TextTruncate = Enum.TextTruncate.AtEnd })
     self.content_label = create("TextLabel", self.frame, { Position = pixels(indent, 26), Size = UDim2.new(1, -indent - 12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = 11, TextColor3 = "text_dim" })
 
     local rail = create("Frame", self.frame, { BackgroundColor3 = "field", BackgroundTransparency = 0.25, Position = UDim2.new(0, 12, 1, -8), Size = UDim2.new(1, -24, 0, 3) })
@@ -2974,8 +3031,8 @@ function c_slider:normalize(value)
 end
 
 function c_slider:add_bar()
-    local area = create("TextButton", self.face, { Position = pixels(10, 20), Size = UDim2.new(1, -20, 0, 24) })
-    self.rail = create("Frame", area, { BackgroundColor3 = "field", BackgroundTransparency = 0.2, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(1, 0, 0, 6) })
+    local area = create("TextButton", self.face, { Position = pixels(1, 20), Size = UDim2.new(1, -2, 0, 24) })
+    self.rail = create("Frame", area, { BackgroundColor3 = "field", BackgroundTransparency = 0.2, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), Size = UDim2.new(1, -18, 0, 6) })
     round_fully(self.rail)
 
     self.fill = create("Frame", self.rail, { Size = UDim2.fromScale(0, 1) })
@@ -2998,10 +3055,13 @@ function c_slider:begin_drag(input)
         self:drag_to(position)
     end
 
+    local corner, extent = self.rail.AbsolutePosition, self.rail.AbsoluteSize
+    self.track = { start = corner.X, extent = math.max(extent.X, 1), height = corner.Y + extent.Y / 2 }
     self:grip(true)
     update(start)
     self.window.pointer:follow(input, update, function()
         self:grip(false)
+        self.track = nil
         if is_engaged then self:finish_drag() end
     end)
 end
@@ -3012,7 +3072,7 @@ function c_slider:grip(is_held)
 end
 
 function c_slider:drag_to(position)
-    local ratio = math.clamp((position.X - self.rail.AbsolutePosition.X) / math.max(self.rail.AbsoluteSize.X, 1), 0, 1)
+    local ratio = math.clamp((position.X - self.track.start) / self.track.extent, 0, 1)
     local value = self:normalize(self.minimum + (self.maximum - self.minimum) * ratio)
     if value ~= self.value then self:commit(value, self.options.deferred == true, true) end
 end
@@ -3405,11 +3465,14 @@ end
 function c_keybind:trigger(is_active)
     if not self.is_enabled then return end
 
-    local options, argument = self.options, self.bind.key
+    local options, key, is_hold = self.options, self.bind.key, self.bind.mode == "Hold"
     self.is_active = is_active
-    if self.bind.mode == "Hold" then argument = is_active end
     invoke(self.title, options.on_trigger, is_active)
-    if options.is_modern then invoke(self.title, options.callback, argument) end
+    if options.is_modern then
+        invoke(self.title, options.callback, if is_hold then is_active else key)
+    elseif not options.on_trigger and (is_active or not is_hold) then
+        invoke(self.title, options.callback, key)
+    end
     self.window.binds.activity:fire()
 end
 
@@ -4039,7 +4102,8 @@ function c_section.new(tab, options, side)
     self.card = create_card(self.column.frame, 0.3, 9, tab.page)
     self.slot = self.column.stack:add(self.card, 44, options.layout_order)
     self:add_header(options.icon)
-    self.host = create("Frame", self.card, { BackgroundTransparency = 1, Position = pixels(14, 42), Size = UDim2.new(1, -28, 1, -56), Visible = is_expanded })
+    self.curtain = create("Frame", self.card, { BackgroundTransparency = 1, Position = pixels(4, 36), Size = UDim2.new(1, -8, 1, -44), ClipsDescendants = true, Visible = is_expanded })
+    self.host = create("Frame", self.curtain, { BackgroundTransparency = 1, Position = pixels(10, 6), Size = UDim2.new(1, -20, 0, 0) })
     self.stack = c_stack.new(self.host, 8, function(_, is_animated) self:resize(is_animated) end)
 
     self.search_entry = self.window.search:insert({ title = title, kind = "Section", tab = tab, section_title = title, container = self, target = self.card })
@@ -4065,17 +4129,18 @@ function c_section:remember_state(flag)
 end
 
 function c_section:resize(is_animated)
-    local is_filled = self.is_expanded and self.stack.height > 0
-    self.column.stack:set_height(self.slot, is_filled and self.stack.height + 56 or 44, is_animated)
+    local height = self.stack.height
+    self.host.Size = UDim2.new(1, -20, 0, height)
+    self.column.stack:set_height(self.slot, self.is_expanded and height > 0 and height + 56 or 44, is_animated)
 end
 
 function c_section:set_expanded(is_expanded)
     if self.is_expanded == is_expanded then return end
     self.is_expanded = is_expanded
-    self.host.Visible = true
+    self.curtain.Visible = true
     animate(self.chevron, "smooth", { Rotation = is_expanded and 90 or 0 })
     self:resize(true)
-    after("smooth", function() self.host.Visible = self.is_expanded end)
+    after("smooth", function() self.curtain.Visible = self.is_expanded end)
     if self.entry then self.window.config:touch() end
 end
 
@@ -4142,7 +4207,7 @@ function c_tab.new(window, group, options)
     self.page = create("ScrollingFrame", window.pages, { Size = UDim2.fromScale(1, 1), Visible = false })
     self.left = self:add_column()
     self.right = self:add_column()
-    self:add_button(options)
+    self:build_button(options)
     self.slot = group.stack:add(self.button, 36, options.layout_order or #window.tabs + 1)
     self.search_entry = window.search:insert({ title = title, kind = "Tab", tab = self, section_title = group.title, target = self.button })
     self:arrange()
@@ -4179,7 +4244,7 @@ function c_tab:arrange()
     self.page.CanvasSize = pixels(0, is_split and math.max(left, right) + 26 or right > 0 and below + right + 14 or left + 26)
 end
 
-function c_tab:add_button(options)
+function c_tab:build_button(options)
     self.button = create("TextButton", self.group.host, { BackgroundColor3 = "field", BackgroundTransparency = 0.62, ClipsDescendants = true })
     round(self.button, 8)
     self.marker = create("Frame", self.button, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = pixels(3, 0) })
@@ -4196,6 +4261,23 @@ function c_tab:add_button(options)
     attach_hover(self.button, function() self:hover(true) end, function() self:hover(false) end)
     attach_press(self.button, 1, function(button, input) return self.window:accepts_press(button, input) end)
     self.button.Activated:Connect(function() if not self.window:is_covered(self.button) then self:select() end end)
+end
+
+function c_tab:set_title(title)
+    self.title = tostring(title)
+    self.name = self.title
+    self.label.Text = self.title
+    self.search_entry.title = self.title
+    self.window.search:refresh(self)
+    if self.is_active then self.window.tab_label.Text = self.title end
+end
+
+function c_tab:set_name(name)
+    self:set_title(name)
+end
+
+function c_tab:set_icon(icon)
+    set_icon(self.icon, icon)
 end
 
 function c_tab:hover(is_hovered)
@@ -4327,11 +4409,11 @@ end
 local c_group = define_class()
 
 function c_group.new(window, options)
-    local self = setmetatable({ window = window, title = options.title, name = options.title, is_expanded = options.expanded ~= false }, c_group)
+    local self = setmetatable({ window = window, title = options.title, name = options.title, path = options.title, is_expanded = options.expanded ~= false }, c_group)
     local has_caption = self.title ~= "" or has_icon(options.icon)
     self.caption_height = has_caption and 24 or 0
     self.frame = create("Frame", window.sidebar_scroller, { BackgroundTransparency = 1, ClipsDescendants = true })
-    self.host = create("Frame", self.frame, { BackgroundTransparency = 1, Position = pixels(0, self.caption_height), Size = UDim2.new(1, 0, 1, -self.caption_height) })
+    self.host = create("Frame", self.frame, { BackgroundTransparency = 1, Position = pixels(0, self.caption_height), Size = UDim2.new(1, 0, 0, 0) })
     if has_caption then self:add_caption(options.icon) end
 
     self.slot = window.sidebar_stack:add(self.frame, 0, options.layout_order)
@@ -4352,10 +4434,28 @@ function c_group:add_caption(icon)
     self.caption.Activated:Connect(function() if not self.window:is_covered(self.caption) then self:set_expanded(not self.is_expanded) end end)
 end
 
+function c_group:set_title(title)
+    if not self.caption then return end
+    self.title = tostring(title)
+    self.name = self.title
+    self.caption_label.Text = uppercase(self.title)
+    for _, tab in self.window.tabs do
+        if tab.group == self then
+            tab.search_entry.section_title = self.title
+            self.window.search:refresh(tab)
+        end
+    end
+end
+
+function c_group:set_name(name)
+    self:set_title(name)
+end
+
 function c_group:resize(is_animated)
-    local stack = self.window.sidebar_stack
-    stack:set_visible(self.slot, self.stack.height > 0)
-    stack:set_height(self.slot, self.is_expanded and self.caption_height + self.stack.height or 20, is_animated)
+    local stack, height = self.window.sidebar_stack, self.stack.height
+    self.host.Size = UDim2.new(1, 0, 0, height)
+    stack:set_visible(self.slot, height > 0)
+    stack:set_height(self.slot, self.is_expanded and self.caption_height + height or 20, is_animated)
 end
 
 function c_group:set_expanded(is_expanded)
@@ -4373,7 +4473,6 @@ function c_group:remove()
     self.title, self.name = "", ""
     self.is_expanded = true
     self.host.Position = pixels(0, 0)
-    self.host.Size = UDim2.fromScale(1, 1)
     self:resize(false)
 end
 
@@ -4408,6 +4507,12 @@ function c_search:rename(entry, title)
     entry.tab_key = lowercase(entry.tab.title)
     entry.section_key = lowercase(entry.section_title)
     entry.haystack = lowercase(table.concat({ title, entry.tab.title, entry.section_title, entry.kind, entry.details, entry.keywords }, " "))
+end
+
+function c_search:refresh(tab)
+    for _, entry in self.entries do
+        if entry.tab == tab then self:rename(entry, entry.title) end
+    end
 end
 
 function c_search:unregister(entry)
@@ -4457,10 +4562,11 @@ function c_search.describe(entry)
 end
 
 function c_search:build(top_bar, content)
-    self.button = create("TextButton", top_bar, { BackgroundColor3 = "field", BackgroundTransparency = 0.42, AnchorPoint = Vector2.new(1, 0.5), Size = pixels(26, 26) })
+    self.button = create("TextButton", top_bar, { BackgroundColor3 = "field", BackgroundTransparency = 0.35, AnchorPoint = Vector2.new(1, 0.5), Size = pixels(26, 26) })
     round(self.button, 7)
+    outline(self.button, "border", 0.4)
     create_icon(self.button, "search", 13, { Position = UDim2.fromScale(0.5, 0.5), ImageColor3 = "accent" })
-    attach_highlight(self.button, 0.42, 0.2)
+    attach_highlight(self.button, 0.35, 0.15)
     self.button.Activated:Connect(function() if not self.window.was_dragged then self:open() end end)
 
     self.field = create("Frame", top_bar, { BackgroundColor3 = "field", BackgroundTransparency = 0.2, AnchorPoint = Vector2.new(1, 0.5), Visible = false })
@@ -4649,10 +4755,14 @@ function c_settings.new(on_change)
     return setmetatable({ records = {}, names = {}, on_change = on_change }, c_settings)
 end
 
-function c_settings:define(name, profile_key, default, normalize, apply)
-    local value = normalize(default)
-    self.records[name] = { profile_key = profile_key, default = value, value = value, normalize = normalize, apply = apply, changed = c_signal.new() }
+function c_settings:define(name, profile_key, given, standard, normalize, apply)
+    local value = normalize(given)
+    if value == nil then value = normalize(standard) end
+
+    local record = { profile_key = profile_key, default = value, source = tostring(value), standard = tostring(normalize(standard)), value = value, normalize = normalize, apply = apply, changed = c_signal.new() }
+    self.records[name] = record
     table.insert(self.names, name)
+    return record
 end
 
 function c_settings:get(name)
@@ -4679,19 +4789,29 @@ function c_settings:link(name, element)
 end
 
 function c_settings:capture()
-    local data = {}
+    local data = { Defaults = {} }
     for _, record in self.records do
-        if record.profile_key then data[record.profile_key] = serialize(record.value) end
+        if record.profile_key then
+            data[record.profile_key] = serialize(record.value)
+            data.Defaults[record.profile_key] = record.source
+        end
     end
     return data
 end
 
 function c_settings:restore(data)
+    local former = type(data.Defaults) == "table" and data.Defaults or {}
+    local restored = 0
     for _, name in self.names do
-        local profile_key = self.records[name].profile_key
-        local saved = profile_key and data[profile_key]
-        if saved ~= nil then self:set(name, deserialize(saved)) end
+        local record = self.records[name]
+        local key = record.profile_key
+        if key and data[key] ~= nil then
+            local is_unchanged = record.source == (former[key] or record.standard)
+            self:set(name, if is_unchanged then deserialize(data[key]) else record.default)
+            restored += 1
+        end
     end
+    return restored
 end
 
 function c_settings:reset()
@@ -4722,10 +4842,21 @@ local function is_weak_device()
     return is_read and level > 0 and level <= 4
 end
 
+local function is_performance_needed(mode)
+    if type(mode) == "boolean" then return mode end
+    return is_weak_device()
+end
+
+local function to_percent(ratio)
+    local number = tonumber(ratio)
+    return number and (number > 1 and number or number * 100)
+end
+
 local function read_size(source)
+    local standard = window_defaults.size
     if typeof(source) == "Vector2" then return source.X, source.Y end
-    if type(source) ~= "table" then return 780, 520 end
-    return tonumber(source[1] or source.X or source.Width) or 780, tonumber(source[2] or source.Y or source.Height) or 520
+    if type(source) ~= "table" then return standard.X, standard.Y end
+    return tonumber(source[1] or source.X or source.Width) or standard.X, tonumber(source[2] or source.Y or source.Height) or standard.Y
 end
 
 theme.aliases = { default = "Violet", cobalt = "Azure", frost = "Ice", rose = "Sakura" }
@@ -4754,8 +4885,9 @@ function theme.adopt(source)
     return name
 end
 
-local function find_logo(source)
-    if source then return icon_library.find(source) or "" end
+local function find_logo(options)
+    if options.logo_image then return icon_library.find(options.logo_image) or "" end
+    if options.logo_text ~= window_defaults.logo_text then return "" end
 
     for _, name in { "Monterey/logo.png", "Monterey/logo.jpg", "Monterey/logo.jpeg" } do
         local is_found, asset = pcall(function() return environment.is_file(name) and environment.custom_asset(name) end)
@@ -4764,14 +4896,28 @@ local function find_logo(source)
     return "rbxassetid://134913889668944"
 end
 
-local function add_logo(badge, options, inset, text_size, radius)
-    local monogram = create("TextLabel", badge, { Size = UDim2.fromScale(1, 1), Text = tostring(options.logo_text or brand.monogram), FontFace = fonts.bold, TextSize = text_size, TextXAlignment = Enum.TextXAlignment.Center })
-    local image = create("ImageLabel", badge, { Image = find_logo(options.logo_image or options.icon), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -inset, 1, -inset), ScaleType = Enum.ScaleType.Crop, ZIndex = 2 })
-    if radius then create("UICorner", image, { CornerRadius = UDim.new(0, radius) }) else round_fully(image) end
+local c_logo = define_class()
 
-    local function show_monogram() monogram.Visible = not image.IsLoaded end
-    image:GetPropertyChangedSignal("IsLoaded"):Connect(show_monogram)
-    show_monogram()
+function c_logo.new(window, badge, inset, text_size, radius)
+    local self = setmetatable({}, c_logo)
+    self.monogram = create("TextLabel", badge, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -6, 1, -6), FontFace = fonts.bold, TextSize = text_size, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
+    create("UITextSizeConstraint", self.monogram, { MaxTextSize = text_size, MinTextSize = 6 })
+    self.image = create("ImageLabel", badge, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -inset, 1, -inset), ScaleType = Enum.ScaleType.Crop, ZIndex = 2 })
+    if radius then create("UICorner", self.image, { CornerRadius = UDim.new(0, radius) }) else round_fully(self.image) end
+
+    self.image:GetPropertyChangedSignal("IsLoaded"):Connect(function() self:choose() end)
+    self:update(window.options)
+    return self
+end
+
+function c_logo:update(options)
+    self.monogram.Text = tostring(options.logo_text)
+    self.image.Image = find_logo(options)
+    self:choose()
+end
+
+function c_logo:choose()
+    self.monogram.Visible = self.image.Image == "" or not self.image.IsLoaded
 end
 
 local function load_portrait(image, kind)
@@ -4823,9 +4969,9 @@ end
 
 local c_floating = define_class()
 
-function c_floating.new(window, profile_key, size, find_home, gradient_rotation)
+function c_floating.new(window, layer, profile_key, size, find_home, gradient_rotation)
     local self = setmetatable({ window = window, profile_key = profile_key, size = size, find_home = find_home, ratio = nil, is_topmost = false, is_wanted = false, was_dragged = false }, c_floating)
-    self.frame = create("TextButton", window.screen, { Size = pixels(size.X, size.Y), Visible = false, ZIndex = 5 })
+    self.frame = create("TextButton", window.layers[layer], { Size = pixels(size.X, size.Y), Visible = false, ZIndex = 5 })
     if gradient_rotation then c_floating.paint(self.frame, gradient_rotation) end
 
     window:add_scale(self.frame)
@@ -4904,7 +5050,7 @@ end
 local c_watermark = define_class(c_floating)
 
 function c_watermark.new(window)
-    local self = setmetatable(c_floating.new(window, "WatermarkPosition", Vector2.new(220, 30), function(screen, extent) return Vector2.new(screen.X - extent.X - 14, 10) end, 25), c_watermark)
+    local self = setmetatable(c_floating.new(window, "back", "WatermarkPosition", Vector2.new(220, 30), function(screen, extent) return Vector2.new(screen.X - extent.X - 14, 10) end, 25), c_watermark)
     round(self.frame, 8)
     self.label = create("TextLabel", self.frame, { Position = pixels(12, 0), Size = UDim2.fromScale(0, 1), RichText = true, FontFace = fonts.medium, TextSize = 11 })
     fit_text(self.label, function(width) self:resize(width + 24, 30) end)
@@ -4924,7 +5070,7 @@ end
 local c_keybind_list = define_class(c_floating)
 
 function c_keybind_list.new(window)
-    local self = setmetatable(c_floating.new(window, "KeybindListPosition", Vector2.new(228, 68), function(screen) return Vector2.new(14, screen.Y / 2 - 90) end, 28), c_keybind_list)
+    local self = setmetatable(c_floating.new(window, "back", "KeybindListPosition", Vector2.new(228, 68), function(screen) return Vector2.new(14, screen.Y / 2 - 90) end, 28), c_keybind_list)
     local frame = self.frame
     round(frame, 10)
     cast_shadow(frame, 14, 0.48, 1)
@@ -4994,7 +5140,7 @@ end
 local c_launcher = define_class(c_floating)
 
 function c_launcher.new(window)
-    local self = setmetatable(c_floating.new(window, "FloatingButtonPosition", Vector2.new(44, 44), function(screen, extent) return Vector2.new((screen.X - extent.X) / 2, 10) end), c_launcher)
+    local self = setmetatable(c_floating.new(window, "front", "FloatingButtonPosition", Vector2.new(44, 44), function(screen, extent) return Vector2.new((screen.X - extent.X) / 2, 10) end), c_launcher)
     self.is_topmost = true
     self.frame.ZIndex = 50
     self.body = create("Frame", self.frame, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1) })
@@ -5012,7 +5158,7 @@ function c_launcher.new(window)
         self.rings[index] = { frame = ring, border = border, phase = phase }
     end
 
-    add_logo(self.body, window.options, 3, 19)
+    self.logo = c_logo.new(window, self.body, 3, 19)
     attach_hover(self.frame, function() self:resize_body("hover", 1.04) end, function() self:resize_body("fast", 1) end)
     self.frame.Activated:Connect(function() if not self.was_dragged then window:toggle() end end)
     return self
@@ -5050,7 +5196,35 @@ end
 function c_launcher:update()
     local window = self.window
     local is_needed = display.is_touch or find_key(window.settings:get("toggle_key")) == nil
-    self:show(is_needed or not window.is_open and window.options.show_floating_button ~= false)
+    self:show(is_needed or not window.is_open and window.options.show_floating_button)
+end
+
+local c_readout = define_class()
+
+function c_readout.new(parent, unit, rate, on_resize)
+    local self = setmetatable({ unit = unit, rate = rate, width = 0 }, c_readout)
+    self.frame = create("Frame", parent, { BackgroundTransparency = 1 })
+    self.dot = create("Frame", self.frame, { BackgroundColor3 = "success", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = pixels(6, 6) })
+    round_fully(self.dot)
+
+    self.label = create("TextLabel", self.frame, { Position = pixels(11, 0), Size = UDim2.new(1, -11, 1, 0), RichText = true, FontFace = fonts.medium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center })
+    self.widest_label = create("TextLabel", self.frame, { Size = UDim2.fromScale(0, 1), RichText = true, Text = self:format("000"), FontFace = fonts.medium, TextSize = 11, TextTransparency = 1 })
+    fit_text(self.widest_label, function(width)
+        self.width = width + 11
+        self.frame.Size = UDim2.new(0, self.width, 1, 0)
+        on_resize()
+    end)
+    self:show(0)
+    return self
+end
+
+function c_readout:format(value)
+    return string.format('<b>%s</b> <font color="%s">%s</font>', value, theme.to_hex("text_muted"), self.unit)
+end
+
+function c_readout:show(value)
+    self.label.Text = self:format(tostring(value))
+    animate_color(self.dot, "fast", "BackgroundColor3", self.rate(value))
 end
 
 local c_tag = define_class()
@@ -5166,9 +5340,12 @@ function c_intro:add_title()
     local border = outline(badge, Color3.new(1, 1, 1), 0.35)
     border.Thickness = 1.2
     create("UIGradient", border, { Color = theme.create_sequence({ { 0, colors.accent }, { 0.5, Color3.new(1, 1, 1) }, { 1, colors.accent_dim } }) })
-    add_logo(badge, self.window.options, 4, math.floor(extent * 0.44), radius)
+    c_logo.new(self.window, badge, 4, math.floor(extent * 0.44), radius)
 
-    local title = create("TextLabel", row, { Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.XY, RichText = true, Text = self.window:rich_title(), FontFace = fonts.bold, TextSize = math.clamp(math.floor(34 * ratio), 20, 42), LayoutOrder = 2 })
+    local space = self.plate.Size.X.Offset - extent - math.floor(22 * ratio) - 40
+    local longest = math.floor(space / (0.6 * math.max(utf8.len(self.window.title) or #self.window.title, 1)))
+    local text_size = math.max(math.min(math.clamp(math.floor(34 * ratio), 20, 42), longest), 12)
+    local title = create("TextLabel", row, { Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.XY, RichText = true, Text = self.window:rich_title(), FontFace = fonts.bold, TextSize = text_size, LayoutOrder = 2 })
     outline_text(title, 0.72)
 end
 
@@ -5194,23 +5371,25 @@ end
 local c_window = define_class()
 
 function c_window.new(library, options)
-    local self = setmetatable({ library = library, options = options, janitor = c_janitor.new(), visibility = 0, statistics_width = 142 }, c_window)
-    for _, list in { "tabs", "groups", "elements", "floatings", "scales" } do self[list] = {} end
-    for _, state in { "is_open", "is_ready", "is_minimized", "is_maximized", "is_compact", "is_rolling", "is_stretching", "was_dragged", "unloaded" } do self[state] = false end
+    local self = setmetatable({ library = library, options = c_window.complete(options), janitor = c_janitor.new(), visibility = 0, statistics_width = 142 }, c_window)
+    for _, list in { "tabs", "groups", "elements", "floatings", "scales", "planes" } do self[list] = {} end
+    for _, state in { "is_open", "is_ready", "is_minimized", "is_maximized", "is_rolling", "is_stretching", "is_held", "is_hovered", "was_dragged", "unloaded" } do self[state] = false end
     self.is_centered = true
     self.is_alive = true
 
-    self.title = options.title ~= "" and options.title or brand.name
+    self.title = self.options.title
+    brand.name = self.title
     self:choose_files()
     self.config = c_config_manager.new(self.storage)
     self.config.profile_changed:connect(function() self:touch() end)
     self.flags = self:create_flags()
     self.binds = c_bind_manager.new(self.janitor)
     self.pointer = c_pointer.new(self.janitor)
-    self.glider = c_glider.new(self.janitor)
-    self.dissolver = c_dissolver.new(self.janitor)
-    self.clock = c_clock.new(self.janitor)
-    self.telemetry = c_telemetry.new(self.janitor)
+
+    self.frame_loop = c_frame_loop.new(self.janitor)
+    self.glider = c_glider.new(self.frame_loop)
+    self.dissolver = c_dissolver.new(self.frame_loop)
+    self.telemetry = c_telemetry.new(self.frame_loop)
     self.search = c_search.new(self)
     self.keybind_listeners = c_signal.new()
     self.privacy_changed = c_signal.new()
@@ -5220,30 +5399,40 @@ function c_window.new(library, options)
     self:mount()
     self.popups = c_popup_layer.new(self.screen)
     self.tooltip = c_tooltip.new(self.screen, self.popups)
-    self.notifier = c_notifier.new(self.screen)
-    self.toaster = c_toaster.new(self.screen)
+    self.notifier = c_notifier.new(self.layers.front, self.title)
+    self.toaster = c_toaster.new(self.layers.front)
     for _, layer in { self.tooltip, self.notifier, self.toaster } do table.insert(self.scales, layer.scale) end
 
+    self:build_scenery()
     self:build_shell()
     self:build_sidebar()
     self:build_top_bar()
     self.watermark = c_watermark.new(self)
     self.keybind_list = c_keybind_list.new(self)
     self.launcher = c_launcher.new(self)
-    self.clock.ticked:connect(function(time) self:play_effects(time) end)
+    self:start_effects()
     self:apply_all()
     return self
+end
+
+function c_window.complete(options)
+    local completed = table.clone(options)
+    if completed.title == "" then completed.title = nil end
+    for name, value in window_defaults do
+        if completed[name] == nil then completed[name] = value end
+    end
+    return completed
 end
 
 function c_window:choose_files()
     local options = self.options
     local configuration = type(options.configuration) == "table" and read_options(options.configuration) or {}
-    local folder = c_config_manager.clean_name(configuration.custom_folder)
+    local folder = c_config_manager.clean_name(configuration.folder or options.folder)
     local file = c_config_manager.clean_name(configuration.file_name)
     self.storage = c_storage.new(folder ~= "" and "Monterey/" .. folder or "Monterey")
     self.profile_file = "Profile/" .. (file ~= "" and file or "ui-profile") .. ".json"
-    self.auto_save = options.remember_profile ~= false and configuration.auto_save ~= false
-    self.auto_load = options.remember_profile ~= false and configuration.auto_load ~= false
+    self.auto_save = options.remember_profile and configuration.auto_save ~= false
+    self.auto_load = options.remember_profile and configuration.auto_load ~= false
 end
 
 function c_window:create_flags()
@@ -5255,37 +5444,43 @@ function c_window:create_flags()
 end
 
 function c_window:define_settings()
-    local options = self.options
+    local options, standards = self.options, window_defaults
     local width, height = read_size(options.size)
+    local as_boolean, as_number = c_settings.as_boolean, c_settings.as_number
     local settings = c_settings.new(function() self:touch() end)
     self.settings = settings
 
-    local is_automatic = options.performance_mode == nil or options.performance_mode == "auto"
-    local is_reduced = options.performance_mode == true or is_automatic and is_weak_device()
     local function repaint() self:repaint() end
     local function relayout() self:layout(self.is_ready and self.is_open) end
-
-    settings:define("theme", "Theme", theme.adopt(options.theme) or "Violet", theme.find, function(name)
+    local function as_color(color) return typeof(color) == "Color3" and color or nil end
+    local function choose_theme(name)
         settings:set("accent", theme_presets[name].accent)
         repaint()
-    end)
-    settings:define("accent", "Accent", theme_presets[settings:get("theme")].accent, function(color) return typeof(color) == "Color3" and color or nil end, repaint)
-    settings:define("transparency", "Transparency", (tonumber(options.transparency) or 0.75) * 100, c_settings.as_number(5, 78), function() self:apply_transparency() end)
-    settings:define("corner_radius", "CornerRadius", options.corner_radius or 20, c_settings.as_number(4, 22), theme.set_corner_radius)
-    settings:define("scale", "UIScale", options.ui_scale or options.scale or 1, c_settings.as_number(0.7, 1.35, 2), function() self:apply_scale() end)
-    settings:define("width", "Width", width, c_settings.as_number(320, 4096), relayout)
-    settings:define("height", "Height", height, c_settings.as_number(240, 4096), relayout)
-    settings:define("is_reduced", "PerformanceMode", is_reduced, c_settings.as_boolean, function() self:apply_effects() end)
-    settings:define("statistics", "HeaderStats", options.show_stats_in_header ~= false, c_settings.as_boolean, function() self:arrange_top_bar() end)
-    settings:define("watermark", "Watermark", options.show_watermark ~= false, c_settings.as_boolean, function(is_shown) self.watermark:show(is_shown) end)
-    settings:define("watermark_name", "WatermarkName", options.show_watermark_name ~= false, c_settings.as_boolean, function() self.watermark:update() end)
-    settings:define("keybind_list", nil, options.show_keybinds == true, c_settings.as_boolean, function(is_shown)
+    end
+
+    local preset = theme_presets[settings:define("theme", "Theme", options.theme, standards.theme, theme.adopt, choose_theme).value]
+    settings:define("accent", "Accent", options.accent or preset.accent, theme_presets[standards.theme].accent, as_color, repaint)
+    settings:define("transparency", "Transparency", to_percent(options.transparency), to_percent(standards.transparency), as_number(5, 78), function() self:apply_transparency() end)
+    settings:define("corner_radius", "CornerRadius", options.corner_radius, standards.corner_radius, as_number(4, 22), theme.set_corner_radius)
+    settings:define("scale", "UIScale", options.ui_scale, standards.ui_scale, as_number(0.7, 1.35, 2), function() self:apply_scale() end)
+    local width_side = settings:define("width", "Width", width, standards.size.X, as_number(320, 4096), relayout)
+    local height_side = settings:define("height", "Height", height, standards.size.Y, as_number(240, 4096), relayout)
+    settings:define("statistics", "HeaderStats", options.show_stats_in_header, standards.show_stats_in_header, as_boolean, function() self:arrange_top_bar() end)
+    settings:define("watermark", "Watermark", options.show_watermark, standards.show_watermark, as_boolean, function(is_shown) self.watermark:show(is_shown) end)
+    settings:define("watermark_name", "WatermarkName", options.show_watermark_name, standards.show_watermark_name, as_boolean, function() self.watermark:update() end)
+    settings:define("keybind_list", nil, options.show_keybinds, standards.show_keybinds, as_boolean, function(is_shown)
         self.keybind_list:show(is_shown)
         self.keybind_listeners:fire(is_shown)
     end)
-    settings:define("toggle_key", "ToggleKey", options.toggle_key or "RightShift", c_settings.as_key, function(key) self:apply_toggle_key(key) end)
-    settings:define("hide_name", "HideName", false, c_settings.as_boolean, function() self:apply_privacy() end)
-    settings:define("hide_avatar", "HideAvatar", false, c_settings.as_boolean, function() self:apply_privacy() end)
+    settings:define("toggle_key", "ToggleKey", options.toggle_key, standards.toggle_key, c_settings.as_key, function(key) self:apply_toggle_key(key) end)
+    settings:define("hide_name", "HideName", false, false, as_boolean, function() self:apply_privacy() end)
+    settings:define("hide_avatar", "HideAvatar", false, false, as_boolean, function() self:apply_privacy() end)
+
+    local performance = settings:define("is_reduced", "PerformanceMode", is_performance_needed(options.performance_mode), false, as_boolean, function() self:apply_effects() end)
+    performance.source, performance.standard = tostring(options.performance_mode), standards.performance_mode
+
+    local size, standard_size = width .. "x" .. height, standards.size.X .. "x" .. standards.size.Y
+    for _, side in { width_side, height_side } do side.source, side.standard = size, standard_size end
 
     display.scale = settings:get("scale")
     display.corner_radius = settings:get("corner_radius")
@@ -5297,16 +5492,23 @@ function c_window:define_settings()
 end
 
 function c_window:mount()
-    self.screen = create("ScreenGui", nil, { Name = http_service:GenerateGUID(false), ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 100, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-    if environment.protect_interface then pcall(environment.protect_interface, self.screen) end
-
     local hosts = { function() return environment.hidden_interface() end, function() return game:GetService("CoreGui") end, function() return local_player:WaitForChild("PlayerGui") end }
-    for _, find_host in hosts do
-        if pcall(function() self.screen.Parent = find_host() end) and self.screen.Parent then break end
-    end
+    self.layers = {}
+    for index, name in { "back", "scenery", "main", "front" } do self.layers[name] = c_window.create_layer(hosts, 97 + index) end
 
+    self.screen = self.layers.main
     self.screen.Destroying:Connect(function() self:destroy() end)
     self.janitor:add(self.screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() self:layout(false) end))
+end
+
+function c_window.create_layer(hosts, order)
+    local layer = create("ScreenGui", nil, { Name = http_service:GenerateGUID(false), ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = order, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+    if environment.protect_interface then pcall(environment.protect_interface, layer) end
+
+    for _, find_host in hosts do
+        if pcall(function() layer.Parent = find_host() end) and layer.Parent then break end
+    end
+    return layer
 end
 
 function c_window:add_scale(parent)
@@ -5315,21 +5517,29 @@ function c_window:add_scale(parent)
     return scale
 end
 
+function c_window:add_plane(layer, depth)
+    local frame = create("Frame", self.layers[layer], { BackgroundTransparency = 1, Visible = false, ZIndex = depth })
+    table.insert(self.planes, { frame = frame, scale = self:add_scale(frame) })
+    return frame
+end
+
+function c_window:build_scenery()
+    self.glow = c_glow.new(self:add_plane("back", 1))
+    local scenery = self:add_plane("scenery", 1)
+    round(scenery, 12)
+    self.backdrop = c_backdrop.new(scenery)
+end
+
 function c_window:build_shell()
-    self.holder = create("Frame", self.screen, { BackgroundTransparency = 1, Visible = false, ZIndex = 10 })
-    self.scale = self:add_scale(self.holder)
-    self.glow = c_glow.new(self.holder)
-    self.corner = self.glider:attach(function() self:draw() end)
-    self.extent = self.glider:attach(function() self:draw() end)
+    local function draw() self:draw() end
+    self.holder = self:add_plane("main", 10)
+    self.corner = self.glider:attach(draw)
+    self.extent = self.glider:attach(draw)
     self.magnifier = self.glider:attach(function(value) self:magnify(value.X) end, 0.0005)
     self.magnifier:rest(Vector2.new(display.scale, 0))
 
     self.shell = create("TextButton", self.holder, { Size = UDim2.fromScale(1, 1), Modal = true, ZIndex = 2 })
-    round(self.shell, 12)
-    self.backdrop = c_backdrop.new(self.shell)
-    self.border, self.border_gradient = outline_with_glint(self.shell, "accent_glint", 0.18, self.shell)
-    self.border.Thickness = 1.4
-    self.border_gradient.Rotation = 35
+    attach_hover(self.shell, function() self.is_hovered = true end, function() self.is_hovered = false end)
     self.janitor:add(user_input_service.InputBegan:Connect(function(input) self:receive_press(input) end))
 
     self.sidebar = create("Frame", self.shell, { BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 2 })
@@ -5380,7 +5590,8 @@ function c_window:stretch(input)
 end
 
 function c_window:emphasize(is_held)
-    animate(self.border, "fast", { Transparency = is_held and 0.1 or 0.18 })
+    self.is_held = is_held
+    animate(self.backdrop.border, "fast", { Transparency = is_held and 0.1 or 0.18 })
     self.glow:brighten(is_held)
 end
 
@@ -5401,11 +5612,11 @@ function c_window:build_brand()
     round(badge, 8)
     fill_with_glint(badge, "logo_glint", 45, self.shell)
     outline(badge, "accent_dim", 0.4)
-    add_logo(badge, self.options, 2, 16, 8)
+    self.logo = c_logo.new(self, badge, 2, 16, 8)
 
-    self.brand_label = create("TextLabel", self.sidebar_body, { Position = pixels(50, 7), Size = UDim2.new(1, -60, 0, 17), RichText = true, FontFace = fonts.bold, TextSize = 14, TextScaled = true })
-    create("UITextSizeConstraint", self.brand_label, { MaxTextSize = 14, MinTextSize = 9 })
-    self.version_label = create("TextLabel", self.sidebar_body, { Position = pixels(50, 25), Size = UDim2.new(1, -60, 0, 14), Text = tostring(self.options.subtitle or self.options.version or brand.version), TextSize = 10, TextColor3 = "text_dim", TextTruncate = Enum.TextTruncate.AtEnd })
+    self.brand_label = create("TextLabel", self.sidebar_body, { Position = pixels(50, 7), Size = UDim2.new(1, -54, 0, 17), RichText = true, FontFace = fonts.bold, TextSize = 14, TextScaled = true, TextTruncate = Enum.TextTruncate.AtEnd })
+    create("UITextSizeConstraint", self.brand_label, { MaxTextSize = 14, MinTextSize = 8 })
+    self.version_label = create("TextLabel", self.sidebar_body, { Position = pixels(50, 25), Size = UDim2.new(1, -54, 0, 14), Text = tostring(self.options.version), TextSize = 10, TextColor3 = "text_dim", TextTruncate = Enum.TextTruncate.AtEnd })
 end
 
 function c_window:build_footer()
@@ -5441,19 +5652,30 @@ function c_window:build_statistics()
     self.statistics = create("Frame", self.top_bar, { BackgroundColor3 = "field", BackgroundTransparency = 0.35, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0) })
     round(self.statistics, 7)
     outline(self.statistics, "border", 0.4)
-    self.health_dot = create("Frame", self.statistics, { BackgroundColor3 = "success", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = pixels(6, 6) })
-    round_fully(self.health_dot)
+    self.statistics_line = create("Frame", self.statistics, { BackgroundColor3 = "border_light", BackgroundTransparency = 0.45, AnchorPoint = Vector2.new(0, 0.5), Size = pixels(1, 12) })
 
-    self.statistics_label = create("TextLabel", self.statistics, { Position = pixels(20, 0), Size = UDim2.fromScale(0, 1), Text = "60 FPS  |  0 ms", FontFace = fonts.medium, TextSize = 11, TextColor3 = "text_dim" })
-    fit_text(self.statistics_label, function(width)
-        present(self.statistics, "fast", { Size = pixels(width + 28, 26) }, self.is_ready)
-        self.statistics_width = math.max(width + 28, 142)
-        if self.size then self:arrange_top_bar() end
-    end)
+    local function arrange() self:arrange_statistics() end
+    self.frame_readout = c_readout.new(self.statistics, "FPS", c_telemetry.rate_frames, arrange)
+    self.latency_readout = c_readout.new(self.statistics, "ms", c_telemetry.rate_latency, arrange)
+    self:arrange_statistics()
+
     self.telemetry.sampled:connect(function(telemetry)
         self:show_statistics(telemetry)
-        display.refreshed:fire()
+        if os.clock() - telemetry.started_at < 60 then display.refreshed:fire() end
     end)
+end
+
+function c_window:arrange_statistics()
+    local frames, latency = self.frame_readout, self.latency_readout
+    if not frames or not latency then return end
+
+    frames.frame.Position = pixels(9, 0)
+    self.statistics_line.Position = UDim2.new(0, frames.width + 17, 0.5, 0)
+    latency.frame.Position = pixels(frames.width + 26, 0)
+
+    self.statistics_width = frames.width + latency.width + 35
+    self.statistics.Size = pixels(self.statistics_width, 26)
+    if self.size then self:arrange_top_bar() end
 end
 
 function c_window:build_discord_button()
@@ -5476,7 +5698,7 @@ function c_window:build_discord_button()
 end
 
 function c_window:share_discord()
-    local link = tostring(self.options.discord or brand.discord)
+    local link = self.options.discord
     local is_copied = copy_text(link)
     task.spawn(open_discord, link)
 
@@ -5491,8 +5713,8 @@ end
 
 function c_window:show_statistics(telemetry)
     if self.is_open and self.statistics.Visible then
-        self.statistics_label.Text = string.format("%d FPS  |  %d ms", telemetry.frame_rate.current, telemetry.latency.current)
-        animate_color(self.health_dot, "fast", "BackgroundColor3", telemetry:health())
+        self.frame_readout:show(telemetry.frame_rate.current)
+        self.latency_readout:show(telemetry.latency.current)
     end
 
     if self.watermark.frame.Visible then self.watermark:update() end
@@ -5503,10 +5725,10 @@ function c_window:arrange_top_bar()
     local has_statistics = self.settings:get("statistics") and width >= 340
     local reserved = has_statistics and self.statistics_width + 20 or 12
     local search_width = math.clamp(width - reserved - 100, 96, 176)
-    local used = self.is_minimized and 0 or self.search.is_open and search_width + 8 or 34
+    local used = math.min(self.is_minimized and 0 or self.search.is_open and search_width + 8 or 34, width - reserved - 10)
 
     self.statistics.Visible = has_statistics
-    self.discord_button.Visible = not self.is_compact
+    self.discord_button.Visible = not self.is_compact and type(self.options.discord) == "string" and self.options.discord ~= ""
 
     local arrangement = string.format("%d %d %d %s %s", reserved, search_width, used, tostring(self.search.is_open), tostring(self.is_minimized))
     if arrangement == self.arrangement then return end
@@ -5517,16 +5739,18 @@ function c_window:arrange_top_bar()
     present(self.headline, "smooth", { Size = UDim2.new(1, -reserved - used - 10, 1, 0) }, is_animated)
 end
 
-function c_window:play_effects(time)
-    self.launcher:pulse(time)
-    if display.is_reduced then return end
-    theme.slide_glints(math.sin(time * 1.15) * 0.72)
-    if self.is_open and not self.is_minimized then self.backdrop:sway(time) end
+function c_window:start_effects()
+    local frame_loop = self.frame_loop
+    local function is_lively() return self.is_open and not self.is_minimized and not self.is_held and not display.is_reduced end
+    c_effect.new(frame_loop, 60, function() return self.launcher.frame.Visible end, function(time) self.launcher:pulse(time) end)
+    c_effect.new(frame_loop, 30, is_lively, function(time) self.backdrop:sway(time) end)
+    c_effect.new(frame_loop, 30, function() return self.is_hovered and is_lively() end, function(time) theme.slide_glints(math.sin(time * 1.15) * 0.72) end)
 end
 
 function c_window:rich_title()
-    if self.title ~= brand.name then return escape_rich_text(self.title) end
-    return string.format('<font color="%s">Project</font> Monterey', theme.to_hex("accent"))
+    local first, rest = self.title:match("^(%S+)%s+(.+)$")
+    if not first then return escape_rich_text(self.title) end
+    return string.format('<font color="%s">%s</font> %s', theme.to_hex("accent"), escape_rich_text(first), escape_rich_text(rest))
 end
 
 function c_window:apply_all()
@@ -5549,24 +5773,45 @@ end
 function c_window:repaint()
     theme.transition_to(theme.compose(theme_presets[self.settings:get("theme")], self.settings:get("accent")))
     self:show_title()
+    self:show_statistics(self.telemetry)
 end
 
 function c_window:apply_transparency()
     self.backdrop:set_transparency(self.settings:get("transparency") / 100)
 end
 
+function c_window:held_track()
+    local track = self.scale_slider and self.scale_slider.track
+    if track and not track.corner then track.corner, track.scale = self.position, display.scale end
+    return track
+end
+
 function c_window:apply_scale()
+    self:held_track()
     self.popups:close_all()
-    self.magnifier:move(Vector2.new(self.settings:get("scale"), 0), self.is_ready)
+    self.magnifier:move(Vector2.new(self.settings:get("scale"), 0), self.is_ready, 26)
+end
+
+function c_window:zoomed_position(scale)
+    local track, slider = self:held_track(), self.scale_slider
+    if not track then return self.position + self:drawn_size() * (display.scale - scale) / 2 end
+
+    self.is_centered = false
+    local ratio = (scale - slider.minimum) / (slider.maximum - slider.minimum)
+    local knob = Vector2.new(track.start + track.extent * ratio, track.height) - self.screen.AbsolutePosition
+    return knob - (knob - track.corner) * scale / track.scale
 end
 
 function c_window:magnify(scale)
-    local center = self.position + self:drawn_size() * display.scale / 2
+    local page, growth = self.active_tab and self.active_tab.page, scale / display.scale
+    self.position = self:zoomed_position(scale)
+    display.is_scaling = self.magnifier.is_moving
     display.scale = scale
     for _, instance in self.scales do instance.Scale = scale end
 
-    self.position = center - self:drawn_size() * scale / 2
+    if page then page.CanvasPosition *= growth end
     self:layout(false)
+    if not display.is_scaling then display.settled:fire() end
 end
 
 function c_window:apply_effects()
@@ -5631,41 +5876,59 @@ end
 function c_window:layout(is_animated)
     self.size = self.is_maximized and self:largest_size() or self:regular_size()
     self.position = self:clamp_position(self:wanted_position())
-    self.extent:move(self:drawn_size(), is_animated, self.is_stretching and 26 or nil)
-    self.corner:move(self.position, is_animated, self.is_stretching and 26 or nil)
-
+    self:move_planes(is_animated)
     self:arrange_shell()
     self:arrange_top_bar()
     for _, floating in self.floatings do floating:place() end
+end
+
+function c_window:move_planes(is_animated)
+    local size, speed = self:drawn_size(), self.is_stretching and 26 or 16
+    if is_animated then
+        self.extent:steer(size, speed)
+        self.corner:steer(self.position, speed)
+        return
+    end
+
+    self.extent:rest(size)
+    self.corner:place(self.position)
 end
 
 function c_window:draw()
     local size, corner = self.extent.current, self.corner.current
     local width, height = math.round(size.X / 2) * 2, math.round(size.Y / 2) * 2
     local share = self.holder.AnchorPoint * display.scale
-    self.holder.Size = pixels(width, height)
-    self.holder.Position = pixels(math.round(corner.X) + width * share.X, math.round(corner.Y) + height * share.Y)
+    local drawn_size, position = pixels(width, height), pixels(math.round(corner.X) + width * share.X, math.round(corner.Y) + height * share.Y)
+    for _, plane in self.planes do
+        plane.frame.Size = drawn_size
+        plane.frame.Position = position
+    end
 
     self.is_rolling = self.is_rolling and (self.is_minimized or height < self.size.Y)
     self.sidebar_body.Size = UDim2.new(1, 0, 0, (self.is_rolling and self.size.Y or height) - 46)
+    self.pages.Size = UDim2.new(1, 0, 0, math.max(height - 47, 0))
+    self:adapt(width < 580)
+end
+
+function c_window:adapt(is_compact)
+    if self.is_compact == is_compact then return end
+    self.is_compact = is_compact
+    self:place_sidebar(is_compact and 136 or 200, self.is_ready and self.is_open)
+    self:arrange_top_bar()
+    for _, tab in self.tabs do tab:arrange() end
+    self.density_changed:fire()
 end
 
 function c_window:arrange_shell()
-    local is_compact, is_full = self.size.X < 580, not self.is_minimized
+    local is_full = not self.is_minimized
     local is_animated = self.is_ready and self.is_open
-    self:place_sidebar(is_compact and 136 or 200, is_animated)
-
     for _, part in { self.sidebar_body, self.header_line, self.pages } do
         if is_animated then self.dissolver:fade(part, is_full and "enter" or "leave", is_full) else part.Visible = is_full end
     end
+
     self.footer.Visible = self.size.Y >= 300
     self.sidebar_scroller.Size = UDim2.new(1, -14, 1, self.footer.Visible and -112 or -60)
     self.grip.Visible = is_full and not self.is_maximized
-    if self.is_compact == is_compact then return end
-
-    self.is_compact = is_compact
-    for _, tab in self.tabs do tab:arrange() end
-    self.density_changed:fire()
 end
 
 function c_window:place_sidebar(width, is_animated)
@@ -5848,23 +6111,28 @@ function c_window:zoom(is_open, ratio, motion, fade_motion)
         self.holder.Visible = false
     end
     display.zoomed_frame = self.holder
-    self.holder.AnchorPoint = Vector2.new(0.5, 0.5)
-    self:draw()
 
-    if is_open and not is_continued then self.scale.Scale = display.scale * ratio end
-    self.zooming = animate(self.scale, motion, { Scale = display.scale * (is_open and 1 or ratio) })
-    self.dissolver:fade(self.holder, fade_motion or motion, is_open)
+    for _, plane in self.planes do
+        plane.frame.AnchorPoint = Vector2.new(0.5, 0.5)
+        if is_open and not is_continued then plane.scale.Scale = display.scale * ratio end
+        plane.zooming = animate(plane.scale, motion, { Scale = display.scale * (is_open and 1 or ratio) })
+        self.dissolver:fade(plane.frame, fade_motion or motion, is_open)
+    end
+    self:draw()
 
     local visibility = self.visibility
     after(motion, function() if self.visibility == visibility and self.is_alive then self:end_zoom() end end)
 end
 
 function c_window:end_zoom()
-    self.zooming:Cancel()
-    self.dissolver:finish(self.holder)
+    for _, plane in self.planes do
+        plane.zooming:Cancel()
+        plane.scale.Scale = display.scale
+        plane.frame.AnchorPoint = Vector2.zero
+        self.dissolver:finish(plane.frame)
+    end
+
     display.zoomed_frame = nil
-    self.scale.Scale = display.scale
-    self.holder.AnchorPoint = Vector2.zero
     self:draw()
     display.settled:fire()
 end
@@ -5895,7 +6163,7 @@ function c_window:create_tab(options, icon, is_single_column)
     local normalized = read_options(options)
     normalized.icon = normalized.icon or icon
     if is_single_column then normalized.single_column = true end
-    if self.is_locked then normalized.path = c_window.unlocked_title(normalized.title, { "home", "executors", "settings" }) end
+    if self.is_locked then normalized.path = c_window.unlocked_title(normalized.title, { "home", "settings" }) end
 
     local tab = c_tab.new(self, self:find_group(normalized.section), normalized)
     table.insert(self.tabs, tab)
@@ -5969,8 +6237,10 @@ end
 
 function c_window:get_section(name)
     local wanted = lowercase(tostring(name))
-    for index = #self.groups, 1, -1 do
-        if lowercase(self.groups[index].title) == wanted then return self.groups[index] end
+    for _, key in { "title", "path" } do
+        for index = #self.groups, 1, -1 do
+            if lowercase(self.groups[index][key]) == wanted then return self.groups[index] end
+        end
     end
     return nil
 end
@@ -6008,10 +6278,56 @@ function c_window:change_theme(source)
     return self:set_theme(source)
 end
 
+function c_window:set_title(title)
+    self.title = title ~= "" and tostring(title) or window_defaults.title
+    self.notifier.title = self.title
+    brand.name = self.title
+    self:show_title()
+end
+
+function c_window:set_version(version)
+    self.version_label.Text = tostring(version)
+end
+
+function c_window:set_logo_text(text)
+    self:change_logo(text ~= "" and tostring(text) or window_defaults.logo_text, nil)
+end
+
+function c_window:set_logo_image(image)
+    self:change_logo(self.options.logo_text, image)
+end
+
+function c_window:change_logo(text, image)
+    local options = self.options
+    options.logo_text, options.logo_image = text, image
+    for _, logo in { self.logo, self.launcher.logo } do logo:update(options) end
+end
+
+function c_window:set_discord(link)
+    self.options.discord = link
+    self:arrange_top_bar()
+end
+
+c_window.option_setters = {
+    { "title", "set_title" }, { "version", "set_version" }, { "logo_text", "set_logo_text" }, { "logo_image", "set_logo_image" }, { "discord", "set_discord" },
+    { "theme", "set_theme" }, { "accent", "set_accent_color" }, { "transparency", "set_glass_transparency" }, { "corner_radius", "set_corner_radius" }, { "ui_scale", "set_ui_scale" }, { "size", "set_size" },
+    { "toggle_key", "set_toggle_key" }, { "performance_mode", "set_performance_mode" }, { "show_stats_in_header", "set_stats_visible" },
+    { "show_watermark", "set_watermark_visible" }, { "show_watermark_name", "set_watermark_name_visible" }, { "show_keybinds", "set_keybind_list_visible" }, { "remember_profile", "set_profile_auto_save" },
+}
+
+function c_window:configure(changes)
+    local options = read_options(changes)
+    if options.title == "" then options.title = nil end
+    for _, link in c_window.option_setters do
+        local value = options[link[1]]
+        if value ~= nil then self[link[2]](self, value) end
+    end
+end
+
 function c_window:set_accent_color(color) self.settings:set("accent", color) end
-function c_window:set_glass_transparency(ratio) self.settings:set("transparency", (tonumber(ratio) or 0) * 100) end
+function c_window:set_glass_transparency(ratio) self.settings:set("transparency", to_percent(ratio)) end
 function c_window:set_corner_radius(radius) self.settings:set("corner_radius", radius) end
-function c_window:set_performance_mode(is_enabled) self.settings:set("is_reduced", is_enabled) end
+function c_window:set_performance_mode(mode) self.settings:set("is_reduced", is_performance_needed(mode)) end
 function c_window:set_ui_scale(scale) self.settings:set("scale", scale) end
 function c_window:set_toggle_key(key) self.settings:set("toggle_key", key) end
 function c_window:set_stats_visible(is_visible) self.settings:set("statistics", is_visible) end
@@ -6021,6 +6337,7 @@ function c_window:set_keybind_list_visible(is_visible) self.settings:set("keybin
 function c_window:on_keybind_overlay_changed(listener) return self.keybind_listeners:connect(listener) end
 
 function c_window:set_size(width, height)
+    if type(width) ~= "number" then width, height = read_size(width) end
     self:set_maximized(false)
     self:set_minimized(false)
     self.settings:set("width", width)
@@ -6054,7 +6371,7 @@ end
 
 function c_window:load(name)
     if name ~= nil then return (self.config:load(name)) end
-    return self:load_profile() ~= nil
+    return self:load_profile() > 0
 end
 
 function c_window:reset_defaults()
@@ -6084,11 +6401,11 @@ end
 
 function c_window:capture_profile()
     local profile = self.settings:capture()
-    profile.Version = 3
+    profile.Version = 4
     profile.AutoSave = self.auto_save
     profile.ActiveTab = self.wanted_tab or self.active_tab and self.active_tab.path
     profile.Position = self:capture_position()
-    profile.Values = self.config:capture_with_pending()
+    profile.Values = self.config:capture_changes()
     for _, floating in self.floatings do profile[floating.profile_key] = floating.ratio and { floating.ratio.X, floating.ratio.Y } end
     return profile
 end
@@ -6099,7 +6416,9 @@ function c_window:save_profile(is_forced)
 end
 
 function c_window.forget_replaced_defaults(profile)
-    if profile.Version ~= 2 then return end
+    local version = tonumber(profile.Version) or 0
+    if version < 4 and profile.ActiveTab == "Executors" then profile.ActiveTab = nil end
+    if version ~= 2 then return end
 
     local position = profile.WatermarkPosition
     if profile.Transparency == 8 then profile.Transparency = nil end
@@ -6110,16 +6429,16 @@ end
 
 function c_window:load_profile()
     local profile = decode_json(self.storage:read(self.profile_file))
-    if not profile then return nil end
+    if not profile then return 0 end
 
     c_window.forget_replaced_defaults(profile)
     self.auto_save = self.auto_save and profile.AutoSave ~= false
-    self.settings:restore(profile)
+    local restored = self.settings:restore(profile)
     self:restore_positions(profile)
     self.wanted_tab = profile.ActiveTab
     self.has_restored_tab = self.wanted_tab ~= nil
     if self.has_restored_tab then self:select_tab(self.wanted_tab) end
-    return self.config:restore(profile.Values)
+    return restored + self.config:restore(profile.Values)
 end
 
 function c_window:restore_positions(profile)
@@ -6190,10 +6509,11 @@ function c_window:destroy()
     if self.on_destroyed then self.on_destroyed() end
     for element in self.elements do element.janitor:clean() end
     display.zoomed_frame = nil
+    display.is_scaling = false
     self.janitor:clean()
     self.is_open = false
     theme.clear()
-    self.screen:Destroy()
+    for _, layer in self.layers do layer:Destroy() end
 end
 
 local game_record = { name = "Roblox", creator = "Unknown", icon = "", changed = c_signal.new() }
@@ -6244,8 +6564,8 @@ end
 
 local c_graph = define_class()
 
-function c_graph.new(card, title, unit, rate, position)
-    local self = setmetatable({ unit = unit, rate = rate, figures = {}, slices = {}, heights = {} }, c_graph)
+function c_graph.new(window, card, title, unit, rate, position)
+    local self = setmetatable({ unit = unit, rate = rate, figures = {}, slices = {}, heights = table.create(32, 3), origins = {}, goals = {}, progress = 1 }, c_graph)
     local frame = create("Frame", card, { BackgroundTransparency = 1, Position = position, Size = UDim2.new(0.5, -8, 0, 74) })
     self.dot = create("Frame", frame, { BackgroundColor3 = "success", Position = pixels(0, 4), Size = pixels(6, 6) })
     round_fully(self.dot)
@@ -6256,7 +6576,12 @@ function c_graph.new(card, title, unit, rate, position)
         self.figures[name] = create("TextLabel", frame, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, index * 10 - 10), Size = pixels(52, 10), Text = name .. " 0", TextSize = 10, TextColor3 = "text_muted", TextXAlignment = Enum.TextXAlignment.Right })
     end
 
+    watch_extent(frame, "X", function(width)
+        for _, label in self.figures do label.Visible = width >= 124 end
+    end)
+
     self:add_plot(frame)
+    c_effect.new(window.frame_loop, 30, function() return self.progress < 1 end, function(_, elapsed) self:glide(elapsed) end)
     return self
 end
 
@@ -6283,8 +6608,6 @@ function c_graph:show(series, smallest_span)
     self.value_label.Text = series.current .. " " .. self.unit
 
     animate_color(self.dot, "fast", "BackgroundColor3", self.rate(series.current))
-    self.dot.BackgroundTransparency = 0.55
-    animate(self.dot, "fast", { BackgroundTransparency = 0 })
 
     local lowest, highest = math.min(table.unpack(history)), math.max(table.unpack(history))
     local base = lowest - math.max(highest - lowest, smallest_span, highest * 0.08) * 0.55
@@ -6292,19 +6615,25 @@ function c_graph:show(series, smallest_span)
         local position = (index - 1) / 31 * (count - 1) + 1
         local previous = math.floor(position)
         local value = history[previous] + (history[math.min(previous + 1, count)] - history[previous]) * (position - previous)
-        self:draw_slice(slice, index, value, (value - base) / (highest - base))
+        self.origins[index] = self.heights[index]
+        self.goals[index] = math.clamp(math.round((value - base) / (highest - base) * 26), 3, 26)
+        animate_color(slice, "fast", "BackgroundColor3", self.rate(value))
     end
+    self.progress = 0
 end
 
-function c_graph:draw_slice(slice, index, value, ratio)
-    animate_color(slice, "fast", "BackgroundColor3", self.rate(value))
+function c_graph:glide(elapsed)
+    self.progress = math.min(self.progress + elapsed / 0.2, 1)
+    local share = 1 - (1 - self.progress) ^ 3
+    self.dot.BackgroundTransparency = (1 - share) * 0.55
 
-    local height = math.clamp(math.round(ratio * 26), 3, 26)
-    if self.heights[index] == height then return end
-    self.heights[index] = height
-
-    local size = UDim2.new(0.036, 0, 0, height)
-    animate(slice, "fast", { Size = size })
+    for index, slice in self.slices do
+        local height = math.round(self.origins[index] + (self.goals[index] - self.origins[index]) * share)
+        if height ~= self.heights[index] then
+            self.heights[index] = height
+            slice.Size = UDim2.new(0.036, 0, 0, height)
+        end
+    end
 end
 
 function c_tab:build_home_dashboard()
@@ -6367,8 +6696,8 @@ end
 function c_tab:build_performance_card()
     local card = self:add_card(174)
     add_padding(card, 14, 12)
-    self.frame_graph = c_graph.new(card, "FPS", "fps", c_telemetry.rate_frames, pixels(0, 0))
-    self.latency_graph = c_graph.new(card, "Ping", "ms", c_telemetry.rate_latency, UDim2.fromScale(0.51, 0))
+    self.frame_graph = c_graph.new(self.window, card, "FPS", "fps", c_telemetry.rate_frames, pixels(0, 0))
+    self.latency_graph = c_graph.new(self.window, card, "Ping", "ms", c_telemetry.rate_latency, UDim2.fromScale(0.51, 0))
 
     self.facts = {}
     self:add_fact(card, "Players", UDim2.new(0, 0, 0, 82), 0.28, 14)
@@ -6429,144 +6758,6 @@ function c_tab:update_dashboard()
     self.facts.Game.Text = game_record.name
     self.game_label.Text = game_record.name
     self.creator_label.Text = string.format("by %s  •  %s players", game_record.creator, players)
-end
-
-local weao = { endpoint = "https://weao.xyz/api/status/exploits", cache_age = 600, entries = nil, fetched_at = 0, is_fetching = false, changed = c_signal.new() }
-
-function weao.use(entries)
-    if type(entries) ~= "table" or entries.error or #entries == 0 then return false end
-    weao.entries = entries
-    return true
-end
-
-function weao.fetch(is_forced)
-    local is_fresh = weao.entries ~= nil and os.clock() - weao.fetched_at < weao.cache_age
-    if weao.is_fetching or is_fresh and not is_forced then return end
-    weao.is_fetching = true
-
-    task.spawn(function()
-        local storage = c_storage.new("Monterey")
-        local body = download(weao.endpoint, { ["User-Agent"] = "WEAO-3PService", Accept = "application/json" })
-        weao.error_text = nil
-
-        if weao.use(decode_json(body)) then
-            weao.fetched_at = os.clock()
-            storage:write("Cache/weao-status.json", body)
-        else
-            weao.error_text = "WEAO is unreachable"
-            if not weao.entries then weao.use(decode_json(storage:read("Cache/weao-status.json"))) end
-        end
-
-        weao.is_fetching = false
-        weao.changed:fire()
-    end)
-end
-
-function weao.find_entry(name)
-    if type(name) ~= "string" or name == "" then return nil end
-
-    local wanted = lowercase(name)
-    local closest, distance = nil, math.huge
-    for _, entry in weao.entries or {} do
-        local title = lowercase(tostring(entry.title or ""))
-        local is_related = title ~= "" and (title:find(wanted, 1, true) or wanted:find(title, 1, true))
-        if is_related and math.abs(#title - #wanted) < distance then closest, distance = entry, math.abs(#title - #wanted) end
-    end
-    return closest
-end
-
-function weao.describe(entry)
-    if entry.updateStatus == false then return "Outdated", "warning" end
-    if entry.detected == true then return "Detected", "danger" end
-    return "Undetected", "success"
-end
-
-function weao.summarize(name)
-    if not name then return "Executor not detected  ·  run this script inside an executor", "text_muted" end
-
-    local entry = weao.find_entry(name)
-    if not entry then
-        if not weao.entries then return weao.error_text or "Waiting for WEAO data...", weao.error_text and "warning" or "text_muted" end
-        return "Not tracked by WEAO  ·  local function check below still applies", "text_muted"
-    end
-
-    local status, role = weao.describe(entry)
-    local version = tostring(entry.version or "?"):gsub("^[vV]", "")
-    local coverage, strict_coverage = tostring(entry.uncPercentage or "?"), tostring(entry.suncPercentage or "?")
-    return string.format("%s  ·  v%s  ·  UNC %s%%  ·  sUNC %s%%  ·  %s", status, version, coverage, strict_coverage, entry.free == true and "Free" or "Paid"), role
-end
-
-local function identify_executor()
-    if not environment.identify_executor then return nil end
-    local is_read, name = pcall(environment.identify_executor)
-    return is_read and type(name) == "string" and name ~= "" and name or nil
-end
-
-local function add_check_row(stack, check)
-    local is_called, is_working, label = pcall(check.detector)
-    local is_supported = is_called and is_working == true
-    local row = create("Frame", stack.host, { BackgroundTransparency = 1 })
-    create("TextLabel", row, { Size = UDim2.new(1, -142, 1, 0), Text = check.title, TextSize = 11, TextColor3 = "text_dim", TextTruncate = Enum.TextTruncate.AtEnd })
-    create("TextLabel", row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -70, 0, 0), Size = UDim2.new(0, 64, 1, 0), Text = check.usage, TextSize = 9, TextColor3 = "text_muted", TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd })
-    local verdict, color = tostring(label or is_supported and "Working" or "Missing"), is_supported and "success" or "danger"
-    create("TextLabel", row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 62, 1, 0), Text = verdict, FontFace = fonts.medium, TextSize = 10, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd })
-    stack:add(row, 15)
-    return is_supported
-end
-
-function c_tab:add_text_card(title)
-    local card, slot, column = self:add_card(40)
-    local host = create("Frame", card, { BackgroundTransparency = 1, Position = pixels(14, 12), Size = UDim2.new(1, -28, 1, -24) })
-    local stack = c_stack.new(host, 7, function(height) column:set_height(slot, height + 24, false) end)
-    stack:add(create("TextLabel", host, { Text = title, FontFace = fonts.bold, TextSize = 13 }), 16)
-    return stack
-end
-
-function c_tab:build_executor_panel()
-    if self.is_executor_panel then return self end
-    self.is_executor_panel = true
-
-    local library, janitor = self.window.library, self.window.janitor
-    local name = identify_executor()
-    local runner = self:add_text_card("Your Executor")
-    runner:add_text({ Text = name or "Unknown executor", FontFace = fonts.bold, TextSize = 15 })
-    local status_label = runner:add_text({ TextSize = 10 })
-
-    local checks = self:add_text_card("Function Check")
-    self.check_summary = checks:add_text({ TextSize = 10 })
-    self.check_rows = checks:add_stack(4)
-    self:show_function_checks()
-    janitor:add(library.checks_changed:connect(function() self:show_function_checks() end))
-
-    local function show_status()
-        local summary, role = weao.summarize(name)
-        status_label.Text = summary
-        theme.bind(status_label, "TextColor3", role)
-    end
-
-    show_status()
-    janitor:add(weao.changed:connect(show_status))
-    janitor:add(task.spawn(function()
-        while true do
-            weao.fetch(false)
-            task.wait(60)
-        end
-    end))
-    return self
-end
-
-function c_tab:show_function_checks()
-    local rows, checks = self.check_rows, self.window.library.function_checks
-    for _, slot in rows.slots do discard(slot.frame) end
-    table.clear(rows.slots)
-
-    local supported = 0
-    for _, check in checks do
-        if add_check_row(rows, check) then supported += 1 end
-    end
-
-    self.check_summary.Text = string.format('%d of %d supported  ·  push checks via window:CreateFunctionCheck({ Name = "fn", Usage = "feature" })', supported, #checks)
-    theme.bind(self.check_summary, "TextColor3", supported == #checks and "success" or "warning")
 end
 
 function c_tab:create_config_manager(options)
@@ -6734,7 +6925,7 @@ end
 
 function c_window:add_layout_controls(section)
     local settings = self.settings
-    settings:link("scale", section:create_slider({ title = "UI Scale", min = 0.75, max = 1.25, decimals = 2, suffix = "x", deferred = true }))
+    self.scale_slider = settings:link("scale", section:create_slider({ title = "UI Scale", min = 0.75, max = 1.25, decimals = 2, suffix = "x" }))
     self:add_size_presets(section)
     settings:link("is_reduced", section:create_toggle({ title = "Performance Mode", description = "Lower effects for weak PCs and mobile", no_bind_manager = true }))
     settings:link("statistics", section:create_toggle({ title = "FPS & Ping in Header", no_bind_manager = true }))
@@ -6769,69 +6960,16 @@ end
 local library = with_legacy_names({
     theme_presets = theme_presets,
     elements = { uiGradients = {} },
-    function_checks = {},
-    checks_changed = c_signal.new(),
     cleanup_janitor = c_janitor.new(),
-    weao_status = with_legacy_names(weao),
     is_touch_device = display.is_touch,
     has_profile_api = true,
+    function_checks = {},
     build = brand.build,
     version = brand.version,
 })
 
 local active_window = nil
 local active_application = nil
-
-local function create_detector(name)
-    local tokens = {}
-    for token in name:gmatch("[^/%s,]+") do
-        if token ~= "and" then table.insert(tokens, token) end
-    end
-
-    return function()
-        for _, token in tokens do
-            local owner, member = token:match("^([^:]+):(.+)$")
-            local source = owner == "game" and game or owner and find_global(owner)
-            local is_read, value = pcall(function() return owner and source[member] or find_global(token) end)
-            if not is_read or type(value) ~= "function" then return false end
-        end
-        return #tokens > 0
-    end
-end
-
-local function store_function_check(definition)
-    local options = read_options(definition)
-    if options.title == "" then options.title = "Check" end
-
-    local detector = options.detector or options.check or create_detector(options.title)
-    local check = with_legacy_names({ name = options.title, title = options.title, usage = tostring(options.usage or options.usage_text or "custom"), detector = detector })
-    local checks = library.function_checks
-    local position = #checks + 1
-    for index, known in checks do
-        if known.title == check.title then position = index end
-    end
-
-    checks[position] = check
-    return check
-end
-
-function library.create_function_check(first, second)
-    local definition = first == library and second or first
-    if definition == nil or definition == library then return nil end
-
-    local check = store_function_check(definition)
-    library.checks_changed:fire()
-    return check
-end
-
-function library.create_function_checks(first, second)
-    local definitions = first == library and second or first
-    if type(definitions) ~= "table" or definitions == library then return library.function_checks end
-
-    for _, definition in definitions do store_function_check(definition) end
-    library.checks_changed:fire()
-    return library.function_checks
-end
 
 function library.clean(first, second)
     local target = first == library and second or first
@@ -6895,16 +7033,15 @@ end
 function library.create_window(first, second)
     local options = read_options(first == library and (second or {}) or first or {})
     close_previous_window()
+    c_storage.new("Monterey"):discard_cache()
 
     local window = c_window.new(library, options)
     active_window = window
     share_window(window, options)
-    library.create_function_checks(options.function_checks)
 
     local main = window:create_section({ title = "Main", layout_order = 1 })
     local interface = window:create_section({ title = "Interface", layout_order = 9000 })
     window:create_tab({ title = "Home", icon = "house", section = main, layout_order = 1, single_column = true, save = false }):build_home_dashboard()
-    window:create_tab({ title = "Executors", icon = "terminal", section = interface, layout_order = 8999, single_column = true, save = false }):build_executor_panel()
     window:build_settings_panel(interface)
     window.is_locked = true
 
@@ -6926,7 +7063,11 @@ local function merge_options(base, changes)
 end
 
 local function keep_former_names(record)
-    for _, name in { "tab", "section", "function_check", "function_checks" } do record["add_" .. name] = record["create_" .. name] end
+    for _, name in { "tab", "section" } do record["add_" .. name] = record["create_" .. name] end
+end
+
+local function retire_function_checks(owner)
+    for _, name in { "create_function_check", "create_function_checks", "add_function_check", "add_function_checks" } do owner[name] = function() end end
 end
 
 function library.build_default_app(first, second)
@@ -6934,9 +7075,6 @@ function library.build_default_app(first, second)
     if type(config) ~= "table" or config == library then config = {} end
 
     local options = read_options(config)
-    local cache_minutes = type(options.weao) == "table" and tonumber(read_options(options.weao).cache_minutes)
-    if cache_minutes then weao.cache_age = math.max(cache_minutes, 1) * 60 end
-
     local window = library.create_window(options)
     local application = with_legacy_names({ window = window, ui_library = library, config = config, theme_presets = theme_presets })
     for _, name in { "create_tab", "create_section", "notify" } do
@@ -6946,9 +7084,8 @@ function library.build_default_app(first, second)
         end
     end
 
-    application.create_function_check = function(source, definition) return library.create_function_check(source == application and definition or source) end
-    application.create_function_checks = function(source, definitions) return library.create_function_checks(source == application and definitions or source) end
     keep_former_names(application)
+    retire_function_checks(application)
     active_application = application
     environment.global_state.Monterey = application
 
@@ -6969,25 +7106,9 @@ function library.start(first, second)
     return active_application
 end
 
-function c_window:create_function_check(definition) return library.create_function_check(definition) end
-function c_window:create_function_checks(definitions) return library.create_function_checks(definitions) end
-
-keep_former_names(library)
 keep_former_names(c_window)
+retire_function_checks(library)
+retire_function_checks(c_window)
 for _, preset in theme_presets do with_legacy_names(preset) end
-
-library.create_function_checks({
-    { title = "writefile / readfile", usage = "configs" },
-    { title = "isfile / delfile", usage = "config list" },
-    { title = "makefolder / listfiles", usage = "folders" },
-    { title = "setclipboard", usage = "copy keys" },
-    { title = "getgenv", usage = "state store" },
-    { title = "gethui", usage = "gui mount" },
-    { title = "getcustomasset", usage = "icons" },
-    { title = "loadstring", usage = "icons" },
-    { title = "identifyexecutor", usage = "weao" },
-    { title = "request / http_request", usage = "weao", detector = function() return environment.request ~= nil end },
-    { title = "game:HttpGet", usage = "fallback" },
-})
 
 return library
